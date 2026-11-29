@@ -1,6 +1,6 @@
 package org.pvpcore.commands.kits.impl.completion;
 
-import org.pvpcore.features.kits.KitShareManager;
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.util.kits.PlayerUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -26,7 +26,8 @@ public class KitSlotTabCompleter implements TabCompleter {
     @Nullable
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!(org.pvpcore.commands.kits.KitsCommands.activeKits() != null && org.pvpcore.commands.kits.KitsCommands.activeKits().isEnabled())) {
+        KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (kits == null || !kits.isEnabled()) {
             return List.of();
         }
 
@@ -39,6 +40,9 @@ public class KitSlotTabCompleter implements TabCompleter {
             }
             return List.of();
         }
-        return (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).getKitSlots(player);
+        if (kits.kitShareManager() == null) {
+            return List.of();
+        }
+        return kits.kitShareManager().getKitSlots(player);
     }
 }
