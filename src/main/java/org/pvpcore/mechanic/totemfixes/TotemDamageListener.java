@@ -38,6 +38,7 @@ final class TotemDamageListener implements Listener {
     private static final long PENDING_PACKET_WINDOW_NANOS = TimeUnit.MILLISECONDS.toNanos(250L);
     private static final long GRACE_TICKS = 1L;
     private static final int MAX_QUEUED_HITS = 16;
+    private static final int MAX_REPLAY_ATTEMPTS = 3;
 
     private record DamageSnapshot(double amount, DamageSource source) {
     }
@@ -45,6 +46,7 @@ final class TotemDamageListener implements Listener {
     private static final class PendingDamage {
         private final List<DamageSnapshot> hits = new ArrayList<>();
         private BukkitTask task;
+        private int attempts;
     }
 
     private final Plugin plugin;
@@ -75,11 +77,12 @@ final class TotemDamageListener implements Listener {
         // inventory packet gets processed.
         PendingDamage existing = pending.get(playerId);
         if (existing != null) {
+            // Keep the replay queue bounded, but never let a hit land outside the guarded
+            // replay path just because the queue is full. Excess hits stay cancelled.
+            event.setCancelled(true);
             if (existing.hits.size() >= MAX_QUEUED_HITS) {
-                // Fail open under pathological damage spam. Never create an unbounded queue.
                 return;
             }
-            event.setCancelled(true);
             existing.hits.add(snapshot);
             return;
         }
@@ -102,6 +105,7 @@ final class TotemDamageListener implements Listener {
 
         PendingDamage delayed = new PendingDamage();
         delayed.hits.add(snapshot);
+        delayed.attempts = 1;
         pending.put(playerId, delayed);
         delayed.task = Bukkit.getScheduler().runTaskLater(plugin, () -> replay(player), GRACE_TICKS);
     }
@@ -125,6 +129,7 @@ final class TotemDamageListener implements Listener {
         }
 
         replaying.add(playerId);
+        int applied = 0;
         try {
             for (DamageSnapshot hit : delayed.hits) {
                 if (!player.isOnline() || player.isDead()) {
@@ -134,6 +139,7 @@ final class TotemDamageListener implements Listener {
                 // The amount is the raw event damage captured before other event listeners,
                 // allowing the ordinary damage pipeline to calculate mitigation once.
                 player.damage(hit.amount(), hit.source());
+                applied++;
             }
         } catch (Throwable failure) {
             plugin.getLogger().log(Level.SEVERE,
@@ -141,6 +147,26 @@ final class TotemDamageListener implements Listener {
         } finally {
             replaying.remove(playerId);
         }
+
+        // A failed replay must not silently swallow hits that were already cancelled.
+        // Retry only the unreplayed tail, on the next tick, and cap the attempts so a
+        // permanently failing API cannot keep rescheduling forever. Hits left over after
+        // the cap stay cancelled rather than being applied outside the guarded path.
+        if (applied == delayed.hits.size() || !player.isOnline() || player.isDead()) {
+            return;
+        }
+        if (delayed.attempts >= MAX_REPLAY_ATTEMPTS) {
+            plugin.getLogger().log(Level.SEVERE, "Anti Totem Ghost dropped "
+                    + (delayed.hits.size() - applied) + " delayed hit(s) for " + player.getName()
+                    + " after " + delayed.attempts + " replay attempts");
+            return;
+        }
+
+        PendingDamage retry = new PendingDamage();
+        retry.hits.addAll(delayed.hits.subList(applied, delayed.hits.size()));
+        retry.attempts = delayed.attempts + 1;
+        pending.put(playerId, retry);
+        retry.task = Bukkit.getScheduler().runTaskLater(plugin, () -> replay(player), GRACE_TICKS);
     }
 
     private boolean isLethal(Player player, EntityDamageEvent event) {
