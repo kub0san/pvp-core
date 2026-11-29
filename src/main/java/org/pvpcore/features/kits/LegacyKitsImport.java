@@ -9,6 +9,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 
 /**
@@ -51,8 +54,11 @@ public final class LegacyKitsImport {
             return false;
         }
 
+        Path staging = null;
         try {
-            Files.createDirectories(kitsFolder);
+            // Nothing reaches its final path until every file has been staged successfully.
+            staging = Files.createTempDirectory(dataFolder, ".kits-import-");
+            List<Transfer> transfers = new ArrayList<>();
 
             YamlConfiguration config = ConfigFiles.read(legacyConfig);
             // The merged plugin has a master switch that the standalone plugin did not have,
@@ -61,11 +67,15 @@ public final class LegacyKitsImport {
                 config.set("enabled", true);
             }
             config.set("language", null);
-            ConfigFiles.write(config, newConfig);
+            Path stagedConfig = stagedPath(staging, dataFolder, newConfig);
+            ConfigFiles.write(config, stagedConfig);
+            transfers.add(new Transfer(stagedConfig, newConfig));
 
-            copyMessages(legacyFolder, kitsFolder);
-            copyDefaults(legacyFolder, kitsFolder);
-            copyStorageFiles(legacyFolder, dataFolder, config);
+            copyMessages(legacyFolder, dataFolder, staging, transfers);
+            copyDefaults(legacyFolder, dataFolder, staging, transfers);
+            copyStorageFiles(legacyFolder, dataFolder, config, staging, transfers);
+
+            commit(transfers);
 
             plugin.getLogger().info("Imported legacy PerPlayerKit configuration from "
                     + legacyConfig + " to " + newConfig + ".");
@@ -74,43 +84,59 @@ public final class LegacyKitsImport {
             plugin.getLogger().warning("Could not import the legacy PerPlayerKit configuration: "
                     + e.getMessage() + ". A fresh Kits/config.yml will be created instead.");
             return false;
+        } finally {
+            if (staging != null) {
+                deleteRecursively(staging);
+            }
         }
     }
 
-    private static void copyMessages(Path legacyFolder, Path kitsFolder) throws IOException {
+    private record Transfer(Path staged, Path target) {
+    }
+
+    private static Path stagedPath(Path staging, Path dataFolder, Path target) throws IOException {
+        Path staged = staging.resolve(dataFolder.relativize(target).toString());
+        Files.createDirectories(staged.getParent());
+        return staged;
+    }
+
+    private static void copyMessages(Path legacyFolder, Path dataFolder, Path staging,
+            List<Transfer> transfers) throws IOException {
         Path legacyEnglish = legacyFolder.resolve("lang").resolve("en.yml");
-        if (Files.isRegularFile(legacyEnglish)) {
-            copyIfMissing(legacyEnglish, kitsFolder.resolve("messages.yml"));
-        }
+        copyIfMissing(legacyEnglish, dataFolder.resolve("kits").resolve("messages.yml"),
+                staging, dataFolder, transfers);
     }
 
-    private static void copyDefaults(Path legacyFolder, Path kitsFolder) throws IOException {
+    private static void copyDefaults(Path legacyFolder, Path dataFolder, Path staging,
+            List<Transfer> transfers) throws IOException {
         Path legacyDefaults = legacyFolder.resolve("defaults");
         if (!Files.isDirectory(legacyDefaults)) {
             return;
         }
-        Path newDefaults = kitsFolder.resolve("defaults");
-        Files.createDirectories(newDefaults);
         try (Stream<Path> files = Files.list(legacyDefaults)) {
             for (Path file : files.toList()) {
                 if (!Files.isRegularFile(file) || !file.getFileName().toString().endsWith(".yml")) {
                     continue;
                 }
-                copyIfMissing(file, newDefaults.resolve(file.getFileName().toString()));
+                Path target = dataFolder.resolve("kits").resolve("defaults")
+                        .resolve(file.getFileName().toString());
+                copyIfMissing(file, target, staging, dataFolder, transfers);
             }
         }
     }
 
-    private static void copyStorageFiles(Path legacyFolder, Path dataFolder, YamlConfiguration config)
-            throws IOException {
+    private static void copyStorageFiles(Path legacyFolder, Path dataFolder, YamlConfiguration config,
+            Path staging, List<Transfer> transfers) throws IOException {
         String storageType = config.getString("storage.type", "sqlite");
         if (storageType == null) {
             storageType = "sqlite";
         }
 
         switch (storageType.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "sqlite" -> copyIfMissing(legacyFolder.resolve(SQLITE_FILE), dataFolder.resolve(SQLITE_FILE));
-            case "yml", "yaml" -> copyIfMissing(legacyFolder.resolve(YAML_FILE), dataFolder.resolve(YAML_FILE));
+            case "sqlite" -> copyIfMissing(legacyFolder.resolve(SQLITE_FILE),
+                    dataFolder.resolve(SQLITE_FILE), staging, dataFolder, transfers);
+            case "yml", "yaml" -> copyIfMissing(legacyFolder.resolve(YAML_FILE),
+                    dataFolder.resolve(YAML_FILE), staging, dataFolder, transfers);
             default -> {
                 // Remote databases keep their data on the database server, so there is nothing to copy.
             }
@@ -118,31 +144,67 @@ public final class LegacyKitsImport {
 
         Path legacyBackups = legacyFolder.resolve("backups");
         if (Files.isDirectory(legacyBackups)) {
-            copyDirectoryIfMissing(legacyBackups, dataFolder.resolve("backups"));
+            copyDirectoryIfMissing(legacyBackups, dataFolder.resolve("backups"), staging,
+                    dataFolder, transfers);
         }
     }
 
-    private static void copyIfMissing(Path source, Path target) throws IOException {
+    private static void copyIfMissing(Path source, Path target, Path staging, Path dataFolder,
+            List<Transfer> transfers) throws IOException {
         if (Files.isRegularFile(source) && !Files.exists(target)) {
-            Files.createDirectories(target.getParent());
-            Files.copy(source, target, StandardCopyOption.COPY_ATTRIBUTES);
+            Path staged = stagedPath(staging, dataFolder, target);
+            Files.copy(source, staged, StandardCopyOption.COPY_ATTRIBUTES);
+            transfers.add(new Transfer(staged, target));
         }
     }
 
-    private static void copyDirectoryIfMissing(Path source, Path target) throws IOException {
-        Files.createDirectories(target);
+    private static void copyDirectoryIfMissing(Path source, Path target, Path staging, Path dataFolder,
+            List<Transfer> transfers) throws IOException {
         try (Stream<Path> files = Files.walk(source)) {
             for (Path file : files.toList()) {
                 if (!Files.isRegularFile(file)) {
                     continue;
                 }
                 Path relative = source.relativize(file);
-                Path destination = target.resolve(relative.toString());
-                if (!Files.exists(destination)) {
-                    Files.createDirectories(destination.getParent());
-                    Files.copy(file, destination);
+                copyIfMissing(file, target.resolve(relative.toString()), staging, dataFolder, transfers);
+            }
+        }
+    }
+
+    private static void commit(List<Transfer> transfers) throws IOException {
+        List<Path> committed = new ArrayList<>();
+        try {
+            for (Transfer transfer : transfers) {
+                if (Files.exists(transfer.target())) {
+                    continue;
+                }
+                Files.createDirectories(transfer.target().getParent());
+                Files.move(transfer.staged(), transfer.target());
+                committed.add(transfer.target());
+            }
+        } catch (IOException failure) {
+            for (Path target : committed) {
+                try {
+                    Files.deleteIfExists(target);
+                } catch (IOException cleanup) {
+                    failure.addSuppressed(cleanup);
                 }
             }
+            throw failure;
+        }
+    }
+
+    private static void deleteRecursively(Path root) {
+        try (Stream<Path> paths = Files.walk(root)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of the staging area.
+                }
+            }
+        } catch (IOException ignored) {
+            // Best-effort cleanup of the staging area.
         }
     }
 }
