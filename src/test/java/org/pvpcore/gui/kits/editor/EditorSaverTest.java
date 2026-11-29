@@ -1,0 +1,145 @@
+package org.pvpcore.gui.kits.editor;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.pvpcore.PvPCorePlugin;
+import org.pvpcore.features.kits.KitManager;
+import org.pvpcore.features.kits.KitsContext;
+import org.pvpcore.gui.kits.GUI;
+import org.pvpcore.util.kits.Lang;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * GUI2-5: the delete-confirm callback closes the screen before it runs, so a late
+ * deletion flag is consumed by the NEXT inspection close and silently drops that edit.
+ * The full confirm harness needs a plugin classloader (GuiConfirm.open calls
+ * JavaPlugin.getProvidingPlugin) plus an initialised InventoryFramework, neither of
+ * which MockBukkit provides; these tests pin the flag-consumption path directly.
+ */
+class EditorSaverTest {
+    private ServerMock server;
+    private PvPCorePlugin plugin;
+    private KitsContext kits;
+    private RecordingKitManager manager;
+    private Player staff;
+    private UUID target;
+
+    @BeforeEach
+    void setUp() {
+        server = MockBukkit.mock();
+        plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
+        server.getPluginManager().enablePlugin(plugin);
+        GUI.shutdown();
+        kits = new KitsContext(plugin);
+        kits.setConfig(new YamlConfiguration());
+        kits.setLang(new SilentLang(plugin));
+        target = UUID.randomUUID();
+        ItemStack[] stored = new ItemStack[41];
+        stored[0] = new ItemStack(Material.DIAMOND_SWORD);
+        manager = new RecordingKitManager(kits, stored);
+        kits.setKitManager(manager);
+        new GUI(plugin, kits);
+
+        staff = server.addPlayer();
+        staff.addAttachment(plugin, "perplayerkit.admin", true);
+    }
+
+    @AfterEach
+    void tearDown() {
+        GUI.shutdown();
+        MockBukkit.unmock();
+    }
+
+    @Test
+    void inspectionEditIsSavedWhenDeleteConfirmLeftNoFlag() {
+        // After the fix the delete-confirm callback does not mark a deletion: the confirm
+        // screen closes before the callback runs, so there is no flag to consume later.
+        assertFalse(GUI.removeKitDeletionFlag(staff), "delete-confirm must not leave a stale flag");
+
+        EditorSaver.save(kits, staff, inspectionContext(), inventoryWith(new ItemStack(Material.DIAMOND_PICKAXE)));
+
+        assertTrue(manager.saved, "a real inspection edit must reach the manager, not be dropped");
+        assertEquals(target, manager.savedTarget);
+        assertEquals(0, manager.savedSlot);
+        assertEquals(Material.DIAMOND_PICKAXE, manager.savedItems[0].getType());
+    }
+
+    @Test
+    void staleDeletionFlagConsumesAndDropsAnInspectionEdit() {
+        // The old late callback set this after the close event had already passed. Document
+        // why it had to go: the next inspection close consumes it and loses a real change.
+        GUI.markKitDeleted(staff);
+
+        EditorSaver.save(kits, staff, inspectionContext(), inventoryWith(new ItemStack(Material.DIAMOND_PICKAXE)));
+
+        assertFalse(manager.saved, "a stale deletion flag drops the edit");
+        assertFalse(GUI.removeKitDeletionFlag(staff), "the stale flag is consumed even though no delete happened");
+    }
+
+    private GUI.EditorContext inspectionContext() {
+        return new GUI.EditorContext(GUI.EditorType.INSPECT_KIT, 0, null, target, "Target");
+    }
+
+    private static Inventory inventoryWith(ItemStack edit) {
+        Inventory inventory = Bukkit.createInventory(null, 45);
+        inventory.setItem(0, edit);
+        return inventory;
+    }
+
+    /** Loaded by MockBukkit for a real plugin classloader, without the heavy full startup. */
+    public static class TestPlugin extends PvPCorePlugin {
+        @Override public void onLoad() { }
+        @Override public void onEnable() { }
+        @Override public void onDisable() { }
+    }
+
+    private static final class SilentLang extends Lang {
+        SilentLang(Plugin plugin) {
+            super(plugin);
+        }
+
+        @Override public void send(CommandSender sender, String key) { }
+        @Override public void send(CommandSender sender, String key, String... pairs) { }
+    }
+
+    private static final class RecordingKitManager extends KitManager {
+        final ItemStack[] stored;
+        boolean saved;
+        UUID savedTarget;
+        int savedSlot;
+        ItemStack[] savedItems;
+
+        RecordingKitManager(KitsContext context, ItemStack[] stored) {
+            super(context);
+            this.stored = stored;
+        }
+
+        @Override public ItemStack[] getPlayerKit(UUID uuid, int slot) {
+            return stored;
+        }
+
+        @Override public boolean savekit(UUID uuid, int slot, ItemStack[] kit, boolean silent) {
+            saved = true;
+            savedTarget = uuid;
+            savedSlot = slot;
+            savedItems = kit;
+            return true;
+        }
+    }
+}

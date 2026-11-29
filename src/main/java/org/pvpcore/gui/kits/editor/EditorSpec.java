@@ -185,7 +185,6 @@ public final class EditorSpec {
                         String messageKey = deleteAndGetMessageKey.get();
                         kits.lang().send(p, messageKey, "slot", String.valueOf(slot));
                         SoundManager.playSuccess(p);
-                        GUI.markKitDeleted(p);
                     },
                     null);
         });
