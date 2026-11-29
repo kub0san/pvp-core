@@ -1,6 +1,6 @@
 package org.pvpcore.commands.kits.impl.share;
 
-import org.pvpcore.features.kits.KitShareManager;
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.commands.kits.impl.core.CommandGuards;
 import org.pvpcore.util.kits.LocationFeature;
 import org.bukkit.command.Command;
@@ -32,11 +32,15 @@ public abstract class AbstractShareResponseCommand implements CommandExecutor, T
             return true;
         }
 
+        KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (kits == null || kits.kitShareManager() == null) {
+            return true;
+        }
         String id = args.length > 0 ? args[0] : null;
         if (accept) {
-            (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).acceptRequest(player, id);
+            kits.kitShareManager().acceptRequest(player, id);
         } else {
-            (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).declineRequest(player, id);
+            kits.kitShareManager().declineRequest(player, id);
         }
         return true;
     }
@@ -44,7 +48,8 @@ public abstract class AbstractShareResponseCommand implements CommandExecutor, T
     @Nullable
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!(org.pvpcore.commands.kits.KitsCommands.activeKits() != null && org.pvpcore.commands.kits.KitsCommands.activeKits().isEnabled())) {
+        KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (kits == null || !kits.isEnabled() || kits.kitShareManager() == null) {
             return List.of();
         }
 
@@ -52,7 +57,7 @@ public abstract class AbstractShareResponseCommand implements CommandExecutor, T
             return List.of();
         }
         String prefix = args[0].toLowerCase();
-        return (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).getPendingRequestIds(player).stream()
+        return kits.kitShareManager().getPendingRequestIds(player).stream()
                 .filter(id -> id.toLowerCase().startsWith(prefix))
                 .toList();
     }
