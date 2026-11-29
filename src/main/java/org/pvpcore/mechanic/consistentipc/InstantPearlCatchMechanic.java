@@ -133,7 +133,9 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
         if (packetListener != null) {
             try {
                 PacketEvents.getAPI().getEventManager().unregisterListener(packetListener);
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                plugin.getLogger().log(Level.WARNING, "Consistent IPC could not unregister packet listener", t);
+            }
             packetListener = null;
         }
 
@@ -155,6 +157,16 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
         if (!active) return;
+
+        // A projectile that hit something is spent and must not pair with a later throw.
+        if (event.getEntity().getShooter() instanceof Player shooter) {
+            UUID uuid = shooter.getUniqueId();
+            if (event.getEntity() instanceof EnderPearl pearl && activePearls.get(uuid) == pearl) {
+                activePearls.remove(uuid);
+            } else if (event.getEntity() instanceof WindCharge charge && activeWindCharges.get(uuid) == charge) {
+                activeWindCharges.remove(uuid);
+            }
+        }
 
         if (event.getEntity() instanceof EnderPearl pearl && event.getHitEntity() instanceof WindCharge) {
             if (pearl.getTicksLived() < MIN_CATCH_TICKS) {
@@ -181,6 +193,9 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
 
         // If the packet was sent in the last tick (50ms), we know this is a rapid IPC attempt.
         boolean isRapidThrow = packetTime != null && (System.nanoTime() - packetTime) <= IPC_WINDOW_NANOS;
+        if (isRapidThrow) {
+            lastUseItemPacket.remove(uuid); // consume it; a later throw needs a fresh packet
+        }
 
         if (event.getEntity() instanceof WindCharge windCharge) {
             activeWindCharges.put(uuid, windCharge);
@@ -201,13 +216,15 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
     }
 
     private void resolveIpc(Player player) {
-        if (!active || !player.isOnline()) return;
+        if (!active || !player.isOnline() || player.isDead()) return;
 
         UUID uuid = player.getUniqueId();
         EnderPearl pearl = activePearls.remove(uuid);
         WindCharge charge = activeWindCharges.remove(uuid);
 
-        if (pearl != null && charge != null && pearl.isValid() && charge.isValid()) {
+        // distanceSquared is meaningless across worlds, so never compare such a pair.
+        if (pearl != null && charge != null && pearl.isValid() && charge.isValid()
+                && pearl.getWorld().equals(charge.getWorld())) {
             if (pearl.getTicksLived() < MIN_CATCH_TICKS) {
                 return; // Too early, let them fly further
             }
@@ -224,11 +241,14 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
     }
 
     private void forceCatch(Player player, EnderPearl pearl, WindCharge charge) {
+        // By using ENDER_PEARL, we trigger your LegacyPearlsMechanic to restore momentum.
+        // Only consume the entities once the teleport is known to have succeeded.
+        if (!player.teleport(pearl.getLocation(), PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) {
+            return;
+        }
+
         charge.getWorld().createExplosion(pearl.getLocation(), 1.2f, false, false, charge);
         charge.remove();
-
-        // By using ENDER_PEARL, we trigger your LegacyPearlsMechanic to restore momentum
-        player.teleport(pearl.getLocation(), PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
         pearl.remove();
 
         if (CoreConfig.isDebug(plugin)) {
@@ -248,11 +268,15 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
         active = false;
         try {
             HandlerList.unregisterAll(this);
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            plugin.getLogger().log(Level.WARNING, "Consistent IPC could not unregister Bukkit listeners", t);
+        }
         if (packetListener != null) {
             try {
                 PacketEvents.getAPI().getEventManager().unregisterListener(packetListener);
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                plugin.getLogger().log(Level.WARNING, "Consistent IPC could not unregister packet listener", t);
+            }
             packetListener = null;
         }
     }
