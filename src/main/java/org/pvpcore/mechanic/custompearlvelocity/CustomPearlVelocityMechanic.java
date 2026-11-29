@@ -177,7 +177,7 @@ public final class CustomPearlVelocityMechanic implements Mechanic, Listener {
         activeTasks.put(id, task);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
         if (event.getEntity() instanceof EnderPearl pearl) {
             cancelTask(pearl.getUniqueId());
