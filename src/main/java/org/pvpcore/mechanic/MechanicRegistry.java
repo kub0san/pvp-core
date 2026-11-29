@@ -1,5 +1,6 @@
 package org.pvpcore.mechanic;
 
+import org.bukkit.plugin.PluginManager;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.config.core.CoreConfig;
 import org.pvpcore.util.VersionSupport;
@@ -244,16 +245,20 @@ public final class MechanicRegistry {
      * before discovering that they cannot fully activate.
      */
     private boolean enableSafely(Mechanic mechanic, String context, boolean requestedByToggle) {
-        MechanicStatus requirementFailure = checkRequirements(mechanic);
+        PluginManager plugins = plugin.getServer().getPluginManager();
+        // A mechanic may enable a late-start hook while a dependency is still loading. It must
+        // not stay active that way, so the same gate is re-checked once enable() reports success.
+        MechanicStatus requirementFailure = checkRequirements(mechanic, plugins, true);
         if (requirementFailure != null) {
-            plugin.getLogger().warning("Mechanic '" + mechanic.id() + "' cannot enable: " + requirementFailure.reason());
-            bestEffortDisable(mechanic);
-            updateStatus(mechanic, requirementFailure);
-            return false;
+            return refuse(mechanic, requirementFailure);
         }
         try {
             boolean started = mechanic.enable(plugin);
             if (started && mechanic.isEnabled()) {
+                MechanicStatus activeFailure = checkRequirements(mechanic, plugins, false);
+                if (activeFailure != null) {
+                    return refuse(mechanic, activeFailure);
+                }
                 updateStatus(mechanic, deriveStatus(mechanic));
                 return true;
             }
@@ -271,26 +276,40 @@ public final class MechanicRegistry {
         return false;
     }
 
-    private MechanicStatus checkRequirements(Mechanic mechanic) {
+    private boolean refuse(Mechanic mechanic, MechanicStatus status) {
+        plugin.getLogger().warning("Mechanic '" + mechanic.id() + "' cannot enable: " + status.reason());
+        bestEffortDisable(mechanic);
+        updateStatus(mechanic, status);
+        return false;
+    }
+
+    /**
+     * Declared dependencies must be satisfied before a mechanic may stay enabled. A mechanic
+     * that uses PacketEvents must declare it via {@link Mechanic#requiresPacketEvents()}; the
+     * gate never infers readiness from a mechanic that silently calls the API.
+     *
+     * @param waitingAllowed lets enable() install a late-start hook while a declared plugin is
+     *                       still loading; the post-enable check disallows that state
+     */
+    static MechanicStatus checkRequirements(Mechanic mechanic, PluginManager plugins, boolean waitingAllowed) {
         if (mechanic.requiresPacketEvents() && !PacketEventsGate.ready()) {
             return MechanicStatus.missingDependency(PacketEventsGate.unavailableDetail());
         }
         for (String pluginName : mechanic.requiredPlugins()) {
-            org.bukkit.plugin.Plugin dep = plugin.getServer().getPluginManager().getPlugin(pluginName);
+            org.bukkit.plugin.Plugin dep = plugins.getPlugin(pluginName);
             if (dep == null) {
                 return MechanicStatus.missingDependency(pluginName + " is not installed");
             }
-            // Installed but disabled: let the mechanic decide (e.g. late-start/waiting hooks).
+            if (!waitingAllowed && !dep.isEnabled()) {
+                return MechanicStatus.missingDependency(pluginName + " is installed but disabled");
+            }
         }
         String range = mechanic.supportedVersionRange();
-        if (range != null && !range.isBlank() && !isVersionInDeclaredRange(range)) {
+        if (range != null && !range.isBlank()
+                && !isVersionInDeclaredRange(range, VersionSupport.minecraftVersion())) {
             return MechanicStatus.unsupportedVersion("Unsupported server version for range " + range);
         }
         return null;
-    }
-
-    private boolean isVersionInDeclaredRange(String range) {
-        return isVersionInDeclaredRange(range, VersionSupport.minecraftVersion());
     }
 
     /**
@@ -322,6 +341,9 @@ public final class MechanicRegistry {
             org.bukkit.plugin.Plugin dep = plugin.getServer().getPluginManager().getPlugin(pluginName);
             if (dep == null) {
                 return MechanicStatus.missingDependency(pluginName + " is not installed");
+            }
+            if (!dep.isEnabled()) {
+                return MechanicStatus.missingDependency(pluginName + " is installed but disabled");
             }
         }
         String note = null;
