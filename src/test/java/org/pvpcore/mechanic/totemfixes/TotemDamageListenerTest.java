@@ -1,0 +1,81 @@
+package org.pvpcore.mechanic.totemfixes;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.mockbukkit.mockbukkit.plugin.PluginMock;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Regression for COMBAT2-14: overflow and failed replays must not bypass the grace window. */
+class TotemDamageListenerTest {
+    private ServerMock server;
+    private TotemSwapTracker tracker;
+    private PluginMock plugin;
+    private FlakyPlayer player;
+
+    @BeforeEach
+    void setUp() {
+        server = MockBukkit.mock();
+        plugin = MockBukkit.createMockPlugin();
+        tracker = new TotemSwapTracker();
+        player = new FlakyPlayer(server);
+        server.addPlayer(player);
+        player.setHealth(1.0);
+        player.setAbsorptionAmount(0.0);
+        player.getInventory().setItem(5, new ItemStack(Material.TOTEM_OF_UNDYING));
+        Bukkit.getPluginManager().registerEvents(new TotemDamageListener(plugin, tracker), plugin);
+    }
+
+    @AfterEach
+    void tearDown() {
+        MockBukkit.unmock();
+    }
+
+    @Test
+    void overflowHitsAreCancelledAndFailedReplayRetriesOnlyTheBoundedTail() {
+        tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
+        DamageSource source = DamageSource.builder(DamageType.GENERIC).build();
+
+        // One hit starts the grace window, fifteen fill the bounded replay queue and
+        // four more would previously pass through as uncancelled lethal damage.
+        for (int i = 0; i < 20; i++) {
+            EntityDamageEvent event = new EntityDamageEvent(player,
+                    EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+            Bukkit.getPluginManager().callEvent(event);
+            assertTrue(event.isCancelled(), "hit " + i + " must not land before the pending packet");
+        }
+
+        server.getScheduler().performTicks(8);
+        assertEquals(17, player.damageCalls,
+                "the third replay call fails after two hits were applied, so only the 14 unapplied"
+                        + " tail hits must be retried (a from-zero replay would make 19 calls)");
+    }
+
+    /** MockBukkit's damage() is unimplemented, so the third call stands in for a mid-replay failure. */
+    private static final class FlakyPlayer extends PlayerMock {
+        private int damageCalls;
+
+        private FlakyPlayer(ServerMock server) {
+            super(server, "TotemTest");
+        }
+
+        @Override
+        public void damage(double amount, DamageSource source) {
+            damageCalls++;
+            if (damageCalls == 3) {
+                throw new IllegalStateException("replay unavailable");
+            }
+        }
+    }
+}
