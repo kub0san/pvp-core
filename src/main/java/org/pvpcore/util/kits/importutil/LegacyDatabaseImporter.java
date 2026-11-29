@@ -15,6 +15,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class LegacyDatabaseImporter {
 
@@ -97,15 +99,17 @@ public class LegacyDatabaseImporter {
     }
 
     private String findTableName(Connection conn) {
-        try {
-            ResultSet rs = conn.getMetaData().getTables(null, null, "%", new String[]{"TABLE"});
+        try (ResultSet rs = conn.getMetaData().getTables(null, null, "%", new String[]{"TABLE"})) {
             while (rs.next()) {
                 String tableName = rs.getString("TABLE_NAME");
                 if (tableName.equalsIgnoreCase("kits") || tableName.equalsIgnoreCase("kit_data") || tableName.equalsIgnoreCase("player_kits")) {
                     return tableName;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Logger.getLogger(LegacyDatabaseImporter.class.getName()).log(Level.WARNING,
+                    "Could not inspect legacy database tables; falling back to 'kits'", e);
+        }
         return "kits"; // Default fallback
     }
 
@@ -113,7 +117,9 @@ public class LegacyDatabaseImporter {
         try {
             PvPCorePlugin plugin = JavaPlugin.getPlugin(PvPCorePlugin.class);
             return plugin == null ? null : plugin.kitsContext();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Logger.getLogger(LegacyDatabaseImporter.class.getName()).log(Level.WARNING,
+                    "Could not resolve kits context", t);
             return null;
         }
     }
