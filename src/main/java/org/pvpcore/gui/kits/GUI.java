@@ -242,14 +242,16 @@ public class GUI implements GuiSession {
 
     /** Saves the editor the player still has open (if any) before another screen opens. */
     @Override public void flushOpenEditor(Player p) {
-        EditorContext context = editorContexts.remove(p.getUniqueId());
+        EditorContext context = editorContexts.get(p.getUniqueId());
         if (context == null) {
             return;
         }
         Inventory top = p.getOpenInventory().getTopInventory();
-        if (top.getSize() == context.type().topSize() && top.getLocation() == null) {
-            EditorSaver.save(kits, p, context, top);
+        if (top == null || top.getSize() != context.type().topSize() || top.getLocation() != null) {
+            return;
         }
+        EditorSaver.save(kits, p, context, top);
+        editorContexts.remove(p.getUniqueId());
     }
 
     /**

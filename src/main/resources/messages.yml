@@ -131,6 +131,8 @@ pvpcore: # Renamed from 'kits'
     ec-not-found: "<red>Error, that EC does not exist</red>"
     empty-kit: "<red>You can't save an empty kit!</red>"
     empty-ec: "<red>You can't save an empty ender chest!</red>"
+    kit-save-failed: "<red>Kit save failed!</red>"
+    ec-save-failed: "<red>Ender chest save failed!</red>"
     kit-slot-not-found: "<red>Kit {slot} doesn't exist!</red>"
     kit-deletion-failed: "<red>Kit deletion failed!</red>"
     invalid-number: "<red>Select a real number</red>"

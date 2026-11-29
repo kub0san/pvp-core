@@ -13,6 +13,7 @@ import org.pvpcore.gui.base.GuiFrame;
 import org.pvpcore.gui.base.GuiLayouts;
 import org.pvpcore.gui.kits.GUI;
 import org.pvpcore.util.kits.StyleManager;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * fully configured kits GUI.
  */
 class ItemEditorPageLayoutTest {
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private GUI gui;
 
     @BeforeEach
@@ -86,6 +88,28 @@ class ItemEditorPageLayoutTest {
         assertOnlyButtons(spec, 41, 42, 43, 44);
         // Slot 41 is the Ender-chest switch; the old ARMOR_STAND "Customize" button is gone.
         assertEquals(Material.ENDER_CHEST, spec.button(41).item().getType());
+    }
+
+    @Test
+    void personalKitEditorBackIsNamedSaveAndBack() throws Exception {
+        EditorSpec spec = spec(GUI.EditorType.KIT);
+        Method controls = ItemEditorPage.class.getDeclaredMethod(
+                "kitControls", GUI.class, Player.class, int.class, KitsContext.class, EditorSpec.class);
+        controls.setAccessible(true);
+        controls.invoke(null, gui, null, 0, null, spec);
+
+        assertEquals("Save & Back", PLAIN.serialize(spec.button(44).item().getItemMeta().displayName()));
+    }
+
+    @Test
+    void personalEnderChestEditorBackIsNamedSaveAndBack() throws Exception {
+        EditorSpec spec = spec(GUI.EditorType.ENDERCHEST);
+        Method controls = ItemEditorPage.class.getDeclaredMethod(
+                "ecControls", GUI.class, Player.class, int.class, KitsContext.class, EditorSpec.class);
+        controls.setAccessible(true);
+        controls.invoke(null, gui, null, 0, null, spec);
+
+        assertEquals("Save & Back", PLAIN.serialize(spec.button(30).item().getItemMeta().displayName()));
     }
 
     @Test

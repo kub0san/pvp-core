@@ -158,7 +158,7 @@ public final class EditorSpec {
 
     /** Back, with a line of reassurance under the name. */
     public static Button backButton(String reassurance, Action back) {
-        return new Button(GuiTheme.named(Material.OAK_DOOR, GuiTheme.GREEN + "<bold>", "Back", GuiTheme.dim(reassurance)), (p, e) -> {
+        return new Button(GuiTheme.named(Material.OAK_DOOR, GuiTheme.GREEN + "<bold>", "Save & Back", GuiTheme.dim(reassurance)), (p, e) -> {
             SoundManager.playClick(p);
             back.run(p);
         });

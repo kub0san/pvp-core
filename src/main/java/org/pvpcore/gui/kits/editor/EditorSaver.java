@@ -90,14 +90,35 @@ public final class EditorSaver {
         ItemStack[] stored = enderchest ? kitManager.getPlayerEC(uuid, slot) : kitManager.getPlayerKit(uuid, slot);
         if (!cleared && Arrays.equals(items, kitsCtx.itemFilter().filterItemStack(stored))) return;
         if (KitContents.isEmpty(items)) {
+            kitsCtx.lang().send(player, enderchest ? "error.empty-ec" : "error.empty-kit");
+            kitsCtx.plugin().getLogger().warning("Empty kit save attempted by " + uuid);
             String permission = enderchest ? "perplayerkit.deleteenderchest" : "perplayerkit.deletekit";
             if (stored != null && ActionGuards.allowed(player, permission)) {
                 if (enderchest) kitManager.deleteEnderchest(uuid, slot);
                 else kitManager.deleteKit(uuid, slot);
                 kitsCtx.lang().send(player, enderchest ? "success.ec-deleted" : "success.kit-deleted", "slot", String.valueOf(slot));
             }
-        } else if (enderchest) kitManager.saveEC(uuid, slot, items);
-        else kitManager.savekit(uuid, slot, items);
+            return;
+        }
+        if (kitsCtx.itemFilter().filtersSaves()) {
+            ItemStack[] filtered = kitsCtx.itemFilter().filterKit(items, player);
+            if (filtered == null) {
+                kitsCtx.lang().send(player, "error.item-filter-empty");
+                kitsCtx.plugin().getLogger().warning("Item filter rejected kit save for " + uuid);
+                return;
+            }
+            items = filtered;
+            if (KitContents.isEmpty(items)) {
+                kitsCtx.lang().send(player, enderchest ? "error.empty-ec" : "error.empty-kit");
+                kitsCtx.plugin().getLogger().warning("Empty kit save attempted by " + uuid);
+                return;
+            }
+        }
+        boolean ok = enderchest ? kitManager.saveEC(uuid, slot, items) : kitManager.savekit(uuid, slot, items);
+        if (!ok) {
+            kitsCtx.lang().send(player, enderchest ? "error.ec-save-failed" : "error.kit-save-failed");
+            kitsCtx.plugin().getLogger().warning("Kit save failed for " + uuid);
+        }
     }
 
     private static void savePublicKit(KitsContext kitsCtx, Player player, String id,

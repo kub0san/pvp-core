@@ -49,20 +49,23 @@ public final class KitContents {
             if (isEmpty(prepared[i])) prepared[i] = null;
         }
         if (!enderchest) {
-            // Use strict EquipmentSlot matching instead of string contains
-            keepArmor(prepared, 36, org.bukkit.inventory.EquipmentSlot.FEET);
-            keepArmor(prepared, 37, org.bukkit.inventory.EquipmentSlot.LEGS);
-            keepArmor(prepared, 38, org.bukkit.inventory.EquipmentSlot.CHEST);
-            keepArmor(prepared, 39, org.bukkit.inventory.EquipmentSlot.HEAD);
+            // Use strict EquipmentSlot matching instead of string contains.
+            // A non-empty armor item in the wrong slot rejects the whole kit.
+            if (!keepArmor(prepared, 36, org.bukkit.inventory.EquipmentSlot.FEET)) return null;
+            if (!keepArmor(prepared, 37, org.bukkit.inventory.EquipmentSlot.LEGS)) return null;
+            if (!keepArmor(prepared, 38, org.bukkit.inventory.EquipmentSlot.CHEST)) return null;
+            if (!keepArmor(prepared, 39, org.bukkit.inventory.EquipmentSlot.HEAD)) return null;
         }
         return isEmpty(prepared) ? null : prepared;
     }
 
-    private static void keepArmor(ItemStack[] items, int slot, org.bukkit.inventory.EquipmentSlot expectedSlot) {
+    /** Returns true when the slot is acceptable (empty or correct slot). */
+    private static boolean keepArmor(ItemStack[] items, int slot, org.bukkit.inventory.EquipmentSlot expectedSlot) {
         ItemStack item = items[slot];
-        if (item == null) return;
+        if (item == null) return true;
         if (item.getType().getEquipmentSlot() != expectedSlot) {
-            items[slot] = null;
+            return false;
         }
+        return true;
     }
 }

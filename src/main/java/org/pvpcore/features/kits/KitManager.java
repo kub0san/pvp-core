@@ -185,40 +185,56 @@ public class KitManager {
     }
 
     private boolean savePersonalKit(UUID uuid, int slot, ItemStack[] contents, boolean enderchest, boolean silent) {
-        if (uuid == null || slot < 1 || slot > 99 || sessions.isLoading(uuid)) return false; // why: absolute slot bounds constant values retained by domain rules
+        if (uuid == null || slot < 1 || slot > 99) return false; // why: absolute slot bounds constant values retained by domain rules
+        if (sessions.isLoading(uuid)) {
+            context.plugin().getLogger().warning("Kit save rejected: session still loading for " + uuid);
+            return false;
+        }
 
         Player player = silent ? null : Bukkit.getPlayer(uuid);
-        if (!silent && player == null) return false;
 
         if (itemFilter().filtersSaves()) {
             if (!itemFilter().isReady()) {
                 if (player != null) lang().send(player, "error.kitroom-not-ready");
+                context.plugin().getLogger().warning("Kit save rejected: item filter not ready for " + uuid);
                 return false;
             }
             contents = itemFilter().filterKit(contents, player);
-            if (contents == null) return false;
+            if (contents == null) {
+                context.plugin().getLogger().warning("Kit save rejected by item filter for " + uuid);
+                return false;
+            }
         }
         ItemStack[] prepared = KitContents.prepare(contents, enderchest);
         if (prepared == null) {
             if (player != null) lang().send(player, enderchest ? "error.empty-ec" : "error.empty-kit");
+            context.plugin().getLogger().warning("Kit save rejected: prepared kit empty/invalid for " + uuid);
             return false;
         }
         String id = enderchest ? IDUtil.getECId(uuid, slot) : IDUtil.getPlayerKitId(uuid, slot);
+        ItemStack[] previous = cache.getRaw(id);
         cacheKit(id, prepared);
+        CompletableFuture<Void> write = store.saveKitToDB(id);
+        write.whenComplete((unused, error) -> {
+            if (error != null) {
+                // Revert in-memory cache so it does not claim an unsaved kit.
+                if (previous == null) cache.remove(id);
+                else cache.cacheKit(id, KitContents.copy(previous));
+            }
+        });
         if (silent) {
             // Editor autosaves, kit swaps and share deliveries must not spam chat.
-            store.saveKitToDB(id);
             return true;
         }
         UUID playerId = uuid;
         boolean enderchestSlot = enderchest;
         int savedSlot = slot;
-        reportWhenWritten(context.plugin(), playerId, store.saveKitToDB(id), (recipient, ok) -> {
+        reportWhenWritten(context.plugin(), playerId, write, (recipient, ok) -> {
             if (ok) {
                 lang().send(recipient, enderchestSlot ? "success.ec-saved" : "success.kit-saved",
                         "slot", String.valueOf(savedSlot));
             } else {
-                lang().send(recipient, "error.public-kit-save-failed", "kitid", id);
+                lang().send(recipient, enderchest ? "error.ec-save-failed" : "error.kit-save-failed");
             }
         });
         return true;
@@ -241,8 +257,16 @@ public class KitManager {
         if (prepared == null) return KitSaveResult.rejected();
 
         String id = IDUtil.getPlayerKitId(uuid, slot);
+        ItemStack[] previous = cache.getRaw(id);
         cacheKit(id, prepared);
-        return new KitSaveResult(true, store.saveKitToDB(id));
+        CompletableFuture<Void> write = store.saveKitToDB(id);
+        write.whenComplete((unused, error) -> {
+            if (error != null) {
+                if (previous == null) cache.remove(id);
+                else cache.cacheKit(id, KitContents.copy(previous));
+            }
+        });
+        return new KitSaveResult(true, write);
     }
 
     public boolean savePublicKit(Player player, String id, ItemStack[] contents) {
