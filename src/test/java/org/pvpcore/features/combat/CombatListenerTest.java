@@ -4,7 +4,10 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -12,10 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.damage.DamageSourceMock;
 import org.mockbukkit.mockbukkit.plugin.PluginMock;
 
+import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,7 +41,7 @@ class CombatListenerTest {
                 2.0, PenaltyMode.NONE, true, true, false, 10.0, true);
         manager = new CombatManager(config);
         Bukkit.getPluginManager().registerEvents(
-                new CombatListener(manager, null, null), plugin);
+                new CombatListener(manager, event -> Optional.empty(), null), plugin);
     }
 
     @AfterEach
@@ -79,5 +85,20 @@ class CombatListenerTest {
                 PlayerTeleportEvent.TeleportCause.ENDER_PEARL));
 
         assertTrue(manager.isInCombat(id), "tag must not depend on a world-change event arriving");
+    }
+
+    /** Regression for COMBAT2-15: an unattributed explosion still tags, but with UNKNOWN. */
+    @Test
+    void unattributedExplosionTagsWithUnknownCause() {
+        Player player = server.addPlayer();
+        UUID id = player.getUniqueId();
+        DamageSource source = new DamageSourceMock(DamageType.EXPLOSION, null, null, null);
+        EntityDamageEvent event = new EntityDamageEvent(player,
+                EntityDamageEvent.DamageCause.BLOCK_EXPLOSION, source, 10.0);
+
+        Bukkit.getPluginManager().callEvent(event);
+
+        assertEquals(CombatCause.UNKNOWN, manager.getSession(id).orElseThrow().lastCause(),
+                "an explosion with no attributed player must use UNKNOWN, not a player cause");
     }
 }
