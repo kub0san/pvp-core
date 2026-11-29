@@ -58,13 +58,13 @@ class TotemDamageListenerTest {
 
         server.getScheduler().performTicks(8);
         assertEquals(17, player.damageCalls,
-                "the 16 queued hits must all be retried after the first replay attempt throws");
+                "the third replay call fails after two hits were applied, so only the 14 unapplied"
+                        + " tail hits must be retried (a from-zero replay would make 19 calls)");
     }
 
-    /** MockBukkit's damage() is unimplemented, so the first call stands in for a replay failure. */
+    /** MockBukkit's damage() is unimplemented, so the third call stands in for a mid-replay failure. */
     private static final class FlakyPlayer extends PlayerMock {
         private int damageCalls;
-        private boolean failNext = true;
 
         private FlakyPlayer(ServerMock server) {
             super(server, "TotemTest");
@@ -73,8 +73,7 @@ class TotemDamageListenerTest {
         @Override
         public void damage(double amount, DamageSource source) {
             damageCalls++;
-            if (failNext) {
-                failNext = false;
+            if (damageCalls == 3) {
                 throw new IllegalStateException("replay unavailable");
             }
         }
