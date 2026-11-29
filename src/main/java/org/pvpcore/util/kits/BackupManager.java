@@ -200,7 +200,7 @@ public class BackupManager {
             }
         }
 
-        copyDatabaseFiles(prefix, timestamp, databaseFile, backupFile);
+        copyDatabaseFiles(databaseFile, backupFile);
     }
 
     /**
@@ -208,24 +208,28 @@ public class BackupManager {
      * file together with its WAL and SHM sidecars, which have to be restored
      * alongside it for the copy to be usable.
      */
-    private void copyDatabaseFiles(String prefix, String timestamp, File databaseFile, File backupFile)
-            throws IOException {
+    private void copyDatabaseFiles(File databaseFile, File backupFile) throws IOException {
         Files.copy(databaseFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         plugin.getLogger().info("Backed up SQLite database to: " + backupFile.getName());
 
-        // Write-Ahead Log
+        // Write-Ahead Log and Shared Memory index are SQLite companions of the main backup:
+        // restoring them requires the exact "<db file>-wal" / "<db file>-shm" names.
         File walFile = new File(plugin.getDataFolder(), "database.db-wal");
         if (walFile.exists()) {
-            Files.copy(walFile.toPath(), new File(backupDir, prefix + "database-wal_" + timestamp + ".db").toPath(),
+            Files.copy(walFile.toPath(), new File(backupDir, backupFile.getName() + "-wal").toPath(),
                     StandardCopyOption.REPLACE_EXISTING);
         }
 
-        // Shared Memory index
         File shmFile = new File(plugin.getDataFolder(), "database.db-shm");
         if (shmFile.exists()) {
-            Files.copy(shmFile.toPath(), new File(backupDir, prefix + "database-shm_" + timestamp + ".db").toPath(),
+            Files.copy(shmFile.toPath(), new File(backupDir, backupFile.getName() + "-shm").toPath(),
                     StandardCopyOption.REPLACE_EXISTING);
         }
+    }
+
+    /** Companions share their main backup's name plus SQLite's -wal/-shm suffix. */
+    private boolean isCompanion(String name) {
+        return name.endsWith("-wal") || name.endsWith("-shm");
     }
 
     /**
@@ -262,29 +266,41 @@ public class BackupManager {
         Arrays.sort(backupFiles, Comparator.comparing(File::lastModified));
 
         for (File file : backupFiles) {
-            if (file.isFile()) {
-                long fileAge = currentTime - file.lastModified();
-                String fileName = file.getName();
+            if (!file.isFile()) {
+                continue;
+            }
+            String fileName = file.getName();
+            // Companions are removed together with their main file, never judged on their own.
+            if (isCompanion(fileName)) {
+                continue;
+            }
 
-                boolean shouldDelete = false;
+            long fileAge = currentTime - file.lastModified();
 
-                // Check retention policy based on prefix
-                if (fileName.startsWith(HOURLY_PREFIX) && fileAge > HOURLY_RETENTION) {
-                    shouldDelete = true;
-                } else if (fileName.startsWith(DAILY_PREFIX) && fileAge > DAILY_RETENTION) {
-                    shouldDelete = true;
-                } else if (fileName.startsWith(WEEKLY_PREFIX) && fileAge > WEEKLY_RETENTION) {
-                    shouldDelete = true;
-                } else if (fileName.startsWith(MONTHLY_PREFIX) && fileAge > MONTHLY_RETENTION) {
-                    shouldDelete = true;
-                }
+            boolean shouldDelete = false;
 
-                if (shouldDelete) {
-                    if (file.delete()) {
-                        plugin.getLogger().info("Deleted old backup: " + fileName);
-                    } else {
-                        plugin.getLogger().warning("Failed to delete old backup: " + fileName);
+            // Check retention policy based on prefix
+            if (fileName.startsWith(HOURLY_PREFIX) && fileAge > HOURLY_RETENTION) {
+                shouldDelete = true;
+            } else if (fileName.startsWith(DAILY_PREFIX) && fileAge > DAILY_RETENTION) {
+                shouldDelete = true;
+            } else if (fileName.startsWith(WEEKLY_PREFIX) && fileAge > WEEKLY_RETENTION) {
+                shouldDelete = true;
+            } else if (fileName.startsWith(MONTHLY_PREFIX) && fileAge > MONTHLY_RETENTION) {
+                shouldDelete = true;
+            }
+
+            if (shouldDelete) {
+                for (String suffix : new String[] { "-wal", "-shm" }) {
+                    File companion = new File(backupDir, fileName + suffix);
+                    if (companion.exists() && !companion.delete()) {
+                        plugin.getLogger().warning("Failed to delete old backup companion: " + companion.getName());
                     }
+                }
+                if (file.delete()) {
+                    plugin.getLogger().info("Deleted old backup: " + fileName);
+                } else {
+                    plugin.getLogger().warning("Failed to delete old backup: " + fileName);
                 }
             }
         }
@@ -346,6 +362,9 @@ public class BackupManager {
         for (File file : files) {
             if (file.isFile()) {
                 String name = file.getName();
+                // One logical backup = main file + its companions.
+                if (isCompanion(name))
+                    continue;
                 if (name.startsWith(HOURLY_PREFIX))
                     hourly++;
                 else if (name.startsWith(DAILY_PREFIX))
