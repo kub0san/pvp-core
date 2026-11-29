@@ -62,18 +62,40 @@ class TotemDamageListenerTest {
                         + " tail hits must be retried (a from-zero replay would make 19 calls)");
     }
 
+    @Test
+    void permanentlyFailingReplayStopsAfterThreeAttemptsAndDropsTheHit() {
+        tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
+        DamageSource source = DamageSource.builder(DamageType.GENERIC).build();
+        player.failEveryDamageCall();
+
+        EntityDamageEvent event = new EntityDamageEvent(player,
+                EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+        Bukkit.getPluginManager().callEvent(event);
+
+        server.getScheduler().performTicks(20);
+        assertEquals(3, player.damageCalls,
+                "every replay attempt fails on its only hit, so no more than three attempts may run");
+        server.getScheduler().performTicks(20);
+        assertEquals(3, player.damageCalls, "a hit dropped after the cap must not be retried again");
+    }
+
     /** MockBukkit's damage() is unimplemented, so the third call stands in for a mid-replay failure. */
     private static final class FlakyPlayer extends PlayerMock {
         private int damageCalls;
+        private boolean alwaysFail;
 
         private FlakyPlayer(ServerMock server) {
             super(server, "TotemTest");
         }
 
+        private void failEveryDamageCall() {
+            alwaysFail = true;
+        }
+
         @Override
         public void damage(double amount, DamageSource source) {
             damageCalls++;
-            if (damageCalls == 3) {
+            if (alwaysFail || damageCalls == 3) {
                 throw new IllegalStateException("replay unavailable");
             }
         }
