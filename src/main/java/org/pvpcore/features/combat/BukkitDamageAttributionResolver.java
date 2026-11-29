@@ -137,9 +137,10 @@ public final class BukkitDamageAttributionResolver
      * which includes vanilla's {@code bad_respawn_point}).
      *
      * <p>Uses the experimental {@link DamageTypeTags#IS_EXPLOSION} tag (present on every Paper version
-     * this plugin targets). If the type or tag cannot be resolved (e.g. no running server), the
-     * pre-guard behavior is kept rather than disabling anchor attribution outright. Exposed
-     * package-private so {@link CombatListener} can reuse the same check for the explosion trigger.</p>
+     * this plugin targets). Unknown or unavailable types/tags fail closed: if the type or tag cannot
+     * be resolved (e.g. no running server), this returns {@code false} rather than guessing and
+     * wrongly crediting an anchor owner. Exposed package-private so {@link CombatListener} can reuse
+     * the same check for the explosion trigger.</p>
      */
     static boolean isExplosionDamage(DamageSource source) {
         // A null source is not evidence of an explosion; it means we don't know what hit them.
@@ -149,16 +150,16 @@ public final class BukkitDamageAttributionResolver
         try {
             DamageType type = source.getDamageType(); // @NotNull in production; null in offline tests
             if (type == null) {
-                return true;
+                return false;
             }
             Tag<DamageType> tag = DamageTypeTags.IS_EXPLOSION; // @Nullable; @ApiStatus.Experimental
             if (tag == null) {
-                return true;
+                return false;
             }
             return tag.isTagged(type);
         } catch (Throwable unavailable) {
-            // Tag or registry unavailable (e.g. no running server): keep the pre-guard behavior.
-            return true;
+            // Tag or registry unavailable (e.g. no running server): fail closed, never guess.
+            return false;
         }
     }
 }
