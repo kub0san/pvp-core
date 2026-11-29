@@ -41,7 +41,7 @@ import org.pvpcore.module.PvPCoreModule;
 import org.pvpcore.util.ConfigUpdater;
 import java.util.logging.Level;
 
-public final class PvPCorePlugin extends JavaPlugin implements Listener {
+public class PvPCorePlugin extends JavaPlugin implements Listener {
 
     private final GenerationModule generation = new GenerationModule(this);
     private final TeleportModule teleportation = new TeleportModule(this);
