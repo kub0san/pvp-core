@@ -291,7 +291,7 @@ public final class MechanicRegistry {
      * @param waitingAllowed lets enable() install a late-start hook while a declared plugin is
      *                       still loading; the post-enable check disallows that state
      */
-    static MechanicStatus checkRequirements(Mechanic mechanic, PluginManager plugins, boolean waitingAllowed) {
+    MechanicStatus checkRequirements(Mechanic mechanic, PluginManager plugins, boolean waitingAllowed) {
         if (mechanic.requiresPacketEvents() && !PacketEventsGate.ready()) {
             return MechanicStatus.missingDependency(PacketEventsGate.unavailableDetail());
         }
