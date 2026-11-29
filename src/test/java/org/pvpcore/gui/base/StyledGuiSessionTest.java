@@ -18,10 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * Regression for #34: RTP screens use {@link GuiSessions#currentOr} and relied on a kits GUI being
- * opened first. Until then the plugin-only fallback has a null kits context, so a screen's frame
- * falls back to {@link GuiTheme#DEFAULT_GLASS} instead of the configured pane. Kits enable must
- * register the styled session up front.
+ * Mechanism test for #34: RTP screens resolve {@link GuiSessions#currentOr} and, before any kits
+ * GUI is opened, get a plugin-only session whose null kits context makes {@link GuiScreen} fall
+ * back to {@link GuiTheme#DEFAULT_GLASS}. This verifies that once a kits-backed session is
+ * registered, its StyleManager supplies the configured pane instead.
+ *
+ * <p>Scope: this does not invoke {@code KitsLifecycle.enable()} — a full enable needs config,
+ * SQLite and schedulers. It uses a synthetic context to exercise the session-to-style mechanism,
+ * so removing the registration call from {@code enable()} would NOT fail this test.
  */
 class StyledGuiSessionTest {
     private ServerMock server;
@@ -42,7 +46,7 @@ class StyledGuiSessionTest {
     }
 
     @Test
-    void registeredKitsSessionUsesConfiguredGlassInsteadOfFallback() {
+    void registeredKitsSessionYieldsConfiguredGlass() {
         // No session yet (the pre-fix state): the fallback carries no kits context, so screens
         // get the light-blue theme glass.
         GuiSession before = GuiSessions.currentOr(plugin);
@@ -55,7 +59,8 @@ class StyledGuiSessionTest {
         ctx.setConfig(cfg);
         ctx.setStyleManager(new StyleManager(ctx));
 
-        // The registration KitsLifecycle.enable() now performs after initSingletons().
+        // Mirrors the one-line registration in KitsLifecycle.enable(); this checks the
+        // mechanism it enables, not the enable path.
         GUI.getOrCreate(plugin, ctx);
 
         GuiSession after = GuiSessions.currentOr(plugin);
