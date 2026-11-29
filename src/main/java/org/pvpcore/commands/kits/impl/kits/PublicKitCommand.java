@@ -54,11 +54,13 @@ public class PublicKitCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
+            KitManager km = org.pvpcore.commands.kits.KitsCommands.km();
+            if (km == null) return List.of();
             List<String> list = new ArrayList<>();
-            org.pvpcore.commands.kits.KitsCommands.km().getPublicKitList().forEach((kit) -> list.add(kit.id));
+            km.getPublicKitList().forEach((kit) -> list.add(kit.id));
             return list;
         }
 
-        return null;
+        return List.of();
     }
 }
