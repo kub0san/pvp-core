@@ -16,6 +16,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Combat-log logout penalties, selectable via {@code combat/config.yml}'s {@code penalty.mode}.
@@ -102,15 +103,20 @@ public final class CombatPenaltyService implements Listener {
         // Remove the marker first so an exception in the deferred task can't leave a player
         // being killed repeatedly across rejoins.
         player.getPersistentDataContainer().remove(pendingDeathKey);
+        UUID id = player.getUniqueId();
         if (isExempt(player)) {
             return;
         }
         // The death never went through during the quit; finish it now, one tick later.
-        // The isOnline/isDead guards cover a player who disconnected again or was already
-        // killed by another plugin between the join and the tick.
+        // Re-resolve by id: keeping the join-event Player here would retain a quitting player's
+        // instance and could kill that stale object instead of the one online at tick time.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (player.isOnline() && !player.isDead()) {
-                player.setHealth(0.0D);
+            if (!plugin.isEnabled()) {
+                return;
+            }
+            Player target = plugin.getServer().getPlayer(id);
+            if (target != null && !target.isDead()) {
+                target.setHealth(0.0D);
             }
         });
     }
