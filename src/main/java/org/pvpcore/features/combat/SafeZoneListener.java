@@ -124,4 +124,9 @@ final class SafeZoneListener implements Listener {
     void removePlayer(UUID playerId) {
         lastDenyMessageAt.remove(playerId);
     }
+
+    /** Drops all deny-cooldown state when the combat feature is disabled. */
+    void clear() {
+        lastDenyMessageAt.clear();
+    }
 }

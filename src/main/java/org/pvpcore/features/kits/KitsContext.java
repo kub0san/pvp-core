@@ -29,9 +29,9 @@ public final class KitsContext {
     private volatile FileConfiguration config;
     private Path configFile;
 
-    private StorageManager storageManager;
+    private volatile StorageManager storageManager; // why: async keep-alive reads this outside the main thread.
     private StorageWorkQueue storageWork;
-    private KitManager kitManager;
+    private volatile KitManager kitManager; // why: async keep-alive retries failed writes outside the main thread.
 
     private Lang lang;
     private StyleManager styleManager;

@@ -38,7 +38,7 @@ public final class Kits implements PvPCoreModule {
     public static org.pvpcore.PvPCorePlugin plugin;
     /** why: legacy public field shim retained for external/legacy compatibility (handled last); internal code uses context storage manager. */
     @Deprecated
-    public static StorageManager storageManager;
+    public static volatile StorageManager storageManager; // why: async keep-alive fallback reads this outside the main thread.
     // volatile: reload() reads the file on an async thread and the main thread reads it on every use.
     static volatile org.bukkit.configuration.file.FileConfiguration config; // why: static config cache retained for legacy static config access and async reload compatibility.
     static java.nio.file.Path configFile; // why: static config path retained for legacy static config-file access.

@@ -106,6 +106,8 @@ final class KitsLifecycle {
             }
 
             initSingletons(Kits.context);
+            // Non-kits screens (RTP) reach this session via GuiSessions.currentOr(...); register it now so they use the configured glass, not the light-blue fallback.
+            GUI.getOrCreate(Kits.plugin, Kits.context);
 
             // Storage setup. Kept behind attemptDatabaseConnection so an init failure
             // does not leave the module half-booted.
@@ -512,6 +514,7 @@ final class KitsLifecycle {
     /** Unregisters only listeners owned by this module; needed on a failed-enable rollback. */
     void unregisterListeners() {
         for (Listener listener : registeredListeners) {
+            if (listener instanceof AutoRekitListener rekit) rekit.shutdown();
             HandlerList.unregisterAll(listener);
         }
         registeredListeners.clear();

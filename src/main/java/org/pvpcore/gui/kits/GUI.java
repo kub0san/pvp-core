@@ -48,12 +48,12 @@ import static org.pvpcore.util.kits.PlayerUtil.getPlayerName;
  * open, the clear and deletion flags, and the last My Kits page.
  */
 public class GUI implements GuiSession {
-    private static GUI instance;
+    private static volatile GUI instance;
     private final Plugin plugin;
     private final KitsContext kits;
     private static final Set<UUID> kitDeletionFlag = new HashSet<>();
     private static final Set<UUID> clearedEditors = new HashSet<>();
-    private static final Map<UUID, EditorContext> editorContexts = new HashMap<>();
+    private static final Map<UUID, EditorContext> editorContexts = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> lastMainMenuPage = new HashMap<>();
     private final Map<UUID, Map<String, org.pvpcore.gui.base.GuiSettingsSupport.Staged>> stagedSettings = new ConcurrentHashMap<>();
     // Instance state, per ADR 0008: pending rename/chat operations and reload invalidation.
@@ -261,7 +261,7 @@ public class GUI implements GuiSession {
      * <p>Safe to call from anywhere: the first call constructs the instance,
      * later calls return the same object no matter which plugin/context is passed.</p>
      */
-    public static GUI getOrCreate(Plugin plugin, KitsContext kits) {
+    public static synchronized GUI getOrCreate(Plugin plugin, KitsContext kits) {
         if (instance == null) {
             new GUI(plugin, kits);
         }
@@ -286,10 +286,12 @@ public class GUI implements GuiSession {
     public GUI(Plugin plugin, KitsContext kits) {
         this.plugin = plugin;
         this.kits = kits;
-        if (instance == null) {
-            instance = this;
-            GuiSessions.set(this);
-            PremadeStore.init(plugin, kits);
+        synchronized (GUI.class) {
+            if (instance == null) {
+                instance = this;
+                GuiSessions.set(this);
+                PremadeStore.init(plugin, kits);
+            }
         }
     }
 

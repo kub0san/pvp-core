@@ -42,7 +42,6 @@ public final class PremadeStore {
     }
 
     private static File file;
-    private static KitsContext kits;
     private static final Map<String, Category> CATEGORIES = new LinkedHashMap<>();
     private static final Map<String, String> ASSIGNED = new HashMap<>();
 
@@ -52,8 +51,7 @@ public final class PremadeStore {
     // ================================================================== categories
 
     /** Loads the categories file. Called once when the plugin starts. */
-    public static void init(Plugin plugin, KitsContext kitsContext) {
-        kits = kitsContext;
+    public static synchronized void init(Plugin plugin, KitsContext kitsContext) {
         file = new File(plugin.getDataFolder(), "Kits/premade-categories.yml");
         load();
     }
