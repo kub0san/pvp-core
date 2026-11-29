@@ -52,6 +52,8 @@ public class SQLite implements StorageManager, BackupCapable {
     // getConnection() may be called from the async storage worker and from main-thread reads;
     // both can observe "not connected" at once and must not each create a pool.
     private volatile HikariDataSource dataSource;
+    // A batch owns the pool's single connection for its thread; its writes reuse it.
+    private final ThreadLocal<Connection> transactionConnection = new ThreadLocal<>();
 
     public SQLite(Plugin plugin) {
         this.plugin = plugin;
@@ -163,13 +165,19 @@ public class SQLite implements StorageManager, BackupCapable {
 
     @Override
     public void saveKitDataByID(String kitID, String data) {
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(UPSERT)) {
-            ps.setString(1, kitID);
-            ps.setString(2, data);
-            ps.executeUpdate();
+        Connection borrowed = transactionConnection.get();
+        Connection conn = borrowed;
+        try {
+            if (conn == null) conn = getConnection();
+            try (PreparedStatement ps = conn.prepareStatement(UPSERT)) {
+                ps.setString(1, kitID);
+                ps.setString(2, data);
+                ps.executeUpdate();
+            }
         } catch (SQLException | StorageConnectionException e) {
             throw new KitStorageException(SAVE, kitID, e);
+        } finally {
+            if (borrowed == null && conn != null) closeQuietly(conn);
         }
     }
 
@@ -206,13 +214,19 @@ public class SQLite implements StorageManager, BackupCapable {
 
     @Override
     public void deleteKitByID(String kitID) {
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "DELETE FROM kits WHERE KITID=?")) {
-            ps.setString(1, kitID);
-            ps.executeUpdate();
+        Connection borrowed = transactionConnection.get();
+        Connection conn = borrowed;
+        try {
+            if (conn == null) conn = getConnection();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "DELETE FROM kits WHERE KITID=?")) {
+                ps.setString(1, kitID);
+                ps.executeUpdate();
+            }
         } catch (SQLException | StorageConnectionException e) {
             throw new KitStorageException(DELETE, kitID, e);
+        } finally {
+            if (borrowed == null && conn != null) closeQuietly(conn);
         }
     }
 
@@ -236,6 +250,62 @@ public class SQLite implements StorageManager, BackupCapable {
             connect();
         }
         return dataSource.getConnection();
+    }
+
+    /**
+     * Commits a group of writes as one unit. The pool holds a single connection, so writes
+     * inside the batch reuse the transaction's connection instead of deadlocking the pool.
+     * Do not read through this storage from the same thread while the batch is open.
+     */
+    public void runInTransaction(Runnable writes) {
+        if (transactionConnection.get() != null) {
+            writes.run(); // already in a transaction; join it rather than nest one
+            return;
+        }
+        Connection conn;
+        try {
+            conn = getConnection();
+        } catch (SQLException | StorageConnectionException e) {
+            throw new KitStorageException(SAVE, null, e);
+        }
+        boolean previousAutoCommit;
+        try {
+            previousAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+        } catch (SQLException e) {
+            closeQuietly(conn);
+            throw new KitStorageException(SAVE, null, e);
+        }
+        try {
+            transactionConnection.set(conn);
+            writes.run();
+            conn.commit();
+        } catch (RuntimeException | Error | SQLException e) {
+            try {
+                conn.rollback();
+            } catch (SQLException suppressed) {
+                e.addSuppressed(suppressed);
+            }
+            if (e instanceof RuntimeException runtime) throw runtime;
+            if (e instanceof Error error) throw error;
+            throw new KitStorageException(SAVE, null, e);
+        } finally {
+            transactionConnection.remove();
+            try {
+                conn.setAutoCommit(previousAutoCommit);
+            } catch (SQLException e) {
+                plugin.getLogger().warning("Could not restore connection autoCommit: " + e.getMessage());
+            }
+            closeQuietly(conn);
+        }
+    }
+
+    private static void closeQuietly(Connection conn) {
+        try {
+            conn.close();
+        } catch (SQLException ignored) {
+            // The pooled connection is already unusable; nothing else can be done here.
+        }
     }
 
     /**

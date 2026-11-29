@@ -3,6 +3,7 @@ package org.pvpcore.features.kits;
 import org.pvpcore.config.ConfigFiles;
 import org.pvpcore.storage.StorageWorkQueue;
 import org.pvpcore.storage.kits.StorageManager;
+import org.pvpcore.storage.kits.sql.SQLite;
 import org.pvpcore.util.kits.IDUtil;
 import org.pvpcore.util.kits.Serializer;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -12,6 +13,7 @@ import org.bukkit.inventory.ItemStack;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -202,9 +204,42 @@ final class KitRecordStore {
     }
 
     void savePlayerKitsToDB(UUID uuid, int max) {
+        Map<String, String> writes = new LinkedHashMap<>();
         for (int i = 1; i <= max; i++) {
-            savePlayerKitToDB(uuid, i);
-            saveEnderchestToDB(uuid, i);
+            addPendingWrite(writes, IDUtil.getPlayerKitId(uuid, i));
+            addPendingWrite(writes, IDUtil.getECId(uuid, i));
+        }
+        if (writes.isEmpty()) return;
+        // Same staleness guarantee as queueWrite: a read in flight is stale from enqueue time.
+        writes.keySet().forEach(generations::bump);
+        storageWork.run(() -> {
+            try {
+                writeBatch(writes);
+            } catch (RuntimeException e) {
+                // All writes rolled back together, so all their recovery entries stay live.
+                writes.forEach(failedWrites::put);
+                throw e;
+            }
+            writes.keySet().forEach(key -> {
+                failedWrites.remove(key);
+                invalidateRecoveryEntry(key);
+            });
+        });
+    }
+
+    private void addPendingWrite(Map<String, String> writes, String key) {
+        ItemStack[] snapshot = KitContents.copy(cache.getRaw(key));
+        if (snapshot != null) {
+            writes.put(key, Serializer.itemStackArrayToBase64(snapshot));
+        }
+    }
+
+    private void writeBatch(Map<String, String> writes) {
+        StorageManager storage = storageManager();
+        if (storage instanceof SQLite sqlite) {
+            sqlite.runInTransaction(() -> writes.forEach(this::writeStoredData));
+        } else {
+            writes.forEach(this::writeStoredData);
         }
     }
 

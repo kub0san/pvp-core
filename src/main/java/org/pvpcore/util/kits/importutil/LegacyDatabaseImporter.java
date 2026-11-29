@@ -4,6 +4,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.features.kits.KitsContext;
+import org.pvpcore.storage.kits.StorageManager;
+import org.pvpcore.storage.kits.sql.SQLite;
 import org.pvpcore.util.kits.Serializer;
 
 import java.io.File;
@@ -11,6 +13,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class LegacyDatabaseImporter {
 
@@ -45,7 +49,10 @@ public class LegacyDatabaseImporter {
                 return;
             }
 
-            int count = 0;
+            // Validate first, then write all rows to the destination in one transaction so a
+            // failure cannot leave a half-imported database. The source connection's transaction
+            // cannot cover the storage manager's separate pooled connection.
+            Map<String, String> pending = new LinkedHashMap<>();
             String query = "SELECT id, data FROM " + tableName;
 
             try (PreparedStatement stmt = conn.prepareStatement(query);
@@ -68,14 +75,19 @@ public class LegacyDatabaseImporter {
                         continue;
                     }
 
-                    // Write to the new database
-                    kits.storageManager().saveKitDataByID(id, data);
-                    count++;
+                    pending.put(id, data);
                 }
             }
 
-            sender.sendMessage("\u00A7aImport complete! Successfully transferred " + count + " kits/enderchests.");
-            kits.plugin().getLogger().info("[LegacyImporter] Migrated " + count + " entries from " + oldDbFile.getName());
+            StorageManager storage = kits.storageManager();
+            if (storage instanceof SQLite sqlite) {
+                sqlite.runInTransaction(() -> pending.forEach(storage::saveKitDataByID));
+            } else {
+                pending.forEach(storage::saveKitDataByID);
+            }
+
+            sender.sendMessage("\u00A7aImport complete! Successfully transferred " + pending.size() + " kits/enderchests.");
+            kits.plugin().getLogger().info("[LegacyImporter] Migrated " + pending.size() + " entries from " + oldDbFile.getName());
 
         } catch (Exception e) {
             sender.sendMessage("§cAn error occurred during import. Check console.");
