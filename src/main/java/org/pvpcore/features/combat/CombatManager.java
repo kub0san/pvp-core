@@ -113,8 +113,8 @@ public final class CombatManager {
 
     /**
      * Tags both parties of a confidently player-caused hit. Non-player-caused contexts, contexts
-     * without an attacker, and self-damage are ignored. Creates or refreshes both sessions and
-     * records the opponent and cause on each.
+     * without an attacker or a victim, and self-damage are ignored. Creates or refreshes both
+     * sessions and records the opponent and cause on each.
      */
     public void recordPlayerCombat(CombatContext context) {
         checkServerThread();
@@ -126,7 +126,7 @@ public final class CombatManager {
         }
         UUID attackerId = context.attackerId();
         UUID victimId = context.victimId();
-        if (attackerId.equals(victimId)) {
+        if (victimId == null || attackerId.equals(victimId)) {
             return;
         }
         long expiresAtNanos = saturatedAdd(System.nanoTime(), config.tagDurationNanos());
