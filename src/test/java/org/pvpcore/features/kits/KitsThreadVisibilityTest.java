@@ -15,6 +15,7 @@ class KitsThreadVisibilityTest {
         assertVolatile(KitsContext.class, "storageManager");
         assertVolatile(KitsContext.class, "kitManager");
         assertVolatile(Kits.class, "storageManager");
+        assertVolatile(Kits.class, "plugin");
     }
 
     private static void assertVolatile(Class<?> owner, String name) throws Exception {

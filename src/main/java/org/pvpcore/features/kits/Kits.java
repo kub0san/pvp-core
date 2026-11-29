@@ -35,7 +35,7 @@ public final class Kits implements PvPCoreModule {
 
     /** why: legacy public field shim retained for external/legacy compatibility (handled last); internal code uses module/context plugin references. */
     @Deprecated
-    public static org.pvpcore.PvPCorePlugin plugin;
+    public static volatile org.pvpcore.PvPCorePlugin plugin;
     /** why: legacy public field shim retained for external/legacy compatibility (handled last); internal code uses context storage manager. */
     @Deprecated
     public static volatile StorageManager storageManager; // why: async keep-alive fallback reads this outside the main thread.
