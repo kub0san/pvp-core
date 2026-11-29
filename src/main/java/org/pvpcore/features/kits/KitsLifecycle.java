@@ -512,6 +512,7 @@ final class KitsLifecycle {
     /** Unregisters only listeners owned by this module; needed on a failed-enable rollback. */
     void unregisterListeners() {
         for (Listener listener : registeredListeners) {
+            if (listener instanceof AutoRekitListener rekit) rekit.shutdown();
             HandlerList.unregisterAll(listener);
         }
         registeredListeners.clear();
