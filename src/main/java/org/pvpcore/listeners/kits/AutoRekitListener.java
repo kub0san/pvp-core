@@ -74,6 +74,13 @@ public class AutoRekitListener implements Listener {
         if (task != null) task.cancel();
     }
 
+    /** Cancels all pending rekit respawns when the kits module tears down. */
+    public void shutdown() {
+        for (BukkitTask task : pendingRespawns.values()) task.cancel();
+        pendingRespawns.clear();
+        warnedMissingKits.clear();
+    }
+
     @EventHandler
     public void onPlayerKill(PlayerDeathEvent event) {
         if (kits == null || !kits.isEnabled() || kits.config() == null) return;
