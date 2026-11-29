@@ -128,6 +128,7 @@ public final class CombatTagFeature implements PvPCoreModule {
         }
         SafeZoneListener currentSafeZone = this.safeZoneListener;
         if (currentSafeZone != null) {
+            currentSafeZone.clear();
             HandlerList.unregisterAll(currentSafeZone);
             this.safeZoneListener = null;
         }
