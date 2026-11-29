@@ -31,19 +31,19 @@ dependencies {
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
     // Optional at runtime: only used for the lifecycle side (pregen / reset / world events).
     // The chunk generator itself is pure Bukkit API and works without MV installed.
-    compileOnly("org.mvplugins.multiverse.core:multiverse-core:5.8.1")
+    compileOnly("org.mvplugins.multiverse.core:multiverse-core:5.8.2")
 
     // Kits module (merged PerPlayerKit) dependencies.
     implementation("com.github.stefvanschie.inventoryframework:IF:0.12.2")
-    implementation("com.zaxxer:HikariCP:5.1.0")
+    implementation("com.zaxxer:HikariCP:7.1.0")
     // SQLite JDBC driver: HikariCP configures org.sqlite.JDBC explicitly, but nothing on the
     // runtime/shaded classpath provided it, so every kits storage connection failed at enable.
     // The default artifact bundles natives for ~17 OS/arch combinations (11 MB of the jar);
     // shadowJar below keeps only the x86_64 binaries for Linux and Windows.
     implementation("org.xerial:sqlite-jdbc:3.54.1.0")
-    implementation("net.kyori:adventure-platform-bukkit:4.3.2")
-    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
-    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.2.15")
+    implementation("net.kyori:adventure-platform-bukkit:4.4.1")
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.21")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
 
     // Command framework (shaded). See https://docs.commandapi.dev/dev-setup/shading.html
     implementation("dev.jorel:commandapi-paper-shade:12.1.0")
@@ -54,9 +54,9 @@ dependencies {
     // explicitly (compileOnly above is not inherited by test compilation).
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3")
-    testImplementation(platform("org.junit:junit-bom:5.10.2"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     // Hard PacketEvents consumers are instantiated by the dependency-declaration test.
     testRuntimeOnly("com.github.retrooper:packetevents-spigot:2.14.0")
 }
