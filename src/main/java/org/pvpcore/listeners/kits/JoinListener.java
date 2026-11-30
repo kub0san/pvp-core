@@ -29,9 +29,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 
@@ -40,6 +42,7 @@ public class JoinListener implements Listener {
     private final Plugin plugin;
     private final KitsContext kits;
     private final UpdateChecker updateChecker;
+    private final Map<UUID, BukkitTask> pendingMotds = new java.util.concurrent.ConcurrentHashMap<>();
 
     public JoinListener(Plugin plugin, KitsContext kits, UpdateChecker updateChecker) {
         this.plugin = plugin;
@@ -76,14 +79,21 @@ public class JoinListener implements Listener {
 
             // Delay for sending the MOTD
             long delaySeconds = config.getLong("motd.delay-seconds");
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                pendingMotds.remove(uuid);
                 if (player.isOnline() && kits.broadcastManager() != null) {
                     motdMessages.forEach(message -> kits.broadcastManager().sendComponentMessage(player, message));
                 }
             }, delaySeconds * 20L);
+            pendingMotds.put(uuid, task);
         }
     }
 
+    /** Cancels all pending join MOTD tasks when the kits module tears down. */
+    public void shutdown() {
+        for (BukkitTask task : pendingMotds.values()) task.cancel();
+        pendingMotds.clear();
+    }
 
 }
 
