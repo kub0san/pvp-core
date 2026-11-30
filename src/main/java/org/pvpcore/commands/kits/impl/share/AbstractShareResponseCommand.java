@@ -3,6 +3,7 @@ package org.pvpcore.commands.kits.impl.share;
 import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.commands.kits.impl.core.CommandGuards;
 import org.pvpcore.util.kits.LocationFeature;
+import org.pvpcore.util.kits.Lang;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -34,6 +35,9 @@ public abstract class AbstractShareResponseCommand implements CommandExecutor, T
 
         KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
         if (kits == null || kits.kitShareManager() == null) {
+            Lang lang = org.pvpcore.commands.kits.KitsCommands.lang();
+            if (lang != null) lang.sendNoPrefix(player, "error.module-disabled");
+            else player.sendMessage("Kits are currently disabled.");
             return true;
         }
         String id = args.length > 0 ? args[0] : null;
