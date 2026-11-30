@@ -73,7 +73,12 @@ public class SavePublicKitCommand implements CommandExecutor, TabCompleter {
         }
 
 
-        data = (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().itemFilter() : null).filterItemStack(data);
+        ItemFilter itemFilter = org.pvpcore.commands.kits.KitsCommands.activeKits() != null
+                ? org.pvpcore.commands.kits.KitsCommands.activeKits().itemFilter()
+                : null;
+        if (itemFilter != null) {
+            data = itemFilter.filterItemStack(data);
+        }
 
         KitManager kitManager = org.pvpcore.commands.kits.KitsCommands.km();
         //save kit
@@ -102,9 +107,9 @@ public class SavePublicKitCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             List<String> ids = org.pvpcore.commands.kits.KitsCommands.km().getPublicKitList().stream().map(kit -> kit.id).toList();
-            return ids.isEmpty() ? null : ids;
+            return ids.isEmpty() ? List.of() : ids;
         }
 
-        return null;
+        return List.of();
     }
 }
