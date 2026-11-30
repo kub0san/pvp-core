@@ -86,7 +86,7 @@ final class RtpLocator {
                 }
             });
         } else if (forcedFailure != null) {
-            copy.countReject(RtpSearchStats.Reject.TIMEOUT);
+            copy.countReject(RtpSearchStats.Reject.WORLD_NOT_LOADED);
         }
         lastStats.put(regionId, copy);
     }

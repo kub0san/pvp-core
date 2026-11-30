@@ -59,8 +59,8 @@ public record RtpRegion(
                 if (parts.length < 2) {
                     throw new NumberFormatException("expected two numbers");
                 }
-                cx = Double.parseDouble(parts[0]);
-                cz = Double.parseDouble(parts[1]);
+                cx = toFinite(parts[0]);
+                cz = toFinite(parts[1]);
                 onBorder = false;
             }
         } catch (NumberFormatException e) {
@@ -92,10 +92,16 @@ public record RtpRegion(
     }
 
     private static double toDouble(Object value) {
-        if (value instanceof Number number) {
-            return number.doubleValue();
+        return toFinite(value);
+    }
+
+    private static double toFinite(Object value) {
+        double d = (value instanceof Number number) ? number.doubleValue()
+                : Double.parseDouble(String.valueOf(value).trim());
+        if (!Double.isFinite(d)) {
+            throw new NumberFormatException("non-finite coordinate: " + value);
         }
-        return Double.parseDouble(String.valueOf(value).trim());
+        return d;
     }
 
     private static <E extends Enum<E>> E parseEnum(Class<E> type, String raw, E fallback,

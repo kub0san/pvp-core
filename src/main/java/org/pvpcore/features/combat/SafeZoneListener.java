@@ -29,12 +29,17 @@ import java.util.concurrent.ConcurrentHashMap;
 final class SafeZoneListener implements Listener {
 
     private static final long DENY_MESSAGE_COOLDOWN_MS = 2000L;
+    private static final long SAFE_ZONE_LOG_INTERVAL_MS = 60_000L;
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger("pvp-core");
 
     private final CombatManager combatManager;
     private final CombatMessages messages;
 
     /** Last time each player got a denial message, to avoid per-tick spam while pushing the wall. */
     private final Map<UUID, Long> lastDenyMessageAt = new ConcurrentHashMap<>();
+
+    /** Rate-limits the fail-open warning so a broken WorldGuard does not flood the log. */
+    private final java.util.concurrent.atomic.AtomicLong lastSafeZoneLogAt = new java.util.concurrent.atomic.AtomicLong(0L);
 
     SafeZoneListener(CombatManager combatManager, CombatMessages messages) {
         this.combatManager = combatManager;
@@ -101,7 +106,13 @@ final class SafeZoneListener implements Listener {
             return !query.testState(BukkitAdapter.adapt(location), localPlayer, Flags.PVP);
         } catch (Exception | LinkageError error) {
             // WorldGuard vanished mid-session (or its registry is not ready): stop
-            // enforcing rather than leak errors on every move.
+            // enforcing rather than leak errors on every move, but leave a rate-limited trace.
+            long now = System.currentTimeMillis();
+            long last = lastSafeZoneLogAt.get();
+            if (now - last >= SAFE_ZONE_LOG_INTERVAL_MS && lastSafeZoneLogAt.compareAndSet(last, now)) {
+                LOGGER.log(java.util.logging.Level.WARNING,
+                        "Safe-zone WorldGuard check failed; failing open (not enforcing) until it recovers.", error);
+            }
             return false;
         }
     }

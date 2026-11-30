@@ -13,9 +13,7 @@ final class RtpSearchStats {
         OUT_OF_BOUNDS,
         BAD_CHUNK,
         NO_SURFACE,
-        UNSAFE_BLOCK,
-        BLOCKED_BIOME,
-        VERIFIER_REJECTED,
+        WORLD_NOT_LOADED,
         TIMEOUT
     }
 

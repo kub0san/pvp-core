@@ -55,6 +55,7 @@ teleportation:
   warmup-cancelled-move: "<prefix> <red>Teleport cancelled because you moved.</red>"
   warmup-cancelled-damage: "<prefix> <red>Teleport cancelled because you took damage.</red>"
   teleport-success: "<prefix> <green>Teleported successfully.</green>"
+  teleport-failed: "<prefix> <red>Teleport failed. Please try again.</red>"
   cooldown-active: "<prefix> <gray>Wait <white><seconds>s</white> before teleporting again.</gray>"
 
   # Other Commands
