@@ -1,6 +1,5 @@
 package org.pvpcore.features.worldgen;
 
-import org.bukkit.GameRule;
 import org.bukkit.GameRules;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
@@ -116,15 +115,10 @@ public final class GenerationModule implements PvPCoreModule {
 
     /**
      * Applies the arena rules to a world created with {@link ChunkGenerator}: a border
-     * centered on 0,0, the configured mob-spawning flag, and the weather-cycle rule.
-     * Vanilla worlds and worlds from other generators are left alone.
-     *
-     * <p>{@link GameRule#DO_WEATHER_CYCLE} is deprecated for removal but still has no
-     * {@link GameRules} replacement on this Paper build, so the singular constant is used
-     * and the warning is suppressed locally. Remove the suppression and switch to
-     * {@code GameRules.DO_WEATHER_CYCLE} once Paper exposes it.</p>
+     * centered on 0,0, the configured mob-spawning flag, the weather/daylight-cycle rules,
+     * and the locator-bar rule. Vanilla worlds and worlds from other generators are left
+     * alone.
      */
-    @SuppressWarnings("removal")
     void applyWorldSettings(World world) {
         if (!(world.getGenerator() instanceof ChunkGenerator)) {
             return;
@@ -136,6 +130,7 @@ public final class GenerationModule implements PvPCoreModule {
         boolean allowSpawning = settings.allowMobSpawning();
         boolean allowWeather = settings.allowWeatherCycle();
         boolean allowDayCycle = settings.allowDayCycle();
+        boolean allowLocatorBar = settings.allowLocatorBar();
         long dayTime = settings.dayTime();
 
         setAllowMonsterSpawning(world, allowSpawning);
@@ -145,18 +140,21 @@ public final class GenerationModule implements PvPCoreModule {
             world.setStorm(false);
             world.setThundering(false);
         }
-        world.setGameRule(GameRule.DO_WEATHER_CYCLE, allowWeather);
+        world.setGameRule(GameRules.ADVANCE_WEATHER, allowWeather);
 
-        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, allowDayCycle);
+        world.setGameRule(GameRules.ADVANCE_TIME, allowDayCycle);
         if (!allowDayCycle) {
             world.setTime(dayTime);
         }
+
+        world.setGameRule(GameRules.LOCATOR_BAR, allowLocatorBar);
 
         plugin.getLogger().info("worldgen: applied to '" + world.getName()
                 + "' (border=" + settings.worldBorderDiameter()
                 + ", mob-spawning=" + allowSpawning
                 + ", weather-cycle=" + allowWeather
-                + ", day-cycle=" + allowDayCycle + ").");
+                + ", day-cycle=" + allowDayCycle
+                + ", locator-bar=" + allowLocatorBar + ").");
     }
 
     private void applyToLoadedWorlds() {
