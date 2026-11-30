@@ -12,8 +12,6 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.codemc.io/repository/maven-releases/")
-    // Multiverse-Core: optional at runtime, used for world lifecycle work.
-    maven("https://repo.onarandombox.com/content/groups/public/")
     maven("https://oss.sonatype.org/content/groups/public/")
     maven("https://nexus.lucko.me/repository/maven-releases/")
     maven("https://jitpack.io")
@@ -29,9 +27,6 @@ dependencies {
     // PacketEvents 2.14.0 supports every Minecraft version this plugin targets (1.21.11-26.3).
     // Optional at runtime: Faster Crystals and Shield Fixes need it.
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
-    // Optional at runtime: only used for the lifecycle side (pregen / reset / world events).
-    // The chunk generator itself is pure Bukkit API and works without MV installed.
-    compileOnly("org.mvplugins.multiverse.core:multiverse-core:5.8.2")
 
     // Kits module (merged PerPlayerKit) dependencies.
     implementation("com.github.stefvanschie.inventoryframework:IF:0.12.2")
