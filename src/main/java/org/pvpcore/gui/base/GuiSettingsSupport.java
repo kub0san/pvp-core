@@ -160,7 +160,10 @@ public final class GuiSettingsSupport {
      * never depends on the facade; this file is the one documented exception.
      */
     private static GUI guiOf(GuiScreen screen) {
-        return (GUI) screen.session();
+        if (!(screen.session() instanceof GUI gui)) {
+            throw new IllegalStateException("settings screen requires a GUI session");
+        }
+        return gui;
     }
 
     public static void reopenScreen(GuiScreen screen, Player player) {
