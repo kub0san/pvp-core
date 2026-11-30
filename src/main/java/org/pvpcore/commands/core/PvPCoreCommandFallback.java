@@ -129,6 +129,11 @@ public final class PvPCoreCommandFallback {
         String sub = args[0].toLowerCase(Locale.ROOT);
         String[] tail = args.length > 1 ? Arrays.copyOfRange(args, 1, args.length) : NO_ARGS;
 
+        if (!PvpcorePermissions.granted(sub, sender)) {
+            sender.sendMessage(plugin.messages().get("no-permission"));
+            return true;
+        }
+
         return switch (sub) {
             case "help" -> help.print(sender, label, tail);
             case "list" -> { CoreCommands.handleList(plugin, sender); yield true; }

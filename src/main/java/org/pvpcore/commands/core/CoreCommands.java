@@ -66,16 +66,26 @@ public final class CoreCommands {
         root.withSubcommand(reload(plugin));
 
         for (CommandAPICommand sub : TpCommands.subcommands(plugin)) {
-            if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(sub);
+            if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(gated(sub));
         }
         for (CommandAPICommand sub : KitsCommands.subcommands(plugin, kits)) {
-            if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(sub);
+            if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(gated(sub));
         }
         for (CommandAPICommand sub : GencoreCommands.subcommands()) {
             if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(sub);
         }
 
         root.register(plugin);
+    }
+
+    /**
+     * Attach the subcommand's permission requirement (if any) so the CommandAPI
+     * dispatch path enforces the same gate as the Bukkit fallback router. Public
+     * subcommands are returned unchanged.
+     */
+    private static CommandAPICommand gated(CommandAPICommand sub) {
+        String node = PvpcorePermissions.required(sub.getName());
+        return node != null ? sub.withPermission(node) : sub;
     }
 
     private static CommandAPICommand helpSub(PvPCorePlugin plugin, PvPCoreHelp help) {
