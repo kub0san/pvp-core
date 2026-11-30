@@ -19,6 +19,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 
 /**
  * A YAML file of MiniMessage strings (https://docs.papermc.io/adventure/minimessage/format/).
@@ -33,20 +36,23 @@ public final class Messages {
 
     private final YamlConfiguration yaml;
     private final String prefix;
+    private final Logger logger;
+    private final Set<String> reportedMissing = ConcurrentHashMap.newKeySet();
 
-    private Messages(YamlConfiguration yaml) {
+    private Messages(YamlConfiguration yaml, Logger logger) {
         this.yaml = yaml;
         this.prefix = yaml.getString("prefix", "");
+        this.logger = logger;
     }
 
     /** Loads {@code file}, falling back to {@code resourcePath} inside the jar for missing keys. */
     public static Messages load(JavaPlugin plugin, File file, String resourcePath) {
-        return new Messages(readYaml(plugin, file, resourcePath));
+        return new Messages(readYaml(plugin, file, resourcePath), plugin.getLogger());
     }
 
     /** Loads a nested {@code section} from the unified {@code messages.yml}. */
     public static Messages load(JavaPlugin plugin, File file, String resourcePath, String section) {
-        return new Messages(readYaml(plugin, file, resourcePath, section));
+        return new Messages(readYaml(plugin, file, resourcePath, section), plugin.getLogger());
     }
 
     /** Reads a YAML file with the bundled copy as defaults. Also used for plain config files. */
@@ -106,7 +112,8 @@ public final class Messages {
     public Component component(String key, String... pairs) {
         String raw = rawTemplate(key);
         if (raw == null) {
-            return Component.text("Missing message: " + key, NamedTextColor.RED);
+            warnMissing(key);
+            return Component.text("An internal error occurred; please contact an administrator", NamedTextColor.RED);
         }
         List<TagResolver> resolvers = new ArrayList<>();
         resolvers.add(Placeholder.parsed("prefix", prefix));
@@ -129,6 +136,12 @@ public final class Messages {
 
     private String rawTemplate(String key) {
         return yaml.getString(key);
+    }
+
+    private void warnMissing(String key) {
+        if (reportedMissing.add(key)) {
+            logger.warning("Missing message key: " + key);
+        }
     }
 
     /** Façade: sends a resolved message component to a sender. */
