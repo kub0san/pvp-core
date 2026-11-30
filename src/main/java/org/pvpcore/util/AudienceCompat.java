@@ -47,13 +47,8 @@ public final class AudienceCompat {
     /**
      * The server's Adventure package, assembled at runtime.
      *
-     * <p>Do not turn this into a plain "net.kyori..." literal. The shade plugin
-     * relocates our Adventure to org.pvpcore.features.kits.libs.kyori and rewrites
-     * matching string constants along with it, so a literal here would silently
-     * start naming our own relocated classes instead of the server's, the
-     * lookups below would find nothing, and every message would quietly fall
-     * back to the delivery that does not work on Paper 26+. Splitting it keeps
-     * javac from folding it into one constant for shade to match.
+     * <p>Assembled from fragments so javac cannot fold the package name into a single
+     * constant. Shade relocates only InventoryFramework and CommandAPI, not Adventure.
      */
     private static final String SERVER_ADVENTURE = String.join(".", "net", "kyori", "adventure");
     private static final String SERVER_COMPONENT = SERVER_ADVENTURE + ".text.Component";
