@@ -107,9 +107,9 @@ mechanics:
     enable-instant-collect: true
 
 # Optional PvP world generator, selectable from Multiverse or any other world manager.
-#   /mv create <world> normal -g PvPCore:DESERT
-#   /mv create <world> normal -g PvPCore:PLAINS
-# The generator only affects worlds created with -g PvPCore:<BIOME_ID>.
+#   /mv create <world> normal -g pvp-core:DESERT
+#   /mv create <world> normal -g pvp-core:PLAINS
+# The generator only affects worlds created with -g pvp-core:<BIOME_ID>.
 #
 # Every biome has independent surface settings. Underground blocks and features are shared:
 # vanilla-style bedrock/deepslate and Minecraft's overworld ore/blob feature table.
