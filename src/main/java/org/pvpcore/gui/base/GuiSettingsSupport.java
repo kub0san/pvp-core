@@ -155,9 +155,10 @@ public final class GuiSettingsSupport {
 
     /**
      * The kits GUI facade behind a settings screen. Every settings screen is
-     * constructed with the shared GUI instance as its session, so the cast is
-     * safe for everything this class builds or reopens. The foundation itself
-     * never depends on the facade; this file is the one documented exception.
+     * constructed with the shared GUI instance as its session; {@code guiOf}
+     * verifies that with an {@code instanceof} check and throws if a non-GUI
+     * session is supplied. The foundation itself never depends on the facade;
+     * this file is the one documented exception.
      */
     private static GUI guiOf(GuiScreen screen) {
         if (!(screen.session() instanceof GUI gui)) {

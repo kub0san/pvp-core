@@ -26,10 +26,13 @@ class RtpRegionRadiusClampTest {
 
     @Test
     void minAboveCapIsHardClamped() {
-        RtpRegion region = parse(40_000, 0, new ArrayList<>());
+        List<String> warnings = new ArrayList<>();
+
+        RtpRegion region = parse(40_000, 0, warnings);
 
         assertEquals(30_000, region.minRadius());
         assertEquals(0, region.maxRadius());
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("30000")), warnings.toString());
     }
 
     @Test
@@ -58,7 +61,7 @@ class RtpRegionRadiusClampTest {
         section.set("min-radius", min);
         section.set("max-radius", max);
 
-        Logger log = Logger.getLogger("rtp-radius-test");
+        Logger log = Logger.getLogger(RtpRegionRadiusClampTest.class.getName());
         log.setUseParentHandlers(false);
         Handler capture = new Handler() {
             @Override public void publish(LogRecord record) { warnings.add(record.getMessage()); }
