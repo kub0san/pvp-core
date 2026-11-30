@@ -65,16 +65,6 @@ public class KitsConfigLoader {
         }
     }
 
-    /** @deprecated Use {@link #load()} and apply to the active kits context/module. */
-    @Deprecated
-    public boolean loadConfig() {
-        LoadedConfig loaded = load();
-        if (loaded == null) return false;
-        org.pvpcore.features.kits.Kits.setConfig(loaded.config());
-        org.pvpcore.features.kits.Kits.setConfigFile(loaded.file());
-        return true;
-    }
-
     private Path migrateDataFolder() {
         Path current = plugin.getDataFolder().toPath().resolve("kits");
         Path legacy = plugin.getDataFolder().toPath().resolve("Kits");
