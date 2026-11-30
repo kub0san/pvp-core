@@ -33,7 +33,7 @@ public final class RtpWorldBrowserPage extends GuiScreen {
     private RtpWorldBrowserPage(TeleportModule teleport, RtpModule rtp, Player player, int page) {
         super(GuiSessions.currentOr(JavaPlugin.getProvidingPlugin(RtpWorldBrowserPage.class)), player,
                 GuiLayouts.rowsFor(RtpSupport.gridRows(Bukkit.getWorlds().size(), page, RtpSupport.GRID_PER_PAGE)),
-                GuiFrame.Density.BORDER, null, null);
+                GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
         this.teleport = teleport;
         this.rtp = rtp;
         this.nav = new RtpNavigation(teleport, rtp);
