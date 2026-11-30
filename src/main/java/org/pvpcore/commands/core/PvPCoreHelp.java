@@ -37,7 +37,7 @@ public final class PvPCoreHelp {
             new Spec("reload", "Core", "/pvp-core reload", "Reload messages, mechanics, worldgen, teleportation, kits and combat.", "pvpcore.reload"),
 
 
-            // Kits â€” player
+            // Kits — player
             new Spec("kit", "Kits", "/pvp-core kit [slot|settings]", "Open the kit menu, load a saved kit slot, or open the plugin settings.", "pvpcore.kits.menu"),
             new Spec("ec", "Kits", "/pvp-core ec [slot]", "Open the ender chest viewer, or load an ender chest slot.", "pvpcore.kits.viewenderchest"),
             new Spec("publickit", "Kits", "/pvp-core publickit [id]", "Open the public kit menu, or load a public kit by id.", "pvpcore.kits.publickit"),
@@ -54,7 +54,7 @@ public final class PvPCoreHelp {
             new Spec("heal", "Kits", "/pvp-core heal", "Heal yourself.", "pvpcore.kits.heal"),
             new Spec("repair", "Kits", "/pvp-core repair", "Repair your gear.", "pvpcore.kits.repair"),
 
-            // Kits â€” admin
+            // Kits — admin
             new Spec("kitroom", "Kits (admin)", "/pvp-core kitroom <load|save>", "Manage the kit room.", "pvpcore.kits.admin"),
             new Spec("savepublickit", "Kits (admin)", "/pvp-core savepublickit <id>", "Save your inventory as a public kit.", "pvpcore.kits.admin"),
             new Spec("inspectkit", "Kits (admin)", "/pvp-core inspectkit <player> <slot>", "Inspect a player's saved kit.", "pvpcore.kits.staff"),

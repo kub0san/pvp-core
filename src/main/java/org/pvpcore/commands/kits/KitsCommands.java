@@ -316,6 +316,25 @@ public final class KitsCommands {
         throw new IllegalStateException("pvp-core command is not registered in plugin.yml");
     }
 
+    static void registerAboutListener(PvPCorePlugin plugin, KitsContext kits) {
+        AboutCommandListener previous = kits != null ? kits.aboutCommandListener() : null;
+        if (previous != null) {
+            org.bukkit.event.HandlerList.unregisterAll(previous);
+        }
+        AboutCommandListener aboutListener = new AboutCommandListener();
+        if (kits != null) kits.setAboutCommandListener(aboutListener);
+        var aboutCmd = cmd(plugin, "aboutperplayerkit");
+        if (aboutCmd != null) aboutCmd.setExecutor(aboutListener);
+        Bukkit.getPluginManager().registerEvents(aboutListener, plugin);
+    }
+
+    static void unregisterAboutListener(KitsContext kits) {
+        AboutCommandListener previous = kits != null ? kits.aboutCommandListener() : null;
+        if (previous == null) return;
+        org.bukkit.event.HandlerList.unregisterAll(previous);
+        kits.setAboutCommandListener(null);
+    }
+
     public static void registerBukkitCommands(PvPCorePlugin plugin) {
         registerBukkitCommands(plugin, plugin.kitsContext());
     }
@@ -449,10 +468,7 @@ public final class KitsCommands {
             kitDataCmd.setTabCompleter(kitDataCommand);
         }
 
-        AboutCommandListener aboutListener = new AboutCommandListener();
-        var aboutCmd = cmd(plugin, "aboutperplayerkit");
-        if (aboutCmd != null) aboutCmd.setExecutor(aboutListener);
-        Bukkit.getPluginManager().registerEvents(aboutListener, plugin);
+        registerAboutListener(plugin, kits);
     }
 
     public static void reloadBukkitCommands(PvPCorePlugin plugin) {
@@ -490,6 +506,7 @@ public final class KitsCommands {
             org.bukkit.event.HandlerList.unregisterAll(previous);
             kits.setRegearCommand(null);
         }
+        unregisterAboutListener(kits);
         if (activeKits == kits) {
             activeKits = null;
         }

@@ -1,6 +1,7 @@
 package org.pvpcore.features.kits;
 
 import org.pvpcore.PvPCorePlugin;
+import org.pvpcore.commands.kits.impl.admin.AboutCommandListener;
 import org.pvpcore.commands.kits.impl.features.RegearCommand;
 import org.pvpcore.config.ConfigFiles;
 import org.pvpcore.features.kits.data.KitRoomDataManager;
@@ -41,6 +42,7 @@ public final class KitsContext {
     private KitShareManager kitShareManager;
     private KitRoomDataManager kitRoomDataManager;
     private RegearCommand regearCommand;
+    private AboutCommandListener aboutCommandListener;
 
     public KitsContext(PvPCorePlugin plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
@@ -152,6 +154,14 @@ public final class KitsContext {
 
     public void setRegearCommand(RegearCommand regearCommand) {
         this.regearCommand = regearCommand;
+    }
+
+    public AboutCommandListener aboutCommandListener() {
+        return aboutCommandListener;
+    }
+
+    public void setAboutCommandListener(AboutCommandListener aboutCommandListener) {
+        this.aboutCommandListener = aboutCommandListener;
     }
 
     public void saveConfig() {

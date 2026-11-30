@@ -13,8 +13,8 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class PublicKitCommand implements CommandExecutor, TabCompleter {
 
@@ -56,9 +56,11 @@ public class PublicKitCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             KitManager km = org.pvpcore.commands.kits.KitsCommands.km();
             if (km == null) return List.of();
-            List<String> list = new ArrayList<>();
-            km.getPublicKitList().forEach((kit) -> list.add(kit.id));
-            return list;
+            String prefix = args[0].toLowerCase(Locale.ROOT);
+            return km.getPublicKitList().stream()
+                    .map(kit -> kit.id)
+                    .filter(id -> id.toLowerCase(Locale.ROOT).startsWith(prefix))
+                    .toList();
         }
 
         return List.of();

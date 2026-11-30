@@ -162,8 +162,6 @@ public final class Kits implements PvPCoreModule {
         LIFECYCLE.reload();
     }
 
-    /** why: legacy static reload shim removed in favor of {@link #reloadModule()}/{@link #reload()}; no in-repo callers remained. */
-
     public org.bukkit.configuration.file.FileConfiguration getConfig() { return config(); }
     public java.util.logging.Logger getLogger() { return plugin.getLogger(); }
     public org.bukkit.Server getServer() { return plugin.getServer(); }

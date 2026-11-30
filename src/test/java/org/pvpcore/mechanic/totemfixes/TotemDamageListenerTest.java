@@ -14,6 +14,13 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.plugin.PluginMock;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,20 +53,54 @@ class TotemDamageListenerTest {
     void overflowHitsAreCancelledAndFailedReplayRetriesOnlyTheBoundedTail() {
         tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
         DamageSource source = DamageSource.builder(DamageType.GENERIC).build();
+        List<String> warnings = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel() == Level.WARNING && record.getMessage().contains("queue full")) {
+                    warnings.add(record.getMessage());
+                }
+            }
 
-        // One hit starts the grace window, fifteen fill the bounded replay queue and
-        // four more would previously pass through as uncancelled lethal damage.
-        for (int i = 0; i < 20; i++) {
-            EntityDamageEvent event = new EntityDamageEvent(player,
-                    EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
-            Bukkit.getPluginManager().callEvent(event);
-            assertTrue(event.isCancelled(), "hit " + i + " must not land before the pending packet");
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        };
+        Logger logger = plugin.getLogger();
+        logger.addHandler(handler);
+        try {
+            // One hit starts the grace window, fifteen fill the bounded replay queue and
+            // four more would previously pass through as uncancelled lethal damage.
+            for (int i = 0; i < 20; i++) {
+                EntityDamageEvent event = new EntityDamageEvent(player,
+                        EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+                Bukkit.getPluginManager().callEvent(event);
+                assertTrue(event.isCancelled(), "hit " + i + " must not land before the pending packet");
+            }
+
+            server.getScheduler().performTicks(8);
+            assertEquals(17, player.damageCalls,
+                    "the third replay call fails after two hits were applied, so only the 14 unapplied"
+                            + " tail hits must be retried (a from-zero replay would make 19 calls)");
+
+            // A second burst in quick succession must not log another warning.
+            tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
+            for (int i = 0; i < 20; i++) {
+                EntityDamageEvent event = new EntityDamageEvent(player,
+                        EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+                Bukkit.getPluginManager().callEvent(event);
+                assertTrue(event.isCancelled(), "second burst hit " + i + " must stay cancelled");
+            }
+
+            assertEquals(1, warnings.size(),
+                    () -> "expected exactly one rate-limited overflow warning, got " + warnings);
+            assertTrue(warnings.get(0).contains("hits dropped"),
+                    () -> "warning must name dropped hits, got " + warnings.get(0));
+        } finally {
+            logger.removeHandler(handler);
         }
-
-        server.getScheduler().performTicks(8);
-        assertEquals(17, player.damageCalls,
-                "the third replay call fails after two hits were applied, so only the 14 unapplied"
-                        + " tail hits must be retried (a from-zero replay would make 19 calls)");
     }
 
     @Test

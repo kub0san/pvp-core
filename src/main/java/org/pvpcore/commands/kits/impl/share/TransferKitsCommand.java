@@ -55,6 +55,9 @@ public class TransferKitsCommand implements CommandExecutor, TabCompleter {
 
         KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
         if (kits == null || kits.kitShareManager() == null) {
+            Lang lang = org.pvpcore.commands.kits.KitsCommands.lang();
+            if (lang != null) lang.sendNoPrefix(player, "error.module-disabled");
+            else player.sendMessage("Kits are currently disabled.");
             return true;
         }
         kits.kitShareManager().sendTransferRequest(player, target);
