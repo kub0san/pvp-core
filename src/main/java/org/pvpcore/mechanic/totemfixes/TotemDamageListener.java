@@ -53,6 +53,8 @@ final class TotemDamageListener implements Listener {
     private final TotemSwapTracker tracker;
     private final Map<UUID, PendingDamage> pending = new HashMap<>();
     private final Set<UUID> replaying = new HashSet<>();
+    private final long overflowWarnIntervalNanos = TimeUnit.SECONDS.toNanos(30L);
+    private long lastOverflowWarnNanos = Long.MIN_VALUE;
 
     TotemDamageListener(Plugin plugin, TotemSwapTracker tracker) {
         this.plugin = plugin;
@@ -81,6 +83,14 @@ final class TotemDamageListener implements Listener {
             // replay path just because the queue is full. Excess hits stay cancelled.
             event.setCancelled(true);
             if (existing.hits.size() >= MAX_QUEUED_HITS) {
+                long now = System.nanoTime();
+                if (lastOverflowWarnNanos == Long.MIN_VALUE
+                        || now - lastOverflowWarnNanos >= overflowWarnIntervalNanos) {
+                    lastOverflowWarnNanos = now;
+                    plugin.getLogger().log(Level.WARNING, "Anti Totem Ghost dropped hit(s): "
+                            + "replay queue full (" + MAX_QUEUED_HITS + " hits), hits dropped "
+                            + "while the grace window is open");
+                }
                 return;
             }
             existing.hits.add(snapshot);
