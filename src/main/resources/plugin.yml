@@ -10,7 +10,7 @@ description: 'All in one plugin for most pvp-based servers.'
 # every other mechanic still loads and those two toggles fail closed.
 # Optional: Multiverse-Core is only used for world lifecycle features. The PvP world
 # generator is pure Bukkit API and works without it.
-softdepend: [packetevents, Multiverse-Core, knockbacksync, WorldGuard]
+softdepend: [packetevents, Multiverse-Core, KnockbackSync, WorldGuard]
 authors: [hizeric]
 commands:
   pvp-core:
