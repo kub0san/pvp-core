@@ -1,5 +1,6 @@
 package org.pvpcore.commands.kits.impl.kits;
 
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,7 +10,9 @@ import org.mockbukkit.mockbukkit.ServerMock;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.commands.kits.KitsCommands;
 import org.pvpcore.commands.kits.impl.admin.KitRoomCommand;
+import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.KitsContext;
+import org.pvpcore.features.kits.PublicKit;
 
 import java.util.List;
 
@@ -47,6 +50,23 @@ class GuiCompletionNullManagerTest {
     void publicKitCompleterReturnsEmptyForExtraArgs() {
         assertDoesNotThrow(() -> assertEquals(List.of(),
                 new PublicKitCommand(plugin).onTabComplete(player, null, "publickit", new String[]{"a", "b"})));
+    }
+
+    @Test
+    void publicKitCompleterFiltersByPrefix() {
+        KitsContext context = new KitsContext(plugin);
+        KitManager km = new KitManager(context);
+        context.setKitManager(km);
+        KitsCommands.setActiveKits(context);
+        km.getPublicKitList().add(new PublicKit("Alpha", "Alpha", Material.STONE));
+        km.getPublicKitList().add(new PublicKit("armor", "Armor", Material.STONE));
+        km.getPublicKitList().add(new PublicKit("beta", "Beta", Material.STONE));
+
+        PublicKitCommand command = new PublicKitCommand(plugin);
+        assertEquals(List.of("Alpha", "armor"), command.onTabComplete(player, null, "publickit", new String[]{"a"}));
+        assertEquals(List.of(), command.onTabComplete(player, null, "publickit", new String[]{"zz"}));
+        assertEquals(List.of("Alpha", "armor", "beta"), command.onTabComplete(player, null, "publickit", new String[]{""}));
+        assertEquals(List.of(), command.onTabComplete(player, null, "publickit", new String[]{"a", "b"}));
     }
 
     @Test
