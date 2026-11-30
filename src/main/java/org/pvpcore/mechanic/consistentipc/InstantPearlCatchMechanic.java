@@ -219,14 +219,17 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
         if (!active || !player.isOnline() || player.isDead()) return;
 
         UUID uuid = player.getUniqueId();
-        EnderPearl pearl = activePearls.remove(uuid);
-        WindCharge charge = activeWindCharges.remove(uuid);
+        EnderPearl pearl = activePearls.get(uuid);
+        WindCharge charge = activeWindCharges.get(uuid);
 
         // distanceSquared is meaningless across worlds, so never compare such a pair.
         if (pearl != null && charge != null && pearl.isValid() && charge.isValid()
                 && pearl.getWorld().equals(charge.getWorld())) {
             if (pearl.getTicksLived() < MIN_CATCH_TICKS) {
-                return; // Too early, let them fly further
+                // Too young to catch yet: keep the pair and re-check at the eligibility
+                // boundary instead of discarding the forced catch (issue #47).
+                scheduleIpcCheck(player);
+                return;
             }
 
             // Check if they are overlapping (the "Already Inside" bug fix)
@@ -235,9 +238,16 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
             if (chargeBox.overlaps(pearl.getBoundingBox()) ||
                     pearl.getLocation().distanceSquared(charge.getLocation()) < 2.0) {
 
+                activePearls.remove(uuid);
+                activeWindCharges.remove(uuid);
                 forceCatch(player, pearl, charge);
+                return;
             }
         }
+
+        // Pair no longer eligible (flew apart, invalid, or crossed worlds): drop the stale state.
+        activePearls.remove(uuid);
+        activeWindCharges.remove(uuid);
     }
 
     private void forceCatch(Player player, EnderPearl pearl, WindCharge charge) {

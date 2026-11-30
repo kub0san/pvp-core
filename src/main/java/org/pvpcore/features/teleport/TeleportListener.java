@@ -57,6 +57,7 @@ public final class TeleportListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         module.requests().removeInvolving(event.getPlayer().getUniqueId());
-        service.forget(event.getPlayer().getUniqueId());
+        // Preserve cooldown + /back across relog; only drop the in-flight warmup (#56).
+        service.forgetOnQuit(event.getPlayer().getUniqueId());
     }
 }
