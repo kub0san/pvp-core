@@ -1,5 +1,6 @@
 package org.pvpcore.commands.kits.impl.share;
 
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.commands.kits.impl.core.CommandGuards;
 import org.pvpcore.util.kits.LocationFeature;
 import org.pvpcore.commands.kits.impl.core.SlotArgumentParser;
@@ -63,6 +64,14 @@ public abstract class AbstractShareSlotCommand implements CommandExecutor {
         if (slot == null) {
             org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.invalid-kit-slot");
             SoundManager.playFailure(player);
+            return true;
+        }
+
+        KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (kits == null || kits.kitShareManager() == null) {
+            Lang lang = org.pvpcore.commands.kits.KitsCommands.lang();
+            if (lang != null) lang.sendNoPrefix(player, "error.module-disabled");
+            else player.sendMessage("Kits are currently disabled.");
             return true;
         }
 
