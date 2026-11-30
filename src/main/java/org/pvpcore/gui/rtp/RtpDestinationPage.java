@@ -62,6 +62,13 @@ public final class RtpDestinationPage extends GuiScreen {
                 .toList();
     }
 
+    /** Re-read at click time: the rendered "Ready" state can go stale before the click lands. */
+    static boolean destinationReady(TeleportService service, Player player, String worldName) {
+        return Bukkit.getWorld(worldName) != null
+                && !service.hasPending(player)
+                && service.getRemainingCooldown(player) <= 0;
+    }
+
     @Override
     protected String title() {
         if (kits() != null) {
@@ -79,7 +86,7 @@ public final class RtpDestinationPage extends GuiScreen {
         List<GuiItem> cards = new ArrayList<>();
         for (RtpRegion region : pager.slice(destinations)) {
             boolean loaded = Bukkit.getWorld(region.worldName()) != null;
-            boolean ready = loaded && !pending && cooldown <= 0;
+            boolean ready = destinationReady(service, player, region.worldName());
 
             String status;
             if (!loaded) status = GuiTheme.status(GuiTheme.RED, false, "World not loaded");
@@ -117,7 +124,7 @@ public final class RtpDestinationPage extends GuiScreen {
 
             cards.add(wrap(item, (p, e) -> {
                 SoundManager.playClick(p);
-                if (!ready) return;
+                if (!destinationReady(service, p, region.worldName())) return;
                 p.closeInventory();
                 rtp.service().acquire(region, p).thenAccept(location -> {
                     if (location == null) {

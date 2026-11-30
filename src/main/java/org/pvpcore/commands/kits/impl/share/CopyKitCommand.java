@@ -1,6 +1,6 @@
 package org.pvpcore.commands.kits.impl.share;
 
-import org.pvpcore.features.kits.KitShareManager;
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.commands.kits.impl.core.CommandGuards;
 import org.pvpcore.util.kits.LocationFeature;
 import org.pvpcore.util.kits.Lang;
@@ -24,7 +24,11 @@ public class CopyKitCommand implements CommandExecutor {
         }
 
         if (args.length > 0) {
-            (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).copyKit(player, args[0]);
+            KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+            if (kits == null || kits.kitShareManager() == null) {
+                return true;
+            }
+            kits.kitShareManager().copyKit(player, args[0]);
         } else {
             org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.missing-kit-code");
             SoundManager.playFailure(player);

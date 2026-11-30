@@ -83,7 +83,7 @@ public final class CombatListener implements Listener {
         // could be attributed to it (e.g. a crystal with no nearby interactor).
         if (combatManager.config().triggerExplosions()
                 && BukkitDamageAttributionResolver.isExplosionDamage(event.getDamageSource())) {
-            combatManager.tagPlayer(victim.getUniqueId(), CombatCause.PLAYER_EXPLOSIVE);
+            combatManager.tagPlayer(victim.getUniqueId(), CombatCause.UNKNOWN);
         }
     }
 

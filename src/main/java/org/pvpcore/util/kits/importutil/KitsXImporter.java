@@ -113,6 +113,7 @@ public class KitsXImporter {
             sender.sendMessage(Component.text("Kit manager is not available; skipping kits import.", NamedTextColor.RED));
             return;
         }
+        int maxKit = kits.maxKits();
         YamlConfiguration yamlConfig = YamlConfiguration.loadConfiguration(kitsFile);
         if (yamlConfig.getKeys(false).isEmpty()) {
             sender.sendMessage(Component.text("No player kits found in kits.yml.", NamedTextColor.YELLOW));
@@ -130,6 +131,10 @@ public class KitsXImporter {
                     kitNumber = Integer.parseInt(kitKey.replace("Kit ", "").trim());
                 } catch (NumberFormatException e) {
                     sender.sendMessage(Component.text("[Warning] Invalid kit number: " + kitKey + " for player UUID: " + uuid, NamedTextColor.GOLD));
+                    continue;
+                }
+                if (kitNumber < 1 || kitNumber > maxKit) {
+                    sender.sendMessage(Component.text("[Warning] Kit number " + kitNumber + " is out of range (1-" + maxKit + ") for player UUID: " + uuid + ". Skipping.", NamedTextColor.GOLD));
                     continue;
                 }
                 sender.sendMessage(Component.text("Processing Kit " + kitNumber + " for player UUID: " + uuid, NamedTextColor.GREEN));
@@ -173,6 +178,7 @@ public class KitsXImporter {
             sender.sendMessage(Component.text("Kit manager is not available; skipping enderchest import.", NamedTextColor.RED));
             return;
         }
+        int maxKit = kits.maxKits();
         YamlConfiguration yamlConfig = YamlConfiguration.loadConfiguration(kitsFile);
         if (yamlConfig.getKeys(false).isEmpty()) {
             sender.sendMessage(Component.text("No player kits found in kits.yml.", NamedTextColor.YELLOW));
@@ -190,6 +196,10 @@ public class KitsXImporter {
                     kitNumber = Integer.parseInt(kitKey.replace("Kit ", "").trim());
                 } catch (NumberFormatException e) {
                     sender.sendMessage(Component.text("[Warning] Invalid EC number: " + kitKey + " for player UUID: " + uuid, NamedTextColor.GOLD));
+                    continue;
+                }
+                if (kitNumber < 1 || kitNumber > maxKit) {
+                    sender.sendMessage(Component.text("[Warning] EC number " + kitNumber + " is out of range (1-" + maxKit + ") for player UUID: " + uuid + ". Skipping.", NamedTextColor.GOLD));
                     continue;
                 }
                 sender.sendMessage(Component.text("Processing EC " + kitNumber + " for player UUID: " + uuid, NamedTextColor.GREEN));

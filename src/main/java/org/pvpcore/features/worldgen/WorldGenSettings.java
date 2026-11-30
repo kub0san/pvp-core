@@ -117,7 +117,7 @@ final class WorldGenSettings {
         if (legacyDesert) {
             values = worldgen;
         }
-        String path = legacyDesert ? "worldgen/config.yml" : "worldgen.biomes." + biome.configPath();
+        String path = legacyDesert ? "worldgen/config.yml" : "biomes." + biome.configPath();
 
         int surfaceY = values == null ? defaults.surfaceY()
                 : values.getInt("surface-y", defaults.surfaceY());
@@ -135,10 +135,14 @@ final class WorldGenSettings {
             logger.warning(path + ": surface-y=" + surfaceY + " is above 200; using 200.");
             surfaceY = 200;
         }
-        if (!Double.isFinite(tierHeight) || tierHeight < 0 || tierHeight > 40) {
+        if (!Double.isFinite(tierHeight) || tierHeight > 40) {
             logger.warning(path + ": tier-height=" + tierHeight
-                    + " is outside 0..40; using " + defaults.tierHeight() + ".");
+                    + " is outside 4..40; using " + defaults.tierHeight() + ".");
             tierHeight = defaults.tierHeight();
+        } else if (tierHeight < 4) {
+            // Match the runtime clamps in PlainsTerrain and TerrainShape before generation.
+            logger.warning(path + ": tier-height=" + tierHeight + " is below 4; using 4.");
+            tierHeight = 4.0;
         }
         // Plains deliberately supports narrower blend bands for steeper PvP terrain. Keep the
         // desert's original lower bound unchanged so existing desert settings behave as before.

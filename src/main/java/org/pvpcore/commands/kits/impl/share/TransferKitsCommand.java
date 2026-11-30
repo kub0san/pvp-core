@@ -1,6 +1,6 @@
 package org.pvpcore.commands.kits.impl.share;
 
-import org.pvpcore.features.kits.KitShareManager;
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.commands.kits.impl.core.CommandGuards;
 import org.pvpcore.util.kits.LocationFeature;
 import org.pvpcore.util.CooldownManager;
@@ -53,7 +53,11 @@ public class TransferKitsCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().kitShareManager() : null).sendTransferRequest(player, target);
+        KitsContext kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (kits == null || kits.kitShareManager() == null) {
+            return true;
+        }
+        kits.kitShareManager().sendTransferRequest(player, target);
         cooldownManager.setCooldown(player);
         return true;
     }

@@ -182,6 +182,11 @@ public final class CombatTagFeature implements PvPCoreModule {
                 if (other == player || isZoneExempt(other)) {
                     continue;
                 }
+                // A live session belongs to a real hit; proximity must never overwrite it or its expiry.
+                if (manager.getSession(player.getUniqueId()).isPresent()
+                        || manager.getSession(other.getUniqueId()).isPresent()) {
+                    continue;
+                }
                 manager.tagBoth(player.getUniqueId(), other.getUniqueId(), CombatCause.PLAYER_PROXIMITY);
             }
         }

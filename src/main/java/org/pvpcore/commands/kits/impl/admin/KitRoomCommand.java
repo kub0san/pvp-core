@@ -55,7 +55,7 @@ public class KitRoomCommand implements CommandExecutor, TabCompleter {
             list.add(LOAD);
             return list;
         }
-        return null;
+        return List.of();
     }
 
     private void sendUsageError(CommandSender sender) {
