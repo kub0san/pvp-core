@@ -170,10 +170,14 @@ public final class TeleportService {
     // Cleanup
     // ================================================================
 
-    public void forget(UUID uuid) {
+    /**
+     * Quit cleanup: drops only the volatile in-flight warmup, but preserves the cooldown
+     * timestamp and {@code /back} location so a relog cannot bypass an active cooldown or lose
+     * the return point (issue #56). Cooldown entries self-expire on read; back entries are
+     * overwritten on the next teleport.
+     */
+    public void forgetOnQuit(UUID uuid) {
         cancelWarmup(uuid, null);
-        cooldownUntil.remove(uuid);
-        back.remove(uuid);
     }
 
     public void shutdown() {

@@ -122,12 +122,31 @@ final class TotemDamageListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
-        UUID playerId = event.getPlayer().getUniqueId();
+        Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
         PendingDamage delayed = pending.remove(playerId);
-        if (delayed != null && delayed.task != null) {
-            delayed.task.cancel();
+        if (delayed != null) {
+            if (delayed.task != null) {
+                delayed.task.cancel();
+            }
+            // Flush the held lethal hit instead of dropping it, so quitting during the grace
+            // window cannot escape the pending damage outcome (issue #51). The player is still
+            // online during PlayerQuitEvent, so the guarded replay path applies.
+            replaying.add(playerId);
+            try {
+                for (DamageSnapshot hit : delayed.hits) {
+                    if (player.isDead()) {
+                        break;
+                    }
+                    player.damage(hit.amount(), hit.source());
+                }
+            } catch (Throwable failure) {
+                plugin.getLogger().log(Level.SEVERE,
+                        "Anti Totem Ghost could not flush delayed damage on quit for " + player.getName(), failure);
+            } finally {
+                replaying.remove(playerId);
+            }
         }
-        replaying.remove(playerId);
         tracker.remove(playerId);
     }
 
