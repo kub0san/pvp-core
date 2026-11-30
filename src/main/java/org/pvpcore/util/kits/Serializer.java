@@ -13,6 +13,12 @@ public final class Serializer {
     private static final int MAX_ITEM_BYTES = 10 * 1024 * 1024; // 10MB per item is plenty for NBT
     private static final long MAX_TOTAL_BYTES = 64 * 1024 * 1024; // 64MB total
 
+    // Allowlist for the legacy Java-serialization fallback: only ItemStack and plain
+    // java.base/java.util types may be decoded, with depth/reference/byte ceilings.
+    private static final ObjectInputFilter LEGACY_FILTER = ObjectInputFilter.Config.createFilter(
+            "maxbytes=" + MAX_TOTAL_BYTES + ";maxdepth=30;maxrefs=5000;"
+                    + "org.bukkit.inventory.ItemStack;java.base/*;java.util.*;!*");
+
     private Serializer() {}
 
     public static String itemStackArrayToBase64(ItemStack[] items) {
@@ -58,6 +64,11 @@ public final class Serializer {
             bytes = Base64.getDecoder().decode(data);
         } catch (IllegalArgumentException e) {
             // Database contains legacy "deleted" strings. Treat as an empty kit/page.
+            return new ItemStack[0];
+        }
+
+        // Reject oversized blobs before any decode attempt (defense in depth).
+        if (bytes.length > MAX_TOTAL_BYTES) {
             return new ItemStack[0];
         }
 
@@ -126,6 +137,7 @@ public final class Serializer {
 
         // 4. Fallback to the OLD Bukkit format
         try (BukkitObjectInputStream input = new BukkitObjectInputStream(new ByteArrayInputStream(bytes))) {
+            input.setObjectInputFilter(LEGACY_FILTER);
             int length = input.readInt();
 
             if (length < 0 || length > MAX_ITEMS) {

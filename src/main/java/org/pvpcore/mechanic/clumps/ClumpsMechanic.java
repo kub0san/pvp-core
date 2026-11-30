@@ -157,20 +157,28 @@ public final class ClumpsMechanic implements Mechanic, Listener {
         // 1. Instant collect (Mending-aware)
         if (enableInstantCollect) {
             double radiusSq = instantCollectRadius * instantCollectRadius;
+            Player nearest = null;
+            double nearestSq = Double.MAX_VALUE;
             for (Player player : orb.getWorld().getPlayers()) {
                 if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
                     continue;
                 }
-                if (player.getLocation().distanceSquared(orb.getLocation()) <= radiusSq) {
-                    event.setCancelled(true);
-                    try {
-                        player.giveExp(amount, true);
-                        debug(() -> "Instantly collected " + amount + " XP for " + player.getName());
-                    } catch (Throwable t) {
-                        plugin.getLogger().warning("Clumps could not give " + amount + " XP to " + player.getName() + ": " + t);
-                    }
-                    return;
+                double distSq = player.getLocation().distanceSquared(orb.getLocation());
+                if (distSq <= radiusSq && distSq < nearestSq) {
+                    nearest = player;
+                    nearestSq = distSq;
                 }
+            }
+            if (nearest != null) {
+                Player target = nearest;
+                event.setCancelled(true);
+                try {
+                    target.giveExp(amount, true);
+                    debug(() -> "Instantly collected " + amount + " XP for " + target.getName());
+                } catch (Throwable t) {
+                    plugin.getLogger().warning("Clumps could not give " + amount + " XP to " + target.getName() + ": " + t);
+                }
+                return;
             }
         }
 

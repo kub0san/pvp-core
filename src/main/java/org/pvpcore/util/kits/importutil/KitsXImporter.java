@@ -120,6 +120,13 @@ public class KitsXImporter {
             return;
         }
         for (String uuid : yamlConfig.getKeys(false)) {
+            UUID playerId;
+            try {
+                playerId = UUID.fromString(uuid);
+            } catch (IllegalArgumentException e) {
+                sender.sendMessage(Component.text("[Warning] Invalid UUID key: " + uuid + " in kits.yml. Skipping.", NamedTextColor.GOLD));
+                continue;
+            }
             sender.sendMessage(Component.text("Processing kits for player UUID: " + uuid, NamedTextColor.BLUE));
             if (!yamlConfig.isConfigurationSection(uuid)) {
                 sender.sendMessage(Component.text("No kits found for UUID: " + uuid, NamedTextColor.YELLOW));
@@ -160,15 +167,15 @@ public class KitsXImporter {
                         kitItems[slot] = itemStack;
                     }
                 }
-                km.savekit(UUID.fromString(uuid), kitNumber, kitItems);
+                km.savekit(playerId, kitNumber, kitItems);
             }
-            km.savePlayerKitsToDB(UUID.fromString(uuid));
+            km.savePlayerKitsToDB(playerId);
         }
         sender.sendMessage(Component.text("Finished importing kits.yml.", NamedTextColor.AQUA));
     }
 
     private void importEnderchests(CommandSender sender, KitsContext kits) {
-        File kitsFile = new File(plugin.getDataFolder(), kitsFilePath);
+        File kitsFile = new File(plugin.getDataFolder(), enderchestsFilePath);
         if (!kitsFile.exists()) {
             sender.sendMessage(Component.text("enderchest.yml file not found! Skipping import.", NamedTextColor.RED));
             return;
@@ -181,10 +188,17 @@ public class KitsXImporter {
         int maxKit = kits.maxKits();
         YamlConfiguration yamlConfig = YamlConfiguration.loadConfiguration(kitsFile);
         if (yamlConfig.getKeys(false).isEmpty()) {
-            sender.sendMessage(Component.text("No player kits found in kits.yml.", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("No player enderchests found in enderchest.yml.", NamedTextColor.YELLOW));
             return;
         }
         for (String uuid : yamlConfig.getKeys(false)) {
+            UUID playerId;
+            try {
+                playerId = UUID.fromString(uuid);
+            } catch (IllegalArgumentException e) {
+                sender.sendMessage(Component.text("[Warning] Invalid UUID key: " + uuid + " in enderchest.yml. Skipping.", NamedTextColor.GOLD));
+                continue;
+            }
             sender.sendMessage(Component.text("Processing EC for player UUID: " + uuid, NamedTextColor.BLUE));
             if (!yamlConfig.isConfigurationSection(uuid)) {
                 sender.sendMessage(Component.text("No EC found for UUID: " + uuid, NamedTextColor.YELLOW));
@@ -225,9 +239,9 @@ public class KitsXImporter {
                         kitItems[slot] = itemStack;
                     }
                 }
-                km.savekit(UUID.fromString(uuid), kitNumber, kitItems);
+                km.saveEC(playerId, kitNumber, kitItems);
             }
-            km.savePlayerKitsToDB(UUID.fromString(uuid));
+            km.savePlayerKitsToDB(playerId);
         }
         sender.sendMessage(Component.text("Finished importing enderchest.yml.", NamedTextColor.AQUA));
     }

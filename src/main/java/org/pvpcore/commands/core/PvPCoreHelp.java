@@ -128,10 +128,11 @@ public final class PvPCoreHelp {
         String sub = args[0].toLowerCase(Locale.ROOT);
         Spec spec = BY_NAME.get(sub);
         if (spec == null) {
-            List<Spec> category = BY_CATEGORY.get(args[0]);
-            if (category != null) {
+            String categoryKey = matchCategory(String.join(" ", args));
+            if (categoryKey != null) {
+                List<Spec> category = BY_CATEGORY.get(categoryKey);
                 Component prefix = plugin.messages().get("prefix");
-                sender.sendMessage(prefix.append(Component.text(args[0], NamedTextColor.GOLD, TextDecoration.BOLD)));
+                sender.sendMessage(prefix.append(Component.text(categoryKey, NamedTextColor.GOLD, TextDecoration.BOLD)));
                 for (Spec entry : category) {
                     if (maySee(sender, entry)) {
                         sender.sendMessage(line(entry));
@@ -186,5 +187,22 @@ public final class PvPCoreHelp {
 
     private static boolean maySee(CommandSender sender, Spec spec) {
         return spec.permission() == null || sender.hasPermission(spec.permission());
+    }
+
+    private static String matchCategory(String query) {
+        String norm = normalize(query);
+        if (norm.isEmpty()) {
+            return null;
+        }
+        for (String key : BY_CATEGORY.keySet()) {
+            if (normalize(key).equals(norm)) {
+                return key;
+            }
+        }
+        return null;
+    }
+
+    private static String normalize(String value) {
+        return value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 }

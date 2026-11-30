@@ -162,19 +162,25 @@ public abstract class AbstractInspectCommand implements CommandExecutor, TabComp
     }
 
     private int parseSlot(String slotArg, Player player) {
+        int max = maxKits();
         try {
             int slot = Integer.parseInt(slotArg);
-            if (slot < 1 || slot > 99) {
+            if (slot < 1 || slot > max) {
                 throw new NumberFormatException();
             }
             return slot;
         } catch (NumberFormatException e) {
             (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().broadcastManager() : null).sendComponentMessage(player,
                     errorPrefix().append(org.pvpcore.commands.kits.KitsCommands.lang().component("error.invalid-slot-range",
-                            "min", String.valueOf(1), "max", String.valueOf(99))));
+                            "min", String.valueOf(1), "max", String.valueOf(max))));
             SoundManager.playFailure(player);
             return -1;
         }
+    }
+
+    private int maxKits() {
+        var kits = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        return kits != null ? kits.maxKits() : 99;
     }
 
     private void showInspectResult(Player inspector, @Nullable Player targetPlayer, UUID targetUuid, int slot) {

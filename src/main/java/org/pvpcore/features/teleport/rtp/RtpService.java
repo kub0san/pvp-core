@@ -105,8 +105,13 @@ public final class RtpService {
         }
 
         player.sendMessage(teleport.messages().get("rtp-searching"));
+        final int startedEpoch = epoch;
         CompletableFuture<Location> out = new CompletableFuture<>();
         locator.find(region).whenComplete((spot, error) -> {
+            if (startedEpoch != epoch) {
+                out.complete(null); // reloaded or shut down meanwhile; result is stale
+                return;
+            }
             Location location = error == null && spot != null ? spot.toLocation() : null;
             out.complete(location == null ? null : face(location, player));
         });

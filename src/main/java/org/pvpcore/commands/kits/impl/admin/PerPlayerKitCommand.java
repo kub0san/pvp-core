@@ -143,7 +143,21 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
 
             // If they passed a specific path like /perplayerkit import legacy myfile.db
             if (args.length >= 3) {
-                dbFile = new java.io.File(plugin.getDataFolder(), args[2]);
+                // Contain user-supplied paths to the plugins directory so an absolute or
+                // "../" path cannot read an arbitrary SQLite file off the filesystem.
+                java.io.File base = plugin.getDataFolder().getParentFile();
+                try {
+                    java.io.File canonBase = base.getCanonicalFile();
+                    java.io.File resolved = new java.io.File(base, args[2]).getCanonicalFile();
+                    if (!resolved.toPath().startsWith(canonBase.toPath())) {
+                        org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.invalid-import-path");
+                        return true;
+                    }
+                    dbFile = resolved;
+                } catch (java.io.IOException e) {
+                    org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.invalid-import-path");
+                    return true;
+                }
             }
 
             new LegacyDatabaseImporter(dbFile, sender).importData();

@@ -28,7 +28,7 @@ public final class RtpRegionSettingsPage extends GuiScreen {
 
     private RtpRegionSettingsPage(TeleportModule teleport, RtpModule rtp, Player player, String regionId) {
         super(GuiSessions.currentOr(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class)), player,
-                GuiLayouts.ROWS_DOCK_LIST18, GuiFrame.Density.BORDER, null, null);
+                GuiLayouts.ROWS_DOCK_LIST18, GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
         this.teleport = teleport;
         this.rtp = rtp;
         this.nav = new RtpNavigation(teleport, rtp);

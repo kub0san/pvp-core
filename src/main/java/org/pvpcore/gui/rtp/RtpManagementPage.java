@@ -34,7 +34,7 @@ public final class RtpManagementPage extends GuiScreen {
 
     private RtpManagementPage(TeleportModule teleport, RtpModule rtp, Player player, int page) {
         super(GuiSessions.currentOr(JavaPlugin.getProvidingPlugin(RtpManagementPage.class)), player,
-                GuiLayouts.ROWS_DOCK_LIST27, GuiFrame.Density.BORDER, null, null);
+                GuiLayouts.ROWS_DOCK_LIST27, GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
         this.teleport = teleport;
         this.rtp = rtp;
         this.nav = new RtpNavigation(teleport, rtp);

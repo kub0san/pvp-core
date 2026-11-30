@@ -26,7 +26,7 @@ public final class RtpIconPickerPage extends GuiScreen {
     private RtpIconPickerPage(TeleportModule teleport, RtpModule rtp, Player player, String regionId, int page) {
         super(GuiSessions.currentOr(JavaPlugin.getProvidingPlugin(RtpIconPickerPage.class)), player,
                 GuiLayouts.rowsFor(RtpSupport.gridRows(RtpSupport.ICONS.size(), page, PER_PAGE)),
-                GuiFrame.Density.BORDER, null, null);
+                GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
         this.rtp = rtp;
         this.nav = new RtpNavigation(teleport, rtp);
         this.appearance = RtpAppearance.shared();

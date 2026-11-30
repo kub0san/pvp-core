@@ -13,7 +13,7 @@ storage:
     port: '3306'
     dbname: kitdatabase
     username: username
-    password: pa55w0rd
+    password: ""
     use-ssl: false
     maximum-pool-size: 10 # Maximum database connections.
   postgresql:
@@ -21,13 +21,13 @@ storage:
     port: '5432'
     dbname: kitdatabase
     username: username
-    password: pa55w0rd
+    password: ""
     use-ssl: false
     maximum-pool-size: 10 # Maximum database connections.
   redis:
     host: localhost
     port: 6379
-    password: pa55w0rd
+    password: ""
 
 # Feature names below are fixed; entries use your existing world/region names.
 locations:

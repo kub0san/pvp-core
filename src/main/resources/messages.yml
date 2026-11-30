@@ -55,6 +55,7 @@ teleportation:
   warmup-cancelled-move: "<prefix> <red>Teleport cancelled because you moved.</red>"
   warmup-cancelled-damage: "<prefix> <red>Teleport cancelled because you took damage.</red>"
   teleport-success: "<prefix> <green>Teleported successfully.</green>"
+  teleport-failed: "<prefix> <red>Teleport failed. Please try again.</red>"
   cooldown-active: "<prefix> <gray>Wait <white><seconds>s</white> before teleporting again.</gray>"
 
   # Other Commands
@@ -163,6 +164,7 @@ pvpcore: # Renamed from 'kits'
     invalid-subcommand: "<red>Invalid subcommand!</red>"
     missing-import-type: "<red>Missing import type!</red>"
     invalid-import-type: "<red>Invalid import type!</red>"
+    invalid-import-path: "<red>Import path must stay within the plugins directory.</red>"
     import-files-missing: "<red>Missing files to import</red>"
     invalid-storage-type: "<red>Invalid {role} storage type: {type}</red>"
     storage-same: "<red>Source and destination cannot be the same!</red>"
