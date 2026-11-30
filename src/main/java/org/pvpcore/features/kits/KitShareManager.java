@@ -49,15 +49,6 @@ public class KitShareManager {
         return context;
     }
 
-    /** why: legacy singleton shim retained for external/legacy compatibility; no internal call sites. */
-    @Deprecated
-    public static KitShareManager get() {
-        if (instance == null) {
-            throw new IllegalStateException("KitShareManager has not been initialized");
-        }
-        return instance;
-    }
-
     private KitManager kitManager() {
         return context.kitManager();
     }
