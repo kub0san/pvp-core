@@ -12,6 +12,8 @@ repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.codemc.io/repository/maven-releases/")
+    // Multiverse-Core: optional at runtime, used for world lifecycle work.
+    maven("https://repo.onarandombox.com/content/groups/public/")
     maven("https://oss.sonatype.org/content/groups/public/")
     maven("https://nexus.lucko.me/repository/maven-releases/")
     maven("https://jitpack.io")
