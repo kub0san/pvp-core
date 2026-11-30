@@ -148,7 +148,61 @@ public final class Serializer {
     }
 
     /**
-     * Clamps a deserialized stack's amount to its type's max stack size and drops
+     * Strict decode for import validation (issue #50). Unlike {@link #itemStackArrayFromBase64}
+     * (which is lenient by design for runtime recovery), this throws when a blob cannot be
+     * decoded into a well-formed item array, so corrupt kitdata is rejected before storage.
+     */
+    @SuppressWarnings("deprecation")
+    public static void validateItemArrayStrict(String data) throws IOException {
+        if (data == null || data.isEmpty()) {
+            throw new IOException("item data is empty");
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(data);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("item data is not valid base64", e);
+        }
+        if (bytes.length < 4) {
+            throw new IOException("item data is too short to contain a length header");
+        }
+        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
+            int length = input.readInt();
+            if (length < 0 || length > MAX_ITEMS) {
+                throw new IOException("item count out of range: " + length);
+            }
+            ItemStack[] items = new ItemStack[length];
+            long totalBytes = 0;
+            for (int i = 0; i < length; i++) {
+                int itemLength = input.readInt();
+                if (itemLength == 0) {
+                    // 0 length marks a null/air slot (see itemStackArrayToBase64); skip it.
+                    items[i] = null;
+                    continue;
+                }
+                if (itemLength < 0) {
+                    throw new IOException("negative item length (legacy/corrupt framing) at index " + i);
+                }
+                if (itemLength > MAX_ITEM_BYTES || totalBytes + itemLength > MAX_TOTAL_BYTES) {
+                    throw new IOException("item byte length out of range at index " + i);
+                }
+                byte[] itemBytes = new byte[itemLength];
+                try {
+                    input.readFully(itemBytes);
+                } catch (IOException truncated) {
+                    throw new IOException("truncated item payload at index " + i, truncated);
+                }
+                totalBytes += itemLength;
+                try {
+                    items[i] = sanitize(ItemStack.deserializeBytes(itemBytes));
+                } catch (Exception ex) {
+                    throw new IOException("item at index " + i + " could not be deserialized", ex);
+                }
+            }
+        }
+    }
+
+    /**
      * stacks with a non-positive amount. Guards against oversized/corrupt blobs
      * bypassing the (default-off) item filter.
      */

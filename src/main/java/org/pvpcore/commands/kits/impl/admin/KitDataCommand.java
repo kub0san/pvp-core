@@ -76,11 +76,20 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
     private static final String CONFIRM = "confirm";
 
     private final Plugin plugin;
-    private final AtomicBoolean operationInProgress = new AtomicBoolean(false);
 
     public KitDataCommand(Plugin plugin) {
         this.plugin = plugin;
     }
+
+    /** Shared guard from the active context so all dispatch paths share one lock (#59). */
+    private java.util.concurrent.atomic.AtomicBoolean guard() {
+        org.pvpcore.features.kits.KitsContext ctx = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (ctx != null) return ctx.kitDataOperationInProgress();
+        // No active context (should not happen for a live command); fall back to a per-instance guard.
+        return fallbackGuard;
+    }
+
+    private final java.util.concurrent.atomic.AtomicBoolean fallbackGuard = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
@@ -123,7 +132,7 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        if (!operationInProgress.compareAndSet(false, true)) {
+        if (!guard().compareAndSet(false, true)) {
             org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.kitdata-in-progress");
             return;
         }
@@ -164,7 +173,7 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
             plugin.getLogger().severe("[KitData] Export to " + fileName + " failed: " + e);
             runOnMain(sender, current -> org.pvpcore.commands.kits.KitsCommands.lang().send(current, "error.kitdata-export-failed"));
         } finally {
-            operationInProgress.set(false);
+            guard().set(false);
         }
     }
 
@@ -183,7 +192,7 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
 
         boolean confirmed = args.length >= 3 && args[2].equalsIgnoreCase(CONFIRM);
 
-        if (!operationInProgress.compareAndSet(false, true)) {
+        if (!guard().compareAndSet(false, true)) {
             org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.kitdata-in-progress");
             return;
         }
@@ -227,7 +236,7 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
                     applyBukkitSideEffects(snapshot);
                     sendImportSuccess(sender, fileName, snapshot);
                 } finally {
-                    operationInProgress.set(false);
+                    guard().set(false);
                 }
             });
         } catch (InvalidKitDataException e) {
@@ -239,7 +248,7 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
             runOnMain(sender, current -> org.pvpcore.commands.kits.KitsCommands.lang().send(current, "error.unexpected"));
         } finally {
             if (releaseInFinally) {
-                operationInProgress.set(false);
+                guard().set(false);
             }
         }
     }
