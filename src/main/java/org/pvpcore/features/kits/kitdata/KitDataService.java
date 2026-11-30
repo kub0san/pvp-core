@@ -22,6 +22,7 @@ import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.PublicKit;
 import org.pvpcore.features.kits.kitdata.KitDataSnapshot.PublicKitEntry;
 import org.pvpcore.storage.kits.StorageManager;
+import org.pvpcore.storage.kits.sql.SQLite;
 import org.pvpcore.util.kits.IDUtil;
 import org.pvpcore.util.kits.Serializer;
 
@@ -69,6 +70,8 @@ public class KitDataService {
 
     private final StorageManager storage;
     private final KitManager kitManager;
+    // Lets writeAll be passed as a Runnable; each command uses its own service instance.
+    private KitDataSnapshot snapshotToWrite;
 
     public KitDataService(StorageManager storage, KitManager kitManager) {
         this.storage = storage;
@@ -171,15 +174,24 @@ public class KitDataService {
 
     /** Writes every item data blob in the snapshot to storage, verbatim. */
     public void applyToStorage(KitDataSnapshot snapshot) {
-        for (var entry : snapshot.getKitRoomPages().entrySet()) {
+        this.snapshotToWrite = snapshot;
+        if (storage instanceof SQLite s) {
+            s.runInTransaction(this::writeAll);
+        } else {
+            writeAll();
+        }
+    }
+
+    private void writeAll() {
+        for (var entry : snapshotToWrite.getKitRoomPages().entrySet()) {
             storage.saveKitDataByID(IDUtil.getKitRoomId(entry.getKey()), entry.getValue());
         }
-        for (PublicKitEntry kit : snapshot.getPublicKits().values()) {
+        for (PublicKitEntry kit : snapshotToWrite.getPublicKits().values()) {
             if (kit.data() != null) {
                 storage.saveKitDataByID(IDUtil.getPublicKitId(kit.id()), kit.data());
             }
         }
-        for (var entry : snapshot.getPlayerKits().entrySet()) {
+        for (var entry : snapshotToWrite.getPlayerKits().entrySet()) {
             storage.saveKitDataByID(entry.getKey(), entry.getValue());
         }
     }
