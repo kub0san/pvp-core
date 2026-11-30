@@ -40,7 +40,6 @@ public class KitRoomDataManager {
     public static final int DEFAULT_PAGE_COUNT = 5; // why: public kit-room layout constant retained for external/legacy compatibility.
     public static final int MAX_PAGE_COUNT = 99; // why: public kit-room bounds constant retained for external/legacy compatibility.
     public static final int BUTTONS_PER_GROUP = 5; // why: public kit-room layout constant retained for external/legacy compatibility.
-    @Deprecated public static final int PAGE_COUNT = DEFAULT_PAGE_COUNT; // why: legacy constant alias retained for external/legacy compatibility.
 
     private int pageCount;
 
