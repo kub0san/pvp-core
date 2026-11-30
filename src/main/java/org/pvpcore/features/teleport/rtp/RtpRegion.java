@@ -68,8 +68,17 @@ public record RtpRegion(
             onBorder = true;
         }
 
-        int minRadius = Math.max(0, section.getInt("min-radius", 0));
-        int maxRadius = Math.max(0, section.getInt("max-radius", 0));
+        int cap = (int) RtpEffectiveBounds.MAX_DERIVED_RADIUS;
+        int rawMin = section.getInt("min-radius", 0);
+        int rawMax = section.getInt("max-radius", 0);
+        if (rawMin > cap) {
+            log.warning("rtp: region '" + id + "': min-radius exceeds the " + cap + " cap; using " + cap + ".");
+        }
+        if (rawMax > cap) {
+            log.warning("rtp: region '" + id + "': max-radius exceeds the " + cap + " cap; using " + cap + ".");
+        }
+        int minRadius = Math.min(cap, Math.max(0, rawMin));
+        int maxRadius = Math.min(cap, Math.max(0, rawMax));
         if (maxRadius > 0 && minRadius >= maxRadius) {
             log.warning("rtp: region '" + id + "': min-radius must be smaller than max-radius; using 0.");
             minRadius = 0;
