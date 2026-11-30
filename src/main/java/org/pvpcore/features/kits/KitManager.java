@@ -44,7 +44,6 @@ import org.bukkit.plugin.Plugin;
 import org.pvpcore.storage.StorageWorkQueue;
 
 public class KitManager {
-    private static volatile KitManager instance; // why: singleton instance pointer retained for legacy static accessor compatibility.
     private final KitsContext context;
     private final KitCache cache = new KitCache();
     private final KitRecordStore store;
@@ -59,7 +58,6 @@ public class KitManager {
         this.store = new KitRecordStore(context, cache);
         this.sessions = new PlayerKitSession(context, cache, store, this::maxConfiguredSlots, (p, s) -> loadEnderchestSilent(p, s));
         this.loader = new KitLoader(context, cache, sessions);
-        instance = this;
     }
 
     public KitsContext context() {
@@ -106,16 +104,6 @@ public class KitManager {
 
     private BroadcastManager broadcastManager() {
         return context.broadcastManager();
-    }
-
-    /** why: legacy singleton shim retained for external/legacy compatibility; no internal call sites. */
-    @Deprecated
-    public static KitManager get() {
-        KitManager current = instance;
-        if (current == null) {
-            throw new IllegalStateException("KitManager not initialized");
-        }
-        return current;
     }
 
     public ItemStack[] getItemStackArrayById(String id) {
@@ -408,7 +396,6 @@ public class KitManager {
 
     public void shutdown() {
         store.shutdown(config());
-        instance = null;
     }
 
     public void loadPublicKitFromDB(String id) {
