@@ -50,24 +50,6 @@ public final class KitSlots {
         maxKits = clamped;
     }
 
-    /** why: legacy static slot-count accessor retained for external/legacy compatibility; no internal call sites. */
-    @Deprecated
-    public static int maxKits() {
-        return maxKits;
-    }
-
-    /** why: legacy static page-count helper retained for external/legacy compatibility; no internal call sites. */
-    @Deprecated
-    public static int pageCount() {
-        return (maxKits + SLOTS_PER_PAGE - 1) / SLOTS_PER_PAGE;
-    }
-
-    /** why: legacy static page helper retained for external/legacy compatibility; no internal call sites. */
-    @Deprecated
-    public static int pageOf(int slot) {
-        return (slot - 1) / SLOTS_PER_PAGE;
-    }
-
     /**
      * Parses a slot suffix as it appears in command labels ("k12") and storage
      * IDs ("&lt;uuid&gt;12"): digits only, no leading zero, within the absolute

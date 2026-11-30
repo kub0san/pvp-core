@@ -121,12 +121,6 @@ public final class GuiTheme {
         return FAINT + text;
     }
 
-    /** @deprecated Dividers were removed from the quiet lore anatomy; returns empty. */
-    @Deprecated
-    public static String divider() {
-        return "";
-    }
-
     /** "● Ready" style status line. */
     public static String status(String color, boolean on, String text) {
         return color + (on ? DOT_ON : DOT_OFF) + " " + text;
