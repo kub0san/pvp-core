@@ -1,0 +1,3 @@
+# Presentation-only settings for the RTP management GUI.
+# Entries are added by the RTP GUI and are preserved on reload.
+destinations: {}
