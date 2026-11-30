@@ -515,6 +515,7 @@ final class KitsLifecycle {
     void unregisterListeners() {
         for (Listener listener : registeredListeners) {
             if (listener instanceof AutoRekitListener rekit) rekit.shutdown();
+            if (listener instanceof JoinListener join) join.shutdown();
             HandlerList.unregisterAll(listener);
         }
         registeredListeners.clear();
