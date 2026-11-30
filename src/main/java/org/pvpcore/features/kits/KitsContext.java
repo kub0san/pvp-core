@@ -44,6 +44,10 @@ public final class KitsContext {
     private RegearCommand regearCommand;
     private AboutCommandListener aboutCommandListener;
 
+    /** Shared /kitdata in-progress guard so every dispatch path shares one lock (issue #59). */
+    private final java.util.concurrent.atomic.AtomicBoolean kitDataOperationInProgress =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     public KitsContext(PvPCorePlugin plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
     }
@@ -164,14 +168,21 @@ public final class KitsContext {
         this.aboutCommandListener = aboutCommandListener;
     }
 
-    public void saveConfig() {
+    /** Shared /kitdata in-progress guard, consulted by every dispatch path (issue #59). */
+    public java.util.concurrent.atomic.AtomicBoolean kitDataOperationInProgress() {
+        return kitDataOperationInProgress;
+    }
+
+    public boolean saveConfig() {
         FileConfiguration cfg = config;
         Path file = configFile;
-        if (cfg == null || file == null) return;
+        if (cfg == null || file == null) return false;
         try {
             ConfigFiles.write(cfg, file);
+            return true;
         } catch (IOException e) {
             plugin.getLogger().severe("Failed to save Kits config: " + e.getMessage());
+            return false;
         }
     }
 

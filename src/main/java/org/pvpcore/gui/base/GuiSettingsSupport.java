@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.pvpcore.features.kits.KitsContext;
+import org.pvpcore.config.ConfigFiles;
 import org.pvpcore.features.kits.data.KitRoomDataManager;
 import org.pvpcore.gui.kits.GUI;
 import org.pvpcore.gui.kits.page.SettingsGroupPage;
@@ -117,18 +118,30 @@ public final class GuiSettingsSupport {
             }
         }
 
+        // Persist the candidate BEFORE touching live config. If the disk write fails, live
+        // config and the staged edits are preserved and the admin sees an error instead of
+        // a false "Saved".
+        KitsContext ctx = kits;
+        try {
+            ConfigFiles.write(candidate, file);
+        } catch (Exception writeFailure) {
+            GuiChatPrompt.say(player, "<red>Could not write the config: " + writeFailure.getMessage()
+                    + ". Nothing was saved; your changes are still staged.");
+            return;
+        }
+
+        // Disk write succeeded: now reflect the change in the live config and clear staged edits.
         List<String> reloadLabels = new ArrayList<>();
         List<String> restartLabels = new ArrayList<>();
         for (Staged entry : staged.values()) {
             GuiSettingsSchema.Def def = entry.def();
-            kits.config().set(def.path(), entry.value());
+            ctx.config().set(def.path(), entry.value());
             switch (def.impact()) {
                 case RELOAD -> reloadLabels.add(def.label());
                 case RESTART -> restartLabels.add(def.label());
                 case LIVE -> { }
             }
         }
-        kits.saveConfig();
         store().remove(player.getUniqueId());
         SoundManager.playSuccess(player);
 

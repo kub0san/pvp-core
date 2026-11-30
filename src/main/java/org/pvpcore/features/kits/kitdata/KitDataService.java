@@ -198,7 +198,7 @@ public class KitDataService {
 
     private void validateBlob(String data, String what) throws InvalidKitDataException {
         try {
-            Serializer.itemStackArrayFromBase64(data);
+            Serializer.validateItemArrayStrict(data);
         } catch (Exception e) {
             throw new InvalidKitDataException("item data for " + what + " could not be decoded", e);
         }

@@ -83,12 +83,14 @@ final class KitsLifecycle {
 
             if (!new ConfigMigrator(Kits.plugin).migrate()) {
                 fail("Kits failed to load: config migration failed; see errors above.");
+                disable(kits);
                 return;
             }
 
             KitsConfigLoader.LoadedConfig loaded = new KitsConfigLoader(Kits.plugin).load();
             if (loaded == null) {
                 fail("Kits failed to load: could not read Kits/config.yml.");
+                disable(kits);
                 return;
             }
 
@@ -116,6 +118,7 @@ final class KitsLifecycle {
             Kits.context.setStorageManager(Kits.storageManager);
 
             if (!attemptDatabaseConnection(kits, true)) {
+                disable(kits);
                 return;
             }
 
@@ -124,6 +127,7 @@ final class KitsLifecycle {
             } catch (StorageConnectionException e) {
                 fail("Failed to initialize the database. Disabling Kits.", e);
                 closeDatabaseConnection(kits);
+                disable(kits);
                 return;
             }
 
@@ -142,6 +146,7 @@ final class KitsLifecycle {
                 loadDatabaseData(kits, Kits.context);
             } catch (RuntimeException error) {
                 fail("Could not load saved kit data. Disabling Kits.", error);
+                disable(kits);
                 return;
             }
             Kits.plugin.getLogger().info("Database data loaded");
