@@ -27,7 +27,6 @@ import org.pvpcore.storage.kits.StorageManager;
 import org.pvpcore.util.kits.BackupManager;
 import org.pvpcore.util.kits.Lang;
 import org.bukkit.command.CommandSender;
-import org.bukkit.plugin.Plugin;
 
 import java.util.Set;
 
@@ -48,12 +47,6 @@ public final class Kits implements PvPCoreModule {
     static RegearCommand regearCommand; // why: legacy static regear command holder retained for external/legacy compatibility and context sync.
 
     private static final KitsLifecycle LIFECYCLE = new KitsLifecycle();
-
-    /** why: legacy static plugin accessor retained for external/legacy compatibility; prefer {@link KitsContext#plugin()}. */
-    @Deprecated
-    public static Plugin getPlugin() {
-        return plugin;
-    }
 
     /** why: legacy static context accessor retained for external/legacy compatibility; prefer {@link #kitsContext()}. */
     public static KitsContext context() {
@@ -79,21 +72,6 @@ public final class Kits implements PvPCoreModule {
         config = c;
         KitsContext ctx = context;
         if (ctx != null) ctx.setConfig(c);
-    }
-
-    /**
-     * The kits master switch, checked on every use (live config, applied on /pvpcore reload).
-     * Defaults to true when unset or when the config has not been loaded yet â€” a missing key
-     * must never silently disable the module.
-     */
-    /**
-     * @deprecated Use {@link Kits#context()} then {@link KitsContext#config()} and check {@code enabled}.
-     * <p>Why retained: legacy static enabled-state shim; call sites migrate in T11-T13.
-     */
-    @Deprecated
-    public static boolean isEnabled() {
-        org.bukkit.configuration.file.FileConfiguration cfg = config();
-        return cfg == null || cfg.getBoolean("enabled", true);
     }
 
     /** why: legacy static module-disabled gate retained for external/legacy compatibility; internal callers prefer context-aware checks. */
@@ -191,7 +169,6 @@ public final class Kits implements PvPCoreModule {
     public org.bukkit.Server getServer() { return plugin.getServer(); }
     public java.io.File getDataFolder() { return plugin.getDataFolder(); }
     public java.io.InputStream getResource(String name) { return plugin.getResource(name); }
-    public void saveDefaultConfig() { }
 
 
     @Override
