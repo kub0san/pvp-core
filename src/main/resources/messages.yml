@@ -164,6 +164,7 @@ pvpcore: # Renamed from 'kits'
     invalid-subcommand: "<red>Invalid subcommand!</red>"
     missing-import-type: "<red>Missing import type!</red>"
     invalid-import-type: "<red>Invalid import type!</red>"
+    invalid-import-path: "<red>Import path must stay within the plugins directory.</red>"
     import-files-missing: "<red>Missing files to import</red>"
     invalid-storage-type: "<red>Invalid {role} storage type: {type}</red>"
     storage-same: "<red>Source and destination cannot be the same!</red>"
