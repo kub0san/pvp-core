@@ -124,7 +124,7 @@ tasks {
     register("checkSourceEncoding") {
         group = "verification"
         description = "Fails the build if any source or resource file is not valid UTF-8."
-        val sourceDirs = listOf("src/main/java", "src/main/resources")
+        val sourceDirs = listOf("src/main/java", "src/main/resources", "src/test/java")
         val files = sourceDirs.map { dir ->
             fileTree(dir) { include("**/*.java", "**/*.yml", "**/*.yaml", "**/*.md") }
         }

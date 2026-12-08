@@ -62,8 +62,12 @@ final class KitCache {
         }
     }
 
+    /**
+     * An immutable snapshot. The registry is only changed through
+     * {@link #registerPublicKit(PublicKit)} and {@link #removePublicKit(PublicKit)}.
+     */
     List<PublicKit> getPublicKitList() {
-        return publicKits;
+        return List.copyOf(publicKits);
     }
 
     PublicKit findPublicKit(String id) {

@@ -9,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -23,7 +22,20 @@ public final class ModuleLifecycle {
     public static List<PvPCoreModule> enableOrder(Collection<PvPCoreModule> modules, Logger logger) {
         Map<String, PvPCoreModule> byName = new HashMap<>();
         for (PvPCoreModule module : modules) {
-            byName.put(module.name(), module);
+            if (byName.put(module.name(), module) != null) {
+                throw new IllegalArgumentException("Duplicate module name '" + module.name() + "'");
+            }
+        }
+
+        // Validate the whole graph before ordering anything: an uncertain order is worse
+        // than refusing to start, because it only shows up as lifecycle bugs later.
+        for (PvPCoreModule module : modules) {
+            for (String dependency : module.dependsOn()) {
+                if (!byName.containsKey(dependency)) {
+                    throw new IllegalArgumentException("Module '" + module.name()
+                            + "' depends on unknown module '" + dependency + "'");
+                }
+            }
         }
 
         Set<String> visiting = new LinkedHashSet<>();
@@ -31,7 +43,7 @@ public final class ModuleLifecycle {
         List<PvPCoreModule> ordered = new ArrayList<>(modules.size());
 
         for (PvPCoreModule module : modules) {
-            visit(module, byName, visiting, visited, ordered, logger, new ArrayDeque<>());
+            visit(module, byName, visiting, visited, ordered, new ArrayDeque<>());
         }
         return ordered;
     }
@@ -47,23 +59,18 @@ public final class ModuleLifecycle {
 
     private static void visit(PvPCoreModule module, Map<String, PvPCoreModule> byName,
                               Set<String> visiting, Set<String> visited, List<PvPCoreModule> ordered,
-                              Logger logger, Deque<String> path) {
+                              Deque<String> path) {
         String name = module.name();
         if (visited.contains(name)) {
             return;
         }
         if (!visiting.add(name)) {
-            logger.warning("Module dependency cycle detected involving '" + name + "' (path: " + String.join(" -> ", path) + " -> " + name + "); continuing with partial order.");
-            return;
+            throw new IllegalStateException("Module dependency cycle: "
+                    + String.join(" -> ", path) + " -> " + name);
         }
         path.addLast(name);
         for (String depName : module.dependsOn()) {
-            PvPCoreModule dep = byName.get(depName);
-            if (dep == null) {
-                logger.log(Level.FINE, "Module '" + name + "' declares unknown dependency '" + depName + "'; ignoring.");
-                continue;
-            }
-            visit(dep, byName, visiting, visited, ordered, logger, path);
+            visit(byName.get(depName), byName, visiting, visited, ordered, path);
         }
         path.removeLast();
         visiting.remove(name);

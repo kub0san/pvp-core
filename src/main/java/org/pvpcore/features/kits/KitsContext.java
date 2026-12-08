@@ -22,6 +22,19 @@ import java.util.Objects;
  * Kits-scoped dependency container and lifecycle seam.
  * Introduced incrementally for Phase 2 architecture deepening; some callers
  * still use legacy static accessors during migration.
+ *
+ * <h3>Thread ownership</h3>
+ * <ul>
+ *   <li>{@link #plugin()} - immutable after construction.</li>
+ *   <li>{@link #config()}, {@link #configFile()} - main thread writes; {@code config} is
+ *       volatile so async tasks can read the current snapshot.</li>
+ *   <li>{@link #storageManager()}, {@link #kitManager()} - volatile because the async
+ *       keep-alive and the storage worker read them; the services behind them document
+ *       their own concurrency rules.</li>
+ *   <li>{@link #storageWork()} - the single ordering boundary for kit storage; set once
+ *       during Kits enable and never replaced while tasks may be queued.</li>
+ *   <li>Everything else - main thread only; set during enable/reload and cleared on disable.</li>
+ * </ul>
  */
 public final class KitsContext {
 

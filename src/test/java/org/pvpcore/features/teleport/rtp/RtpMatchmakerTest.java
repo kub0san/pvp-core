@@ -106,6 +106,26 @@ class RtpMatchmakerTest {
         assertFalse(service.hasPending(second));
     }
 
+    /** Regression: thenAccept skipped exceptional completions, leaving the match uncleaned. */
+    @Test
+    void exceptionalAcquire_cancelsBoth_rtpFailed_noRequeue() {
+        grantBoth();
+        CompletableFuture<Location> future = new CompletableFuture<>();
+        RtpMatchmaker matchmaker = matchmaker((r, p) -> {
+            acquires.incrementAndGet();
+            return future;
+        });
+
+        matchmaker.startMatch(match());
+        future.completeExceptionally(new IllegalStateException("spot search failed"));
+
+        assertEquals(1, acquires.get());
+        assertFalse(drain(first).isEmpty(), "first player must be told the match failed");
+        assertFalse(drain(second).isEmpty(), "second player must be told the match failed");
+        assertFalse(service.hasPending(first), "no warmup may start after a failed acquire");
+        assertFalse(service.hasPending(second));
+    }
+
     @Test
     void ineligibleAtMatchFormation_oneOffline_cancelsBoth() {
         first.addAttachment(plugin, PERMISSION, true);

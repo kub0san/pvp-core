@@ -58,9 +58,9 @@ class GuiCompletionNullManagerTest {
         KitManager km = new KitManager(context);
         context.setKitManager(km);
         KitsCommands.setActiveKits(context);
-        km.getPublicKitList().add(new PublicKit("Alpha", "Alpha", Material.STONE));
-        km.getPublicKitList().add(new PublicKit("armor", "Armor", Material.STONE));
-        km.getPublicKitList().add(new PublicKit("beta", "Beta", Material.STONE));
+        km.registerPublicKit(new PublicKit("Alpha", "Alpha", Material.STONE));
+        km.registerPublicKit(new PublicKit("armor", "Armor", Material.STONE));
+        km.registerPublicKit(new PublicKit("beta", "Beta", Material.STONE));
 
         PublicKitCommand command = new PublicKitCommand(plugin);
         assertEquals(List.of("Alpha", "armor"), command.onTabComplete(player, null, "publickit", new String[]{"a"}));

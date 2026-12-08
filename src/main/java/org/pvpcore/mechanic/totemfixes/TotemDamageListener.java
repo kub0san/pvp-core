@@ -32,6 +32,13 @@ import java.util.concurrent.TimeUnit;
  * <p>This is deliberately conservative: it only activates for lethal damage, only when
  * the server has a real totem somewhere in the player's accessible inventory, and only
  * while a matching inventory packet is still awaiting its Bukkit event.</p>
+ *
+ * <h3>Interoperability contract (#52)</h3>
+ * The replay re-applies the raw damage captured at {@code LOWEST} through the normal damage
+ * pipeline. Listeners that run after {@code LOWEST} and modify the original event are not
+ * preserved: the replayed hit is recalculated from scratch. Changing this requires deciding
+ * which event outcome is authoritative and verifying it against the damage-modifying plugins
+ * actually deployed, so it stays a documented limitation rather than a speculative fix.
  */
 final class TotemDamageListener implements Listener {
 

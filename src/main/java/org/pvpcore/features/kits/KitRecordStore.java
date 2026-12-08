@@ -112,7 +112,7 @@ final class KitRecordStore {
                 failedWrites.put(key, data);
                 throw e;
             }
-        });
+        }, () -> failedWrites.put(key, data));
     }
 
     /**
@@ -224,10 +224,12 @@ final class KitRecordStore {
                 failedWrites.remove(key);
                 invalidateRecoveryEntry(key);
             });
-        });
+        }, () -> writes.forEach(failedWrites::put));
     }
 
     private void addPendingWrite(Map<String, String> writes, String key) {
+        // ItemStack access (copy + serialization) must stay on the thread that owns the
+        // inventory; only the resulting blob is handed to the storage worker.
         ItemStack[] snapshot = KitContents.copy(cache.getRaw(key));
         if (snapshot != null) {
             writes.put(key, Serializer.itemStackArrayToBase64(snapshot));
@@ -244,7 +246,10 @@ final class KitRecordStore {
     }
 
     void loadKitEntryFromDB(String id, int size) {
-        long captured = generation(id);
+        loadKitEntry(id, size, generation(id));
+    }
+
+    private void loadKitEntry(String id, int size, long captured) {
         // Honor pending failed writes so a stale DB row cannot clobber recovered data.
         String data = readStoredData(id);
         if (!isCurrent(id, captured)) return; // a newer write won; discard this snapshot
@@ -277,8 +282,17 @@ final class KitRecordStore {
         restoreSelections.accept(readStoredData(KitSelection.kitKey(uuid)), readStoredData(KitSelection.enderchestKey(uuid)));
     }
 
+    /**
+     * Queues the public-kit read on the storage worker so enabling/reloading never blocks the
+     * server thread on the database. The cache is concurrent, so the result is applied there.
+     */
     void loadPublicKitFromDB(String id) {
-        loadKitEntryFromDB(IDUtil.getPublicKitId(id), KitContents.INVENTORY_SIZE);
+        String key = IDUtil.getPublicKitId(id);
+        long captured = generation(key);
+        storageWork.<Void>supply(() -> {
+            loadKitEntry(key, KitContents.INVENTORY_SIZE, captured);
+            return null;
+        });
     }
 
     boolean deleteCachedKit(String id) {

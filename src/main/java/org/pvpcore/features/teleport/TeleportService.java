@@ -29,12 +29,13 @@ import java.util.logging.Level;
  *
  * <h2>Lifecycle of a teleport</h2>
  * <ol>
- *   <li>Warmup check (existing warmup — reject).</li>
+ *   <li>Warmup / in-flight check (existing operation — reject).</li>
  *   <li>Cooldown check (unless the player has bypass or the teleport is forced).</li>
  *   <li>Warmup countdown if configured, cancelled by movement or damage.</li>
- *   <li>Destination resolved, current position saved to {@code /back}.</li>
+ *   <li>Destination resolved; one in-flight operation is registered for the player.</li>
  *   <li>{@link Player#teleportAsync(Location)} with a 30 second timeout.</li>
- *   <li>Cooldown set, success message sent with {@code x}, {@code y}, {@code z}, {@code world}.</li>
+ *   <li>On success only: current position saved to {@code /back}, cooldown set, success
+ *       message sent with {@code x}, {@code y}, {@code z}, {@code world}.</li>
  * </ol>
  *
  * <h2>Placeholders</h2>
@@ -55,6 +56,11 @@ public final class TeleportService {
     private final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
     private final Map<UUID, Long> cooldownUntil = new ConcurrentHashMap<>();
     private final Map<UUID, Location> back = new ConcurrentHashMap<>();
+    /**
+     * Token of the teleport currently in flight per player. A completion only applies when its
+     * token is still the current one, so an older async teleport can never overwrite newer state.
+     */
+    private final Map<UUID, Object> inFlight = new ConcurrentHashMap<>();
 
     private record Warmup(BukkitTask task, World world, int x, int y, int z) {}
 
@@ -116,13 +122,14 @@ public final class TeleportService {
         return (int) Math.ceil((until - now) / 1000.0);
     }
 
-    /** True while this player has a warmup running. Used by {@code /rtp} to avoid a wasted search. */
+    /** True while this player has a warmup or an async teleport in flight. */
     public boolean hasPending(Player player) {
-        return warmups.containsKey(player.getUniqueId());
+        UUID id = player.getUniqueId();
+        return warmups.containsKey(id) || inFlight.containsKey(id);
     }
 
     public boolean hasWarmups() {
-        return !warmups.isEmpty();
+        return !warmups.isEmpty() || !inFlight.isEmpty();
     }
 
     /** The player's last pre-teleport location, or {@code null} if none is saved or the world is gone. */
@@ -178,6 +185,7 @@ public final class TeleportService {
      */
     public void forgetOnQuit(UUID uuid) {
         cancelWarmup(uuid, null);
+        inFlight.remove(uuid);
     }
 
     public void shutdown() {
@@ -185,6 +193,8 @@ public final class TeleportService {
             w.task().cancel();
         }
         warmups.clear();
+        // Invalidates every outstanding async completion: their token is no longer current.
+        inFlight.clear();
         cooldownUntil.clear();
         back.clear();
     }
@@ -200,8 +210,8 @@ public final class TeleportService {
     private void doBegin(Player player, Supplier<Location> destination, Options options) {
         if (!player.isOnline()) return;
 
-        // 1. Warmup gate
-        if (warmups.containsKey(player.getUniqueId())) {
+        // 1. Warmup / in-flight gate
+        if (warmups.containsKey(player.getUniqueId()) || inFlight.containsKey(player.getUniqueId())) {
             player.sendMessage(module.messages().get("teleport-pending"));
             return;
         }
@@ -281,9 +291,13 @@ public final class TeleportService {
             return;
         }
 
-        recordBack(player, player.getLocation());
-
         UUID uuid = player.getUniqueId();
+        // Captured now, committed only once the teleport actually succeeded. A forced teleport
+        // (admin action) deliberately replaces an in-flight one; the old completion is ignored.
+        Location origin = player.getLocation().clone();
+        Object token = new Object();
+        inFlight.put(uuid, token);
+
         String worldName = destination.getWorld().getName();
         String x = String.valueOf(destination.getBlockX());
         String y = String.valueOf(destination.getBlockY());
@@ -294,14 +308,17 @@ public final class TeleportService {
                 .whenComplete((success, throwable) -> {
                     // whenComplete runs on whichever thread completed the future.
                     // Dispatch back to main so all messages and state writes are safe.
-                    onMain(() -> handleResult(player, uuid, success, throwable,
+                    onMain(() -> handleResult(player, uuid, token, origin, success, throwable,
                             cooldownSeconds, successKey, x, y, z, worldName));
                 });
     }
 
-    private void handleResult(Player player, UUID uuid, Boolean success, Throwable throwable,
+    private void handleResult(Player player, UUID uuid, Object token, Location origin,
+                              Boolean success, Throwable throwable,
                               int cooldownSeconds, String successKey,
                               String x, String y, String z, String worldName) {
+        // Superseded by a newer teleport, or invalidated by shutdown/quit: drop entirely.
+        if (!inFlight.remove(uuid, token)) return;
         if (!player.isOnline()) return;
 
         if (throwable != null) {
@@ -321,6 +338,8 @@ public final class TeleportService {
         }
 
         if (Boolean.TRUE.equals(success)) {
+            // /back only moves to the previous spot after the teleport really happened.
+            recordBack(player, origin);
             if (cooldownSeconds > 0) {
                 cooldownUntil.put(uuid, System.currentTimeMillis() + cooldownSeconds * 1000L);
             }
@@ -336,8 +355,12 @@ public final class TeleportService {
     private void onMain(Runnable task) {
         if (Bukkit.isPrimaryThread()) {
             task.run();
-        } else {
+            return;
+        }
+        try {
             plugin.getServer().getScheduler().runTask(plugin, task);
+        } catch (IllegalStateException disabled) {
+            // Plugin disabled while the teleport was in flight; the completion is no longer useful.
         }
     }
 }

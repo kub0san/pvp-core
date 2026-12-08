@@ -76,6 +76,38 @@ class LegacyKitsImportTest {
         assertEquals(0, stagingDirs(dataFolder).size());
     }
 
+    @Test
+    void existingModernInstallIsNeverTouched() throws Exception {
+        PluginMock plugin = mockPluginWithLegacyInstall();
+        Path dataFolder = plugin.getDataFolder().toPath();
+        Files.createDirectories(dataFolder.resolve("kits"));
+        Files.writeString(dataFolder.resolve("kits/config.yml"), "enabled: true\n", StandardCharsets.UTF_8);
+
+        assertFalse(LegacyKitsImport.importIfNeeded(plugin),
+                "a config without any import marker is a genuine modern install");
+
+        assertFalse(Files.exists(dataFolder.resolve("database.db")),
+                "the legacy database must never be copied into a live install");
+    }
+
+    /** A process kill between file moves leaves a config but no complete marker: resume. */
+    @Test
+    void resumesAHalfCommittedImport() throws Exception {
+        PluginMock plugin = mockPluginWithLegacyInstall();
+        Path dataFolder = plugin.getDataFolder().toPath();
+        Files.createDirectories(dataFolder.resolve("kits"));
+        Files.writeString(dataFolder.resolve("kits/config.yml"), "enabled: true\n", StandardCharsets.UTF_8);
+        Files.writeString(dataFolder.resolve("kits/.import-in-progress"), "0", StandardCharsets.UTF_8);
+
+        assertTrue(LegacyKitsImport.importIfNeeded(plugin));
+
+        assertTrue(Files.exists(dataFolder.resolve("kits/messages.yml")));
+        assertTrue(Files.exists(dataFolder.resolve("kits/defaults/starter.yml")));
+        assertTrue(Files.exists(dataFolder.resolve("database.db")));
+        assertTrue(Files.exists(dataFolder.resolve("kits/.import-complete")));
+        assertFalse(Files.exists(dataFolder.resolve("kits/.import-in-progress")));
+    }
+
     private PluginMock mockPluginWithLegacyInstall() throws IOException {
         MockBukkit.mock();
         PluginMock plugin = MockBukkit.createMockPlugin();

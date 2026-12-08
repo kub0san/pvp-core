@@ -372,7 +372,7 @@ final class KitsLifecycle {
                     continue;
                 }
 
-                km.getPublicKitList().add(new PublicKit(key, Objects.requireNonNull(name), icon));
+                km.registerPublicKit(new PublicKit(key, Objects.requireNonNull(name), icon));
             } catch (RuntimeException e) {
                 // One malformed entry must not poison the whole batch.
                 Kits.plugin.getLogger().log(Level.WARNING,

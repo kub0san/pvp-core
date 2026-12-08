@@ -278,8 +278,8 @@ public class KitDataCommand implements CommandExecutor, TabCompleter {
                         .ifPresentOrElse(kit -> {
                             kit.name = entry.name();
                             kit.icon = finalIcon;
-                        }, () -> org.pvpcore.commands.kits.KitsCommands.km().getPublicKitList()
-                                .add(new PublicKit(entry.id(), entry.name(), finalIcon)));
+                        }, () -> org.pvpcore.commands.kits.KitsCommands.km()
+                                .registerPublicKit(new PublicKit(entry.id(), entry.name(), finalIcon)));
 
                 if (entry.data() != null) {
                     org.pvpcore.commands.kits.KitsCommands.km().loadPublicKitFromDB(entry.id());

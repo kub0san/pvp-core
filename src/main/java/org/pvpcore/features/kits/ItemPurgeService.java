@@ -18,6 +18,7 @@
  */
 package org.pvpcore.features.kits;
 
+import org.pvpcore.storage.StorageWorkQueue;
 import org.pvpcore.storage.kits.StorageManager;
 import org.pvpcore.util.kits.IDUtil;
 import org.pvpcore.util.kits.Serializer;
@@ -28,7 +29,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -89,34 +92,21 @@ public class ItemPurgeService {
         for (String id : ids) {
             processed++;
             try {
-                String data = storage.getKitDataByID(id);
-                if (data == null) {
+                // One entry's read-modify-write runs as one ordered storage operation, so a
+                // concurrent player save can never land between our read and our write.
+                PurgeOutcome outcome = runOrdered(() -> purgeEntry(id, target));
+                if (outcome == null) {
                     continue;
                 }
-                scanned++;
-
-                ItemStack[] contents = Serializer.itemStackArrayFromBase64(data);
-                int removed = ItemPurger.purgeContents(contents, target);
-                if (removed == 0) {
-                    continue;
-                }
-
-                itemsRemoved += removed;
-                modified++;
-                if (ItemPurger.isEmpty(contents)) {
-                    // The plugin never stores fully empty kits, so drop the entry
-                    // instead of keeping a blob that would load as an empty inventory.
-                    storage.deleteKitByID(id);
-                    kitManager.updateCachedKit(id, null);
-                    deleted++;
-                } else {
-                    storage.saveKitDataByID(id, Serializer.itemStackArrayToBase64(contents));
-                    kitManager.updateCachedKit(id, contents);
-                }
-            } catch (Exception e) {
+                scanned += outcome.scanned();
+                modified += outcome.modified();
+                deleted += outcome.deleted();
+                itemsRemoved += outcome.removed();
+            } catch (RuntimeException e) {
+                Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
                 failed++;
                 if (progress != null) {
-                    progress.accept("Failed to process entry " + id + ": " + e.getMessage());
+                    progress.accept("Failed to process entry " + id + ": " + cause.getMessage());
                 }
             }
 
@@ -126,6 +116,59 @@ public class ItemPurgeService {
         }
 
         return new PurgeResult(scanned, modified, deleted, itemsRemoved, failed);
+    }
+
+    /** Purges one stored entry. Returns null when the entry does not exist. */
+    private PurgeOutcome purgeEntry(String id, Material target) {
+        String data = storage.getKitDataByID(id);
+        if (data == null) {
+            return null;
+        }
+
+        ItemStack[] contents;
+        try {
+            contents = Serializer.itemStackArrayFromBase64(data);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot decode stored kit " + id + ": " + e.getMessage(), e);
+        }
+        int removed = ItemPurger.purgeContents(contents, target);
+        if (removed == 0) {
+            return new PurgeOutcome(1, 0, 0, 0);
+        }
+
+        if (ItemPurger.isEmpty(contents)) {
+            // The plugin never stores fully empty kits, so drop the entry
+            // instead of keeping a blob that would load as an empty inventory.
+            storage.deleteKitByID(id);
+            if (kitManager != null) {
+                kitManager.updateCachedKit(id, null);
+            }
+            return new PurgeOutcome(1, 1, 1, removed);
+        }
+
+        storage.saveKitDataByID(id, Serializer.itemStackArrayToBase64(contents));
+        if (kitManager != null) {
+            kitManager.updateCachedKit(id, contents);
+        }
+        return new PurgeOutcome(1, 1, 0, removed);
+    }
+
+    private <T> T runOrdered(Supplier<T> work) {
+        StorageWorkQueue queue = kitManager == null ? null : kitManager.storageWork();
+        if (queue == null) {
+            return work.get();
+        }
+        try {
+            return queue.supply(work).join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            throw e;
+        }
+    }
+
+    private record PurgeOutcome(int scanned, int modified, int deleted, int removed) {
     }
 
     /**

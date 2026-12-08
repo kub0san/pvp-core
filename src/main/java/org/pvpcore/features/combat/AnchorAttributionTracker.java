@@ -4,10 +4,10 @@ import org.bukkit.Location;
 import org.bukkit.World;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,14 +23,11 @@ import java.util.UUID;
  * {@link #clear()} drops everything on shutdown. All methods must be called from the server
  * thread; calling them off it throws {@link IllegalStateException}.</p>
  *
- * <p>Note on scale: matching an explosion is O(number of interaction records). At the default
- * 3 second window this is trivial; the configured ceiling (60 seconds, see {@link CombatConfig})
- * keeps that bound regardless of tuning.</p>
+ * <p>Note on scale: interactions are grouped by anchor block and player (only the latest
+ * interaction per player is kept), so matching an explosion touches one block's players at
+ * most instead of every interaction ever made in the attribution window.</p>
  */
 public final class AnchorAttributionTracker {
-
-    /** A recent right-click interaction with a specific anchor block. */
-    private record InteractionRecord(UUID playerId, UUID worldId, int x, int y, int z, long atNanos) {}
 
     /** A confirmed anchor explosion with its unambiguous owner, at block-centre coordinates. */
     private record ExplosionRecord(UUID worldId, double x, double y, double z, UUID owner, long atNanos) {}
@@ -39,8 +36,9 @@ public final class AnchorAttributionTracker {
     private long windowNanos;
     private double radiusBlocks;
 
-    private final List<InteractionRecord> interactions = new ArrayList<>();
     private final List<ExplosionRecord> explosions = new ArrayList<>();
+    /** Anchor block -> player -> latest interaction time. One entry per player and block. */
+    private final Map<BlockPosition, Map<UUID, Long>> interactions = new HashMap<>();
 
     public AnchorAttributionTracker(CombatConfig config) {
         if (config == null) {
@@ -72,8 +70,8 @@ public final class AnchorAttributionTracker {
         if (position == null) {
             return;
         }
-        interactions.add(new InteractionRecord(playerId, position.worldId(), position.x(), position.y(),
-                position.z(), System.nanoTime()));
+        interactions.computeIfAbsent(position, key -> new HashMap<>())
+                .merge(playerId, System.nanoTime(), Math::max);
     }
 
     /**
@@ -91,26 +89,26 @@ public final class AnchorAttributionTracker {
         }
         long now = System.nanoTime();
 
-        Set<UUID> recentPlayers = new HashSet<>();
-        for (InteractionRecord record : interactions) {
-            if (isExpired(record.atNanos(), now)) {
+        Map<UUID, Long> atBlock = interactions.get(position);
+        if (atBlock == null) {
+            return;
+        }
+        UUID owner = null;
+        for (Map.Entry<UUID, Long> record : atBlock.entrySet()) {
+            if (isExpired(record.getValue(), now)) {
                 continue;
             }
-            if (!record.worldId().equals(position.worldId())
-                    || record.x() != position.x() || record.y() != position.y() || record.z() != position.z()) {
-                continue;
+            if (owner != null && !owner.equals(record.getKey())) {
+                return; // more than one distinct player: ambiguous, no record kept
             }
-            recentPlayers.add(record.playerId());
-            if (recentPlayers.size() > 1) {
-                break; // already ambiguous; no record will be kept
-            }
+            owner = record.getKey();
         }
 
-        if (recentPlayers.size() != 1) {
+        if (owner == null) {
             return;
         }
         explosions.add(new ExplosionRecord(position.worldId(), position.x() + 0.5D,
-                position.y() + 0.5D, position.z() + 0.5D, recentPlayers.iterator().next(), now));
+                position.y() + 0.5D, position.z() + 0.5D, owner, now));
     }
 
     /**
@@ -160,7 +158,10 @@ public final class AnchorAttributionTracker {
     public void cleanupExpired() {
         CombatManager.checkServerThread();
         long now = System.nanoTime();
-        interactions.removeIf(record -> isExpired(record.atNanos(), now));
+        interactions.entrySet().removeIf(entry -> {
+            entry.getValue().values().removeIf(at -> isExpired(at, now));
+            return entry.getValue().isEmpty();
+        });
         explosions.removeIf(record -> isExpired(record.atNanos(), now));
     }
 

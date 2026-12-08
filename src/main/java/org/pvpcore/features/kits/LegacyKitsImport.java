@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -30,6 +31,10 @@ public final class LegacyKitsImport {
     private static final String LEGACY_FOLDER = "PerPlayerKit";
     private static final String SQLITE_FILE = "database.db";
     private static final String YAML_FILE = "please-use-a-real-database.yml";
+    /** Written before the first file is committed; its presence proves an import was underway. */
+    private static final String IN_PROGRESS_MARKER = ".import-in-progress";
+    /** Written only after every transfer succeeded; without it a crash can be resumed. */
+    private static final String COMPLETE_MARKER = ".import-complete";
 
     private LegacyKitsImport() {
     }
@@ -42,7 +47,16 @@ public final class LegacyKitsImport {
         Path legacyKitsFolder = dataFolder.resolve("Kits");
         Path newConfig = kitsFolder.resolve("config.yml");
         Path legacyNewConfig = legacyKitsFolder.resolve("config.yml");
-        if (Files.exists(newConfig) || Files.exists(legacyNewConfig)) {
+        Path completeMarker = kitsFolder.resolve(COMPLETE_MARKER);
+        Path inProgressMarker = kitsFolder.resolve(IN_PROGRESS_MARKER);
+        if (Files.exists(completeMarker)) {
+            return false;
+        }
+        // The in-progress marker wins over both config checks: on a case-insensitive
+        // filesystem "Kits/config.yml" *is* "kits/config.yml", and a resumed import is
+        // exactly the situation where that config must not abort the recovery.
+        boolean resuming = Files.exists(inProgressMarker);
+        if (Files.exists(legacyNewConfig) && !resuming) {
             return false;
         }
 
@@ -53,8 +67,15 @@ public final class LegacyKitsImport {
         if (!Files.isRegularFile(legacyConfig)) {
             return false;
         }
+        // A config without any marker is a genuine modern install: never touch it.
+        // A config plus the in-progress marker means a previous import died halfway and
+        // must be finished (commit skips every target that already exists).
+        if (Files.exists(newConfig) && !resuming) {
+            return false;
+        }
 
         Path staging = null;
+        boolean markerWritten = false;
         try {
             // Nothing reaches its final path until every file has been staged successfully.
             staging = Files.createTempDirectory(dataFolder, ".kits-import-");
@@ -75,7 +96,18 @@ public final class LegacyKitsImport {
             copyDefaults(legacyFolder, dataFolder, staging, transfers);
             copyStorageFiles(legacyFolder, dataFolder, config, staging, transfers);
 
+            // From here on a crash must be recoverable: the marker survives it, the
+            // rollback below removes it after an ordinary IOException.
+            Files.createDirectories(kitsFolder);
+            Files.writeString(inProgressMarker, Long.toString(System.currentTimeMillis()),
+                    StandardCharsets.UTF_8);
+            markerWritten = true;
+
             commit(transfers);
+
+            Files.writeString(completeMarker, Long.toString(System.currentTimeMillis()),
+                    StandardCharsets.UTF_8);
+            Files.deleteIfExists(inProgressMarker);
 
             plugin.getLogger().info("Imported legacy PerPlayerKit configuration from "
                     + legacyConfig + " to " + newConfig + ".");
@@ -87,6 +119,15 @@ public final class LegacyKitsImport {
         } finally {
             if (staging != null) {
                 deleteRecursively(staging);
+            }
+            // Only a handled failure removes the marker. A process kill leaves it behind so
+            // the next startup resumes instead of seeing a half-migrated install.
+            if (markerWritten && !Files.exists(kitsFolder.resolve(COMPLETE_MARKER))) {
+                try {
+                    Files.deleteIfExists(inProgressMarker);
+                } catch (IOException ignored) {
+                    // Leaving it is safe: the next run resumes and commit skips existing files.
+                }
             }
         }
     }

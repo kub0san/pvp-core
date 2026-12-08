@@ -53,7 +53,15 @@ public final class RtpMatchmaker {
 
         // RtpService completes on the main thread; runOnMain keeps that guarantee even if a
         // different supplier is injected.
-        acquire.apply(region, first).thenAccept(location -> runOnMain(() -> finish(match, location)));
+        // whenComplete, not thenAccept: an exceptionally failed acquire must still cancel the
+        // match for both players instead of leaving it without any cleanup path.
+        acquire.apply(region, first).whenComplete((location, error) -> runOnMain(() -> {
+            if (error != null) {
+                cancel(match);
+                return;
+            }
+            finish(match, location);
+        }));
     }
 
     private void finish(RtpMatch match, Location location) {
@@ -122,8 +130,12 @@ public final class RtpMatchmaker {
     private void runOnMain(Runnable task) {
         if (Bukkit.isPrimaryThread()) {
             task.run();
-        } else {
+            return;
+        }
+        try {
             plugin.getServer().getScheduler().runTask(plugin, task);
+        } catch (IllegalStateException disabled) {
+            // Plugin disabled while the acquire was running; nothing left to clean up.
         }
     }
 }

@@ -62,6 +62,8 @@ public class KitRoomDataManager {
     private static KitRoomDataManager instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
     private boolean loadedAnyPage;
     private final java.util.Set<Integer> storedPages = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Bumped by every in-memory edit; an older DB read must not overwrite a newer edit. */
+    private volatile long dataGeneration;
 
     private final Object metaLock = new Object();
     private String pendingMeta;
@@ -205,6 +207,7 @@ public class KitRoomDataManager {
     public void setKitRoom(int page, ItemStack[] data) {
         if (page < 0 || page >= MAX_PAGE_COUNT || !KitContents.hasSize(data, KitContents.ROOM_SIZE))
             throw new IllegalArgumentException("Expected a kit room page from 0 to 98 with 45 slots");
+        dataGeneration++;
         kitroomData.set(page, KitContents.copy(data));
 
         itemFilter().clearWhitelist();
@@ -227,6 +230,7 @@ public class KitRoomDataManager {
         List<Integer> targets = List.copyOf(pages);
         if (targets.stream().anyMatch(page -> page < 0 || page >= MAX_PAGE_COUNT))
             throw new IllegalArgumentException("Invalid kit room page");
+        dataGeneration++;
         storedPages.addAll(targets);
         if (targets.stream().anyMatch(page -> page < pageCount)) {
             loadedAnyPage = true;
@@ -264,6 +268,7 @@ public class KitRoomDataManager {
 
     public void addPage() {
         if (pageCount >= MAX_PAGE_COUNT) return;
+        dataGeneration++;
         pageCount++;
         saveMeta();
         itemFilter().clearWhitelist();
@@ -272,6 +277,7 @@ public class KitRoomDataManager {
 
     public void removePage(int page) {
         if (page < 0 || page >= pageCount || pageCount <= 1) return; // Cannot delete the last remaining page
+        dataGeneration++;
 
         // Shift data left
         for (int i = page; i < pageCount - 1; i++) {
@@ -302,37 +308,88 @@ public class KitRoomDataManager {
     }
 
     public void loadFromDB() {
-        itemFilter().clearWhitelist();
-        loadedAnyPage = false;
-        storedPages.clear();
-        for (int i = 0; i < pageCount; i++) {
+        int pages = pageCount;
+        long generation = dataGeneration;
+        org.pvpcore.storage.StorageWorkQueue queue = context.storageWork();
+        if (queue == null || !org.bukkit.Bukkit.isPrimaryThread()) {
+            publishLoadedPages(readPages(pages), generation);
+            return;
+        }
+        // The server thread must never wait on the database: read on the storage worker,
+        // then publish the fully-read snapshot back on the main thread.
+        queue.<List<ItemStack[]>>supply(() -> readPages(pages)).whenComplete((loaded, error) -> {
+            if (error != null) {
+                plugin.getLogger().warning("Cannot load kit room: " + error.getMessage());
+                return;
+            }
+            try {
+                org.bukkit.Bukkit.getScheduler().runTask(plugin,
+                        () -> publishLoadedPages(loaded, generation));
+            } catch (IllegalStateException disabled) {
+                // Plugin disabled while the read was in flight; the result is no longer useful.
+            }
+        });
+    }
+
+    /**
+     * Reads every page into a fresh snapshot. A missing, deleted or corrupt page reads as
+     * {@code null} (an empty page); a storage failure aborts the whole read so a partially
+     * loaded room can never replace the current one.
+     */
+    private List<ItemStack[]> readPages(int pages) {
+        List<ItemStack[]> loaded = new ArrayList<>(pages);
+        for (int i = 0; i < pages; i++) {
             String input = storageManager().getKitDataByID(IDUtil.getKitRoomId(i));
 
-            // Safely ignore empty, error, or tombstoned pages
+            // Empty, error, or tombstoned pages are empty pages, never leftovers.
             if (input == null || input.equals("!delete")) {
+                loaded.add(null);
                 continue;
             }
-
-            loadedAnyPage = true;
-            storedPages.add(i);
 
             try {
                 ItemStack[] pagedata = Serializer.itemStackArrayFromBase64(input);
 
                 // Ignore legacy-deleted pages
                 if (pagedata.length == 0) {
+                    loaded.add(null);
                     continue;
                 }
 
                 if (!KitContents.hasSize(pagedata, KitContents.ROOM_SIZE)) {
                     throw new IOException("Expected " + KitContents.ROOM_SIZE + " kit room slots");
                 }
-                kitroomData.set(i, pagedata);
+                loaded.add(pagedata);
             } catch (Exception e) {
                 plugin.getLogger().warning("Cannot load kit room page " + (i + 1) + ": " + e.getMessage());
+                loaded.add(null);
             }
         }
-        itemFilter().addToWhitelist(kitroomData.subList(0, pageCount));
+        return loaded;
+    }
+
+    /** Replaces the loaded pages wholesale; dropped when an edit superseded the read. */
+    private void publishLoadedPages(List<ItemStack[]> loaded, long generation) {
+        if (generation != dataGeneration) {
+            return;
+        }
+        storedPages.clear();
+        loadedAnyPage = false;
+        for (int i = 0; i < pageCount && i < loaded.size(); i++) {
+            ItemStack[] page = loaded.get(i);
+            if (page == null) {
+                kitroomData.set(i, new ItemStack[KitContents.ROOM_SIZE]);
+            } else {
+                kitroomData.set(i, page);
+                storedPages.add(i);
+                loadedAnyPage = true;
+            }
+        }
+        ItemFilter filter = itemFilter();
+        if (filter != null) {
+            filter.clearWhitelist();
+            filter.addToWhitelist(kitroomData.subList(0, pageCount));
+        }
     }
 
     /** Rebuild the ItemFilter material whitelist from the current kit-room pages. */

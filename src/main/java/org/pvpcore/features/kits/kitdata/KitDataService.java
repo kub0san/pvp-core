@@ -21,6 +21,7 @@ package org.pvpcore.features.kits.kitdata;
 import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.PublicKit;
 import org.pvpcore.features.kits.kitdata.KitDataSnapshot.PublicKitEntry;
+import org.pvpcore.storage.StorageWorkQueue;
 import org.pvpcore.storage.kits.StorageManager;
 import org.pvpcore.storage.kits.sql.SQLite;
 import org.pvpcore.util.kits.IDUtil;
@@ -28,6 +29,8 @@ import org.pvpcore.util.kits.Serializer;
 
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
+import java.util.function.Supplier;
 
 /**
  * Builds kit data snapshots from storage for export and applies imported
@@ -70,8 +73,6 @@ public class KitDataService {
 
     private final StorageManager storage;
     private final KitManager kitManager;
-    // Lets writeAll be passed as a Runnable; each command uses its own service instance.
-    private KitDataSnapshot snapshotToWrite;
 
     public KitDataService(StorageManager storage, KitManager kitManager) {
         this.storage = storage;
@@ -84,6 +85,11 @@ public class KitDataService {
      * still included config-only, without item data).
      */
     public KitDataSnapshot buildSnapshot(Scope scope) {
+        // A consistent snapshot needs the same ordering boundary as the writes it may race.
+        return runOrdered(() -> buildSnapshotNow(scope));
+    }
+
+    private KitDataSnapshot buildSnapshotNow(Scope scope) {
         KitDataSnapshot snapshot = new KitDataSnapshot();
 
         if (scope == Scope.ALL || scope == Scope.KITROOM) {
@@ -174,25 +180,43 @@ public class KitDataService {
 
     /** Writes every item data blob in the snapshot to storage, verbatim. */
     public void applyToStorage(KitDataSnapshot snapshot) {
-        this.snapshotToWrite = snapshot;
-        if (storage instanceof SQLite s) {
-            s.runInTransaction(this::writeAll);
-        } else {
-            writeAll();
-        }
+        runOrdered(() -> {
+            if (storage instanceof SQLite s) {
+                s.runInTransaction(() -> writeAll(snapshot));
+            } else {
+                writeAll(snapshot);
+            }
+            return null;
+        });
     }
 
-    private void writeAll() {
-        for (var entry : snapshotToWrite.getKitRoomPages().entrySet()) {
+    private void writeAll(KitDataSnapshot snapshot) {
+        for (var entry : snapshot.getKitRoomPages().entrySet()) {
             storage.saveKitDataByID(IDUtil.getKitRoomId(entry.getKey()), entry.getValue());
         }
-        for (PublicKitEntry kit : snapshotToWrite.getPublicKits().values()) {
+        for (PublicKitEntry kit : snapshot.getPublicKits().values()) {
             if (kit.data() != null) {
                 storage.saveKitDataByID(IDUtil.getPublicKitId(kit.id()), kit.data());
             }
         }
-        for (var entry : snapshotToWrite.getPlayerKits().entrySet()) {
+        for (var entry : snapshot.getPlayerKits().entrySet()) {
             storage.saveKitDataByID(entry.getKey(), entry.getValue());
+        }
+    }
+
+    /** Runs on the shared storage worker when one exists, so bulk work shares its ordering. */
+    private <T> T runOrdered(Supplier<T> work) {
+        StorageWorkQueue queue = kitManager == null ? null : kitManager.storageWork();
+        if (queue == null) {
+            return work.get();
+        }
+        try {
+            return queue.supply(work).join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            throw e;
         }
     }
 
