@@ -14,6 +14,28 @@ pvp-core bundles the mechanics that used to live in separate plugins into a sing
 
 Optional dependencies fail closed: if PacketEvents, WorldGuard, Multiverse-Core or KnockbackSync are missing, the integrations that need them report as disabled and never behave as active.
 
+## Server profiles
+
+Run `/pvpcore profile <survival|practice|crystal>` to preset every feature toggle for your server type; `/pvpcore features` shows the current state. Profiles only write config values — every toggle stays individually editable afterwards (`/pvpcore toggle <mechanic>`, `enabled:` in each module config, `/pvpcore reload`).
+
+| Feature | survival | practice | crystal (fresh-install default) |
+|---|---|---|---|
+| Mechanics | Clumps + Consistent Durability only | Full packet set (crystals, shields, pearls, projectiles) | Crystal set: Faster Crystals, Shield Fixes/Sync/Stun, Anti-Totem-Ghost, Consistent IPC, Legacy Pearls, Consistent Durability, Clumps |
+| Kits module | **off** | on (no load cooldown, overflow destroyed) | on (5s load cooldown, overflow drops) |
+| Teleport / RTP | on | on | on |
+| RTP queue (`/rtpq`) | **off** | on | on |
+| Respawn | beds/anchors respected | server spawn | server spawn |
+| Combat tag | on, teleports + kit actions blocked, logout drops loot | on, countdown only, no logout penalty | on, teleports + kit actions blocked, logout drops loot |
+| World generator | on | on | on |
+
+Notes for owners:
+
+- `/heal` and `/repair` require `pvpcore.kits.heal` / `pvpcore.kits.repair` (default: op only). Grant them to your practice role if you want them player-facing.
+- While combat-tagged, players with `pvpcore.combat.bypass` (default op) are exempt from teleport/kit-action blocking.
+- Declared public kits ship with starter contents on a fresh install (seeded automatically; `/perplayerkit autosetup add-kits` reseeds missing ones).
+- Kits storage is SQLite only (Linux/Windows x86_64).
+- Upgrading: saved config values are preserved. The only default behaviour change on upgrade is that non-op players lose `/heal` and `/repair` unless you grant the permissions above.
+
 ## Requirements
 
 - **Java 21+** at runtime (built with JDK 25, emits Java 21 bytecode)
@@ -95,5 +117,5 @@ Recorded from an end-to-end proof of the shared Leaf 26.3-27 test server — ope
 - Launch uses Zulu Java 25 with `-Xms512m -Xmx1024m` and `-XX:MaxMetaspaceSize=512m`. Metaspace was raised from 256m because the full 24-plugin live stack OOMs at 256m.
 - `server.properties` sets `pause-when-empty-seconds=-1`. Otherwise Leaf pauses an empty server and Craftwire hub→server tools time out.
 - Always call Craftwire `list_instances` before `server_info` — instance IDs change on every restart.
-- A restart rotates `logs\latest.log` into `*.log.gz`; archive it before relying on `TestServer.ps1 verify`.
+- A restart rotates `logs\latest.log` into `*.log.gz`; `verify` rejects them — run `.\TestServer.ps1 cleanlogs` (do not archive them) before relying on `verify`.
 - Player data is scrubbed except qcart (`befc5d95-fd63-4cae-b0f5-7c2fb271c699`); AgentView (`9f405998-7c7d-33c3-9633-da8ed65bc604`) is tolerated for screenshot captures, and `reset` returns to the qcart-only baseline.
