@@ -165,6 +165,28 @@ public final class CombatManager {
         sessions.clear();
     }
 
+    /** True when this player may teleport under the current enforcement config. */
+    public boolean canTeleport(UUID playerId) {
+        checkServerThread();
+        return !config.enabled() || !config.enforcementBlockTeleports() || !isInCombat(playerId);
+    }
+
+    /** True when this player may use kit actions (load/regear/heal/repair) under enforcement. */
+    public boolean canUseKitAction(UUID playerId) {
+        checkServerThread();
+        return !config.enabled() || !config.enforcementBlockKitActions() || !isInCombat(playerId);
+    }
+
+    /** Whole seconds left on the player's tag (ceiling), or -1 when there is no live session. */
+    public long remainingSeconds(UUID playerId) {
+        checkServerThread();
+        Optional<CombatSession> session = getSession(playerId);
+        if (session.isEmpty()) return -1L;
+        long nanosLeft = session.get().expiresAtNanos() - System.nanoTime();
+        if (nanosLeft <= 0L) return -1L;
+        return (nanosLeft + 999_999_999L) / 1_000_000_000L;
+    }
+
     /** Removes all expired sessions. Called by the feature's single shared cleanup task. */
     public void cleanupExpired() {
         checkServerThread();

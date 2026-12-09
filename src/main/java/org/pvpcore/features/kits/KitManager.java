@@ -402,6 +402,18 @@ public class KitManager {
         store.loadPublicKitFromDB(id);
     }
 
+    /**
+     * Seeds bundled starter contents for declared public kits missing contents.
+     * With {@code onlyIfNoneExisting}, seeds nothing unless no declared kit has
+     * contents yet (fresh-install shape). Returns how many kits were seeded.
+     */
+    public int seedStarterPublicKits(boolean onlyIfNoneExisting) {
+        java.util.List<String> declaredIds = getPublicKitList().stream().map(kit -> kit.id).toList();
+        return onlyIfNoneExisting
+                ? StarterKits.seedIfNoPublicContents(this, declaredIds)
+                : StarterKits.seedMissing(this, declaredIds);
+    }
+
     public void deletePublicKit(String id) {
         store.deletePublicKit(id);
     }

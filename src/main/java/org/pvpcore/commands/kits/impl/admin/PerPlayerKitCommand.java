@@ -61,6 +61,8 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
         }
 
         switch (args[0].toLowerCase()) {
+            case "autosetup":
+                return handleAutosetup(sender, args);
             case "location":
                 return handleLocation(sender, args);
             case "about":
@@ -86,6 +88,22 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
         org.pvpcore.commands.kits.KitsCommands.lang().sendNoPrefix(sender, "command.perplayerkit-usage-location");
         org.pvpcore.commands.kits.KitsCommands.lang().sendNoPrefix(sender, "command.perplayerkit-usage-import");
         org.pvpcore.commands.kits.KitsCommands.lang().sendNoPrefix(sender, "command.perplayerkit-usage-migrate");
+    }
+
+    private boolean handleAutosetup(CommandSender sender, String[] args) {
+        if (args.length >= 2 && args[1].equalsIgnoreCase("add-kits")) {
+            var km = org.pvpcore.commands.kits.KitsCommands.km();
+            if (km == null) {
+                org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.module-disabled");
+                return true;
+            }
+            int seeded = km.seedStarterPublicKits(false);
+            org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "command.autosetup-done",
+                    "count", String.valueOf(seeded));
+            return true;
+        }
+        org.pvpcore.commands.kits.KitsCommands.lang().sendNoPrefix(sender, "command.perplayerkit-usage-autosetup");
+        return true;
     }
 
     private boolean handleLocation(CommandSender sender, String[] args) {
@@ -224,13 +242,8 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
             return List.of("kitsx", "legacy"); // Added legacy here
         }
 
-        // Only the console can reset, so only the console is offered it.
         if (args.length == 2 && args[0].equalsIgnoreCase("autosetup")) {
-            return (sender instanceof ConsoleCommandSender) ? List.of("add-kits", "reset") : List.of("add-kits");
-        }
-
-        if (args.length == 3 && args[0].equalsIgnoreCase("autosetup") && args[1].equalsIgnoreCase("reset")) {
-            return List.of("confirm");
+            return List.of("add-kits");
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("migrate")) {

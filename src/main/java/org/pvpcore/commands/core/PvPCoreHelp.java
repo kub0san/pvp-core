@@ -35,6 +35,8 @@ public final class PvPCoreHelp {
             new Spec("enable", "Core", "/pvp-core enable <mechanic>", "Enable a mechanic.", "pvpcore.toggle"),
             new Spec("disable", "Core", "/pvp-core disable <mechanic>", "Disable a mechanic.", "pvpcore.toggle"),
             new Spec("reload", "Core", "/pvp-core reload", "Reload messages, mechanics, worldgen, teleportation, kits and combat.", "pvpcore.reload"),
+            new Spec("profile", "Core", "/pvp-core profile <survival|practice|crystal>", "Apply a server-type preset to all feature toggles.", "pvpcore.toggle"),
+            new Spec("features", "Core", "/pvp-core features", "Show which features are currently enabled.", "pvpcore.use"),
 
 
             // Kits — player

@@ -83,6 +83,7 @@ teleportation:
   rtpq-not-queued: "<prefix> <red>You are not in an RTP queue.</red>"
   rtpq-already-queued: "<prefix> <red>You are already queued for <white><region></white>. Use <yellow>/rtpq leave</yellow> first.</red>"
   rtpq-matched: "<prefix> <green>Matched with <white><player></white> in <white><region></white>. Teleporting...</green>"
+  rtpq-disabled: "<prefix> <red>The RTP queue is disabled on this server.</red>"
 
 pvpcore: # Renamed from 'kits'
   prefix: ""
@@ -122,6 +123,8 @@ pvpcore: # Renamed from 'kits'
     autosetup-config-save: "<red>Could not save starter kit definitions: {error}</red>"
     no-permission: "<red>You do not have permission to do that.</red>"
     module-disabled: "<red>Kits are currently disabled.</red>"
+    in-combat: "<red>You can't do that while in combat!</red>"
+    kit-load-cooldown: "<red>Wait {seconds}s before loading another kit.</red>"
     kitroom-not-ready: "<red>The kit room is empty. Ask an admin to finish setup before loading kits.</red>"
     kit-data-unavailable: "<red>Your kit data could not be loaded. Rejoin after the storage problem is fixed.</red>"
     kit-data-loading: "<yellow>Your kits are still loading. Try again in a moment.</yellow>"
@@ -310,7 +313,8 @@ pvpcore: # Renamed from 'kits'
     kitdata-usage: "<red>Usage: /kitdata export <all|kitroom|publickits|playerkits> <file> | /kitdata import <file></red>"
     perplayerkit-autosetup-usage: "<red>Usage: /perplayerkit autosetup [reset confirm]</red>"
     perplayerkit-usage-header: "<gray>PvPCore admin commands:</gray>"
-    perplayerkit-usage-autosetup: "<white>/perplayerkit autosetup <dark_gray>- <gray>fill the kit room and public kits with a ready-made setup"
+    perplayerkit-usage-autosetup: "<white>/perplayerkit autosetup add-kits <dark_gray>- <gray>seed starter contents for public kits that have none"
+    autosetup-done: "<green>Seeded {count} starter public kit(s).</green>"
     perplayerkit-usage-about: "<white>/perplayerkit about <dark_gray>- <gray>version and licence info"
     perplayerkit-usage-import: "<white>/perplayerkit import kitsx <dark_gray>- <gray>import kits from a KitsX install"
     perplayerkit-usage-migrate: "<white>/perplayerkit migrate <source> <destination> <dark_gray>- <gray>move data between storage types"
@@ -441,3 +445,7 @@ pvpcore: # Renamed from 'kits'
   combat:
     safe-zone-denied: "<red>You can't enter safe zones while in combat.</red>"
     logged-out: "<red>{player} has combat logged out!</red>"
+    cannot-teleport: "<red>You can't teleport while in combat!</red>"
+    in-combat-action: "<red>You can't do that while in combat!</red>"
+    out-of-combat: "<green>You are no longer in combat.</green>"
+    action-bar: "<red>In combat: {seconds}s ({opponent})</red>"

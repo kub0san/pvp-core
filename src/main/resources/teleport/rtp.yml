@@ -46,6 +46,10 @@ pool:
   # How often pools are topped up. Nothing is searched while the server is empty.
   refill-interval-seconds: 10
 
+queue:
+  # 1v1 RTP matchmaking (/rtpq). Set false to disable the queue without disabling /rtp.
+  enabled: true
+
 safety:
   # Never land on, or with the body inside, any of these. Liquids and non-solid ground are
   # always rejected, and so are leaves as ground.

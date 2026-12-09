@@ -28,6 +28,17 @@ public final class GenerationModule implements PvPCoreModule {
     private final WorldGenSettings settings = new WorldGenSettings();
 
     private WorldSettingsListener listener;
+    private volatile boolean enabled = true;
+
+    /** Whether the generator and world rules are active (`enabled` in worldgen/config.yml). */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /** Reads the {@code enabled} master switch; defaults to true when unset. */
+    public static boolean readEnabled(FileConfiguration config) {
+        return config == null || config.getBoolean("enabled", true);
+    }
 
     public GenerationModule(PvPCorePlugin plugin) {
         this.plugin = plugin;
@@ -47,14 +58,17 @@ public final class GenerationModule implements PvPCoreModule {
     public void enable() {
         FileConfiguration config = org.pvpcore.config.worldgen.WorldgenConfig.load(plugin);
         settings.load(plugin, config);
-        if (listener == null) {
-            listener = new WorldSettingsListener(this);
-            plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+        enabled = readEnabled(config);
+        if (enabled) {
+            registerListenerIfNeeded();
+            applyToLoadedWorlds();
+            plugin.getLogger().info("worldgen: available generators: " + ids()
+                    + " (radius=" + settings.maxRadiusBlocks()
+                    + ", border=" + settings.worldBorderDiameter() + ").");
+        } else {
+            plugin.getLogger().info("worldgen: disabled in worldgen/config.yml (enabled: false);"
+                    + " no generator offered and no world rules applied.");
         }
-        applyToLoadedWorlds();
-        plugin.getLogger().info("worldgen: available generators: " + ids()
-                + " (radius=" + settings.maxRadiusBlocks()
-                + ", border=" + settings.worldBorderDiameter() + ").");
     }
 
     /** Called from PvPCorePlugin#onDisable. */
@@ -71,10 +85,29 @@ public final class GenerationModule implements PvPCoreModule {
     public void reload() {
         FileConfiguration config = org.pvpcore.config.worldgen.WorldgenConfig.load(plugin);
         settings.load(plugin, config);
+        boolean wasEnabled = enabled;
+        enabled = readEnabled(config);
+        if (!enabled) {
+            if (listener != null) {
+                HandlerList.unregisterAll(listener);
+                listener = null;
+            }
+            plugin.getLogger().info("worldgen: disabled (enabled: false in worldgen/config.yml).");
+            return;
+        }
+        registerListenerIfNeeded();
         applyToLoadedWorlds();
         plugin.getLogger().info("worldgen: settings reloaded (radius=" + settings.maxRadiusBlocks()
                 + ", border=" + settings.worldBorderDiameter() + "). "
-                + "Existing chunks keep their blocks; only new chunks use the new settings.");
+                + "Existing chunks keep their blocks; only new chunks use the new settings."
+                + (wasEnabled ? "" : " Worldgen was re-enabled."));
+    }
+
+    private void registerListenerIfNeeded() {
+        if (listener == null) {
+            listener = new WorldSettingsListener(this);
+            plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+        }
     }
 
     /**
@@ -92,6 +125,12 @@ public final class GenerationModule implements PvPCoreModule {
     public org.bukkit.generator.ChunkGenerator createGenerator(String worldName, String id) {
         ArenaBiome biome = ArenaBiome.byId(id);
         if (biome == null) {
+            return null;
+        }
+        if (!enabled) {
+            plugin.getLogger().warning("worldgen: generator requested for world '" + worldName
+                    + "' but worldgen is disabled (enabled: false in worldgen/config.yml);"
+                    + " falling back to vanilla generation for new chunks.");
             return null;
         }
         return new ChunkGenerator(settings, biome);

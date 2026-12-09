@@ -246,6 +246,10 @@ permissions:
     description: Allows reloading the PvPCore config
     default: op
 
+  pvpcore.combat.bypass:
+    description: Exempt from combat-tag teleport and kit-action blocking
+    default: op
+
   pvpcore.teleportation.*:
     description: All teleportation commands and bypasses
     default: op
@@ -334,8 +338,6 @@ permissions:
       pvpcore.kits.enderchest: true
       pvpcore.kits.viewenderchest: true
       pvpcore.kits.regear: true
-      pvpcore.kits.heal: true
-      pvpcore.kits.repair: true
       pvpcore.kits.rekitonrespawn: true
       pvpcore.kits.rekitonkill: true
 
@@ -350,9 +352,9 @@ permissions:
   pvpcore.kits.regear:
     default: true
   pvpcore.kits.heal:
-    default: true
+    default: op
   pvpcore.kits.repair:
-    default: true
+    default: op
   pvpcore.kits.sharekit:
     default: true
   pvpcore.kits.shareenderchest:
@@ -409,8 +411,6 @@ permissions:
       perplayerkit.enderchest: true
       perplayerkit.viewenderchest: true
       perplayerkit.regear: true
-      perplayerkit.heal: true
-      perplayerkit.repair: true
       perplayerkit.rekitonrespawn: true
       perplayerkit.rekitonkill: true
   perplayerkit.menu:
@@ -424,9 +424,9 @@ permissions:
   perplayerkit.regear:
     default: true
   perplayerkit.heal:
-    default: true
+    default: op
   perplayerkit.repair:
-    default: true
+    default: op
   perplayerkit.sharekit:
     default: true
   perplayerkit.shareenderchest:

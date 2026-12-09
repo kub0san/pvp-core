@@ -64,6 +64,8 @@ public final class CoreCommands {
         root.withSubcommand(mechanicAction(plugin, "enable"));
         root.withSubcommand(mechanicAction(plugin, "disable"));
         root.withSubcommand(reload(plugin));
+        root.withSubcommand(gated(ProfileFeatureCommands.profile(plugin)));
+        root.withSubcommand(gated(ProfileFeatureCommands.features(plugin)));
 
         for (CommandAPICommand sub : TpCommands.subcommands(plugin)) {
             if (seen.add(sub.getName().toLowerCase(Locale.ROOT))) root.withSubcommand(gated(sub));
@@ -158,31 +160,43 @@ public final class CoreCommands {
 
     public static void handleReload(PvPCorePlugin plugin, CommandSender sender) {
         if (!has(plugin, sender, PERMISSION_RELOAD)) return;
-        runReloadStep(plugin, "plugin config", plugin::reloadConfig);
-        runReloadStep(plugin, "messages", plugin::reloadMessages);
-        runReloadStep(plugin, "kits", () -> {
+        // Profile application calls this too; its permission was already checked there,
+        // and the toggle holder necessarily passes the reload gate in practice. Keep the
+        // check above for direct /pvpcore reload use.
+        java.util.List<String> failures = new java.util.ArrayList<>();
+        if (!runReloadStep(plugin, "plugin config", plugin::reloadConfig)) failures.add("plugin config");
+        if (!runReloadStep(plugin, "messages", plugin::reloadMessages)) failures.add("messages");
+        if (!runReloadStep(plugin, "kits", () -> {
             if (plugin.kits() != null) plugin.kits().reloadModule();
-        });
-        runReloadStep(plugin, "mechanics", () -> {
+        })) failures.add("kits");
+        if (!runReloadStep(plugin, "mechanics", () -> {
             if (plugin.mechanics() != null) plugin.mechanics().reload();
-        });
-        runReloadStep(plugin, "worldgen", () -> {
+        })) failures.add("mechanics");
+        if (!runReloadStep(plugin, "worldgen", () -> {
             if (plugin.generation() != null) plugin.generation().reload();
-        });
-        runReloadStep(plugin, "teleportation", () -> {
+        })) failures.add("worldgen");
+        if (!runReloadStep(plugin, "teleportation", () -> {
             if (plugin.teleportation() != null) plugin.teleportation().reload();
-        });
-        runReloadStep(plugin, "combat", () -> {
+        })) failures.add("teleportation");
+        if (!runReloadStep(plugin, "combat", () -> {
             if (plugin.combat() != null) plugin.combat().reload();
-        });
-        sender.sendMessage(plugin.messages().get("reloaded"));
+        })) failures.add("combat");
+        if (failures.isEmpty()) {
+            sender.sendMessage(plugin.messages().get("reloaded"));
+        } else {
+            sender.sendMessage(plugin.messages().get("prefix").append(Component.text(
+                    "Reload finished with failures: " + String.join(", ", failures) + " (see console)",
+                    NamedTextColor.RED)));
+        }
     }
 
-    private static void runReloadStep(PvPCorePlugin plugin, String step, Runnable action) {
+    private static boolean runReloadStep(PvPCorePlugin plugin, String step, Runnable action) {
         try {
             action.run();
+            return true;
         } catch (Throwable t) {
             plugin.getLogger().log(Level.SEVERE, "Reload step failed: " + step, t);
+            return false;
         }
     }
 

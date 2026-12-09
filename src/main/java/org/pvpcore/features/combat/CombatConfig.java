@@ -29,7 +29,27 @@ public record CombatConfig(
         boolean triggerEnderPearl,
         boolean triggerCombatZone,
         double combatZoneRadiusBlocks,
-        boolean safeZoneMoveBlocking) {
+        boolean safeZoneMoveBlocking,
+        boolean enforcementActionBar,
+        boolean enforcementBlockTeleports,
+        boolean enforcementBlockKitActions) {
+
+    /** Backwards-compatible constructor: enforcement defaults to fully on. */
+    public CombatConfig(
+            boolean enabled,
+            long tagDurationNanos,
+            long anchorAttributionWindowNanos,
+            double anchorAttributionRadiusBlocks,
+            PenaltyMode penaltyMode,
+            boolean triggerExplosions,
+            boolean triggerEnderPearl,
+            boolean triggerCombatZone,
+            double combatZoneRadiusBlocks,
+            boolean safeZoneMoveBlocking) {
+        this(enabled, tagDurationNanos, anchorAttributionWindowNanos, anchorAttributionRadiusBlocks,
+                penaltyMode, triggerExplosions, triggerEnderPearl, triggerCombatZone,
+                combatZoneRadiusBlocks, safeZoneMoveBlocking, true, true, true);
+    }
 
     /** Path of the config file relative to the plugin data folder. */
     public static final String RELATIVE_PATH = "combat/config.yml";
@@ -45,6 +65,9 @@ public record CombatConfig(
     public static final boolean DEFAULT_TRIGGER_COMBAT_ZONE = false;
     public static final double DEFAULT_COMBAT_ZONE_RADIUS_BLOCKS = 10.0D;
     public static final boolean DEFAULT_SAFE_ZONE_MOVE_BLOCKING = true;
+    public static final boolean DEFAULT_ENFORCEMENT_ACTION_BAR = true;
+    public static final boolean DEFAULT_ENFORCEMENT_BLOCK_TELEPORTS = true;
+    public static final boolean DEFAULT_ENFORCEMENT_BLOCK_KIT_ACTIONS = true;
 
     /** One hour: plenty for any tagging use case; keeps nanos arithmetic far from overflow. */
     public static final long MAX_TAG_DURATION_SECONDS = 3600L;
@@ -83,6 +106,12 @@ public record CombatConfig(
                 "combat.triggers.combat-zone-radius", log);
         boolean safeZoneMoveBlocking = booleanValue(section, "safe-zone-move-blocking",
                 DEFAULT_SAFE_ZONE_MOVE_BLOCKING, "combat.safe-zone-move-blocking", log);
+        boolean enforcementActionBar = booleanValue(section, "enforcement.action-bar",
+                DEFAULT_ENFORCEMENT_ACTION_BAR, "combat.enforcement.action-bar", log);
+        boolean enforcementBlockTeleports = booleanValue(section, "enforcement.block-teleports",
+                DEFAULT_ENFORCEMENT_BLOCK_TELEPORTS, "combat.enforcement.block-teleports", log);
+        boolean enforcementBlockKitActions = booleanValue(section, "enforcement.block-kit-actions",
+                DEFAULT_ENFORCEMENT_BLOCK_KIT_ACTIONS, "combat.enforcement.block-kit-actions", log);
 
         return new CombatConfig(
                 enabled,
@@ -94,7 +123,10 @@ public record CombatConfig(
                 triggerEnderPearl,
                 triggerCombatZone,
                 combatZoneRadius,
-                safeZoneMoveBlocking);
+                safeZoneMoveBlocking,
+                enforcementActionBar,
+                enforcementBlockTeleports,
+                enforcementBlockKitActions);
     }
 
     /** Seconds as a display value for logs: derived from the validated nanoseconds. */

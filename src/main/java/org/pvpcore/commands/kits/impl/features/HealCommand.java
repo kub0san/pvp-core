@@ -22,6 +22,12 @@ public class HealCommand implements CommandExecutor {
         if (player == null) {
             return true;
         }
+        var ctx = org.pvpcore.commands.kits.KitsCommands.activeKits();
+        if (ctx != null && ctx.plugin().combat() != null && ctx.plugin().combat().blocksKitAction(player)) {
+            org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.in-combat");
+            SoundManager.playFailure(player);
+            return true;
+        }
 
         (org.pvpcore.commands.kits.KitsCommands.activeKits() != null ? org.pvpcore.commands.kits.KitsCommands.activeKits().broadcastManager() : null).broadcastPlayerHealed(player);
         PlayerUtil.healPlayer(player);

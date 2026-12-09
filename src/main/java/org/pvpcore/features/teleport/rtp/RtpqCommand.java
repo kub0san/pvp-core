@@ -30,6 +30,10 @@ public final class RtpqCommand {
             messages.send(player, "rtp-disabled");
             return;
         }
+        if (!rtp.settings().queueEnabled()) {
+            messages.send(player, "rtpq-disabled");
+            return;
+        }
         if (!player.hasPermission(PERMISSION)) {
             messages.send(player, "no-permission");
             return;
@@ -47,6 +51,10 @@ public final class RtpqCommand {
 
     public void join(Player player, String regionId) {
         Messages messages = teleport.messages();
+        if (!rtp.settings().queueEnabled()) {
+            messages.send(player, "rtpq-disabled");
+            return;
+        }
         if (!player.hasPermission(PERMISSION)) {
             messages.send(player, "no-permission");
             return;

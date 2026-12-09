@@ -32,7 +32,34 @@ public record RtpSettings(
         Set<Material> unsafeBlocks,
         Set<String> blockedBiomes,
         boolean avoidWorldGuardRegions,
-        Map<String, RtpRegion> regions) {
+        Map<String, RtpRegion> regions,
+        boolean queueEnabled) {
+
+    /** Backwards-compatible constructor: the 1v1 queue defaults to enabled. */
+    public RtpSettings(
+            boolean enabled,
+            String defaultRegion,
+            int warmupSeconds,
+            int cooldownSeconds,
+            int maxAttempts,
+            int columnsPerChunk,
+            int borderMargin,
+            int maxConcurrentSearches,
+            int searchTimeoutSeconds,
+            boolean debug,
+            boolean poolEnabled,
+            int poolSize,
+            int poolMaxAgeSeconds,
+            int poolRefillIntervalSeconds,
+            Set<Material> unsafeBlocks,
+            Set<String> blockedBiomes,
+            boolean avoidWorldGuardRegions,
+            Map<String, RtpRegion> regions) {
+        this(enabled, defaultRegion, warmupSeconds, cooldownSeconds, maxAttempts, columnsPerChunk,
+                borderMargin, maxConcurrentSearches, searchTimeoutSeconds, debug, poolEnabled,
+                poolSize, poolMaxAgeSeconds, poolRefillIntervalSeconds, unsafeBlocks, blockedBiomes,
+                avoidWorldGuardRegions, regions, true);
+    }
 
     public static RtpSettings from(FileConfiguration yaml, Logger log) {
         Set<Material> unsafe = EnumSet.noneOf(Material.class);
@@ -85,7 +112,8 @@ public record RtpSettings(
                 Collections.unmodifiableSet(unsafe),
                 Collections.unmodifiableSet(biomes),
                 yaml.getBoolean("safety.avoid-worldguard-regions", true),
-                Collections.unmodifiableMap(regions));
+                Collections.unmodifiableMap(regions),
+                yaml.getBoolean("queue.enabled", true));
     }
 
     /** The region with this id (any case), or null. */

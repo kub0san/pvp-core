@@ -15,6 +15,8 @@ final class KitLoader {
     private final KitsContext context;
     private final KitCache cache;
     private final PlayerKitSession sessions;
+    /** Last successful loud (command/GUI) load per player; silent rekit loads bypass this. */
+    private final java.util.Map<java.util.UUID, Long> lastLoudLoadAt = new java.util.concurrent.ConcurrentHashMap<>();
 
     KitLoader(KitsContext context, KitCache cache, PlayerKitSession sessions) {
         this.context = java.util.Objects.requireNonNull(context, "context");
@@ -44,8 +46,36 @@ final class KitLoader {
         return false;
     }
 
+    /** Combat + cooldown gate for loud loads. Silent loads (rekit) never hit this. */
+    private boolean loudLoadBlocked(Player player) {
+        var combat = context.plugin().combat();
+        if (combat != null && combat.blocksKitAction(player)) {
+            lang().send(player, "error.in-combat");
+            SoundManager.playFailure(player);
+            return true;
+        }
+        int cooldownSeconds = KitLoadPolicy.from(config()).cooldownSeconds();
+        if (cooldownSeconds > 0) {
+            Long last = lastLoudLoadAt.get(player.getUniqueId());
+            if (last != null) {
+                long remainingMs = cooldownSeconds * 1000L - (System.currentTimeMillis() - last);
+                if (remainingMs > 0) {
+                    lang().send(player, "error.kit-load-cooldown", "seconds", String.valueOf((remainingMs + 999) / 1000));
+                    SoundManager.playFailure(player);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     boolean loadKitInternal(Player player, String kitId, Runnable notFoundMessage, boolean isEnderChest, Runnable afterLoad) {
         if (player == null) {
+            return false;
+        }
+        boolean loud = notFoundMessage != null;
+        KitLoadPolicy policy = KitLoadPolicy.from(config());
+        if (loud && loudLoadBlocked(player)) {
             return false;
         }
 
@@ -62,13 +92,26 @@ final class KitLoader {
         kit = itemFilter().filterKit(kit, notFoundMessage == null ? null : player);
         if (kit == null) return false;
         if (isEnderChest) {
+            // Enderchest loads keep replace semantics: the slot is a saved copy of
+            // exactly what should be in the EC (see kits/config.yml kits.load-overflow).
             player.getEnderChest().setContents(kit);
         } else {
+            ItemStack[] previous = null;
+            if (loud && policy.overflowDrop()) {
+                previous = player.getInventory().getContents().clone();
+            }
             player.getInventory().setContents(kit);
             // Force a client-side resync of the whole inventory (including the
             // offhand slot) so the client doesn't keep rendering a stale item,
             // e.g. a "ghost" totem in the offhand on the death screen.
             player.updateInventory();
+            if (previous != null) {
+                for (ItemStack item : previous) {
+                    if (item != null) {
+                        player.getWorld().dropItemNaturally(player.getLocation(), item.clone());
+                    }
+                }
+            }
         }
 
         if (afterLoad != null) {
@@ -76,6 +119,9 @@ final class KitLoader {
         }
         SoundManager.playSuccess(player);
         KitItemSupport.applyLoadEffects(player, isEnderChest, config());
+        if (loud) {
+            lastLoudLoadAt.put(player.getUniqueId(), System.currentTimeMillis());
+        }
         return true;
     }
 

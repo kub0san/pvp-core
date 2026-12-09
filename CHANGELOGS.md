@@ -2,6 +2,23 @@
 
 This file tracks notable changes to **pvp-core** (formerly PvPCore).
 
+## 2026-12-10 (server profiles + production hardening)
+
+### Added
+- Server profiles: `/pvpcore profile <survival|practice|crystal>` presets every feature toggle (mechanics, kits, teleport/RTP/RTP queue, combat enforcement + penalty, worldgen, kit/regear cooldowns); `/pvpcore features` lists current toggle state. Fresh installs default to the crystal profile via bundled templates; existing installs keep saved values.
+- Combat enforcement (`combat/config.yml` `enforcement.*`): action-bar countdown with opponent name, out-of-combat message, configurable blocking of teleports and kit actions while tagged (`pvpcore.combat.bypass` exempts).
+- Kit load gates: `kits.load-cooldown-seconds` and `kits.load-overflow` (`drop` preserves current inventory at the player's feet, `destroy` is legacy); regear command cooldown now applies in shulker/hybrid modes too.
+- Starter contents for declared public kits, seeded on fresh installs; `/perplayerkit autosetup add-kits` now actually works (it previously only tab-completed).
+- New toggles: `queue.enabled` in `teleport/rtp.yml`, `enabled` in `worldgen/config.yml`.
+
+### Changed
+- `/heal` and `/repair` permissions now default to op (previously everyone) and left the `*.use` permission groups. Grant `pvpcore.kits.heal`/`repair` to restore player access.
+- `/pvpcore reload` reports failed steps by name instead of unconditional success.
+- Kits config template no longer advertises MySQL/PostgreSQL/Redis storage (never implemented; SQLite is the only backend).
+
+### Upgrade notes
+- Saved values are preserved for existing installs. Fresh installs get crystal-profile mechanics enabled by default and combat-log penalty `drop`.
+
 ## 2026-11-24 (repository setup)
 
 ### Added

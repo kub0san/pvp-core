@@ -36,15 +36,19 @@ public final class CombatListener implements Listener {
     private final DamageAttributionResolver resolver;
     private final AnchorAttributionTracker anchorTracker;
     private final LogoutPolicy logoutPolicy;
+    private final CombatMessages messages;
     /** Players whose ender-pearl teleport is still waiting for its world-change event. */
     private final Set<UUID> pendingPearlTags = ConcurrentHashMap.newKeySet();
+    private static final long DENY_MESSAGE_COOLDOWN_MS = 2000L;
+    /** Last in-combat teleport denial per player, to avoid message spam on retries. */
+    private final java.util.Map<UUID, Long> lastTeleportDenyAt = new ConcurrentHashMap<>();
 
     public CombatListener(
             CombatManager combatManager,
             DamageAttributionResolver resolver,
             AnchorAttributionTracker anchorTracker
     ) {
-        this(combatManager, resolver, anchorTracker, LogoutPolicy.none());
+        this(combatManager, resolver, anchorTracker, LogoutPolicy.none(), null);
     }
 
     public CombatListener(
@@ -53,10 +57,21 @@ public final class CombatListener implements Listener {
             AnchorAttributionTracker anchorTracker,
             LogoutPolicy logoutPolicy
     ) {
+        this(combatManager, resolver, anchorTracker, logoutPolicy, null);
+    }
+
+    public CombatListener(
+            CombatManager combatManager,
+            DamageAttributionResolver resolver,
+            AnchorAttributionTracker anchorTracker,
+            LogoutPolicy logoutPolicy,
+            CombatMessages messages
+    ) {
         this.combatManager = combatManager;
         this.resolver = resolver;
         this.anchorTracker = anchorTracker;
         this.logoutPolicy = logoutPolicy == null ? LogoutPolicy.none() : logoutPolicy;
+        this.messages = messages;
     }
 
     // MONITOR is intentional here (and on onDeath): we record state only after every other plugin
@@ -132,6 +147,41 @@ public final class CombatListener implements Listener {
     }
 
     /**
+     * Blocks teleports while tagged (enforcement.block-teleports). Ender pearls still work —
+     * they retag on landing via onPearlTeleport. Runs at HIGHEST so the destination is final;
+     * MONITOR only observes. Bypassing players are handled by CombatTagFeature callers for
+     * command paths; here the raw manager decision applies (staff with the bypass permission
+     * are filtered below).
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        CombatConfig cfg = combatManager.config();
+        if (!combatManager.isEnabled() || !cfg.enforcementBlockTeleports()) {
+            return;
+        }
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.ENDER_PEARL) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (player.hasPermission(CombatTagFeature.BYPASS_PERMISSION)) {
+            return;
+        }
+        UUID playerId = player.getUniqueId();
+        if (!combatManager.isInCombat(playerId)) {
+            return;
+        }
+        event.setCancelled(true);
+        if (messages != null) {
+            long now = System.currentTimeMillis();
+            Long last = lastTeleportDenyAt.get(playerId);
+            if (last == null || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
+                lastTeleportDenyAt.put(playerId, now);
+                player.sendMessage(messages.cannotTeleport());
+            }
+        }
+    }
+
+    /**
      * Combat is a per-world encounter: leaving the world ends the tag, so safe-zone blocking and
      * logout penalties from the old world cannot follow the player somewhere else.
      */
@@ -194,6 +244,7 @@ public final class CombatListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
         pendingPearlTags.remove(playerId);
+        lastTeleportDenyAt.remove(playerId);
         // The policy runs BEFORE the session is cleared so it can inspect the final state;
         // it must not be handed a cleared session. The clear runs in a finally block so a
         // throwing policy can never leave the session behind.

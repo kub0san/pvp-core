@@ -20,12 +20,12 @@ anchor-attribution-radius-blocks: 2.0
 
 # Penalty for logging out while in combat (the session is always inspected before it is
 # cleared, and the broadcast goes out regardless of mode except in 'none'):
-#   none - no penalty; the session is simply cleared. Default.
-#   drop - drop the inventory and XP at the logout location.
+#   none - no penalty; the session is simply cleared.
+#   drop - drop the inventory and XP at the logout location. Default on fresh installs.
 #   kill - set health to zero (the death drops as usual).
-# The penalty is opt-in: an admin has to pick 'drop' or 'kill' explicitly.
+# Upgrading servers keep the value they already had saved.
 penalty:
-  mode: none
+  mode: drop
 
 # Extra tag triggers that don't need a player attacker.
 triggers:
@@ -42,3 +42,14 @@ triggers:
 # (regions with 'pvp: deny'). Requires WorldGuard; does nothing without it.
 # Applied on /pvp-core reload.
 safe-zone-move-blocking: true
+
+# What tagged players cannot do. Players with pvpcore.combat.bypass (default op)
+# are exempt from the blocking rules. Applied on /pvp-core reload.
+enforcement:
+  # Action-bar countdown while tagged ("In combat: 12s (name)").
+  action-bar: true
+  # Cancel teleports (commands, portals, other plugins) while tagged.
+  # Ender pearls still work and refresh the tag.
+  block-teleports: true
+  # Block kit loads, regear, /heal and /repair while tagged.
+  block-kit-actions: true

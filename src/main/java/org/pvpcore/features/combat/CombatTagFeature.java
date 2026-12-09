@@ -12,6 +12,7 @@ import org.pvpcore.module.PvPCoreModule;
 import java.io.File;
 import java.util.Set;
 import java.util.UUID;
+import java.util.UUID;
 
 /**
  * Entry point for the Combat Tag feature, following the module pattern used elsewhere in this
@@ -30,6 +31,12 @@ public final class CombatTagFeature implements PvPCoreModule {
 
     /** Shared cleanup cadence: 1 second, comfortably below the shortest sensible session window. */
     private static final long CLEANUP_INTERVAL_TICKS = 20L;
+
+    /** Holders of this permission are exempt from teleport/kit-action enforcement while tagged. */
+    public static final String BYPASS_PERMISSION = "pvpcore.combat.bypass";
+
+    /** Players who were tagged at the last feedback pass; detects tag-end transitions. */
+    private final java.util.Set<UUID> feedbackTagged = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final JavaPlugin plugin;
 
@@ -76,7 +83,7 @@ public final class CombatTagFeature implements PvPCoreModule {
             this.penaltyService = new CombatPenaltyService(plugin, config, messages);
 
             // The policy reads the live config, so a penalty-mode change needs no re-wiring.
-            this.listener = new CombatListener(combatManager, resolver, anchorTracker, penaltyService.policy());
+            this.listener = new CombatListener(combatManager, resolver, anchorTracker, penaltyService.policy(), messages);
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
             plugin.getServer().getPluginManager().registerEvents(penaltyService, plugin);
 
@@ -111,6 +118,7 @@ public final class CombatTagFeature implements PvPCoreModule {
     /** Called from PvPCorePlugin#onDisable. Cancels the shared task and drops all transient state. */
     @Override
     public void disable() {
+        feedbackTagged.clear();
         BukkitTask task = this.cleanupTask;
         if (task != null) {
             task.cancel();
@@ -156,7 +164,56 @@ public final class CombatTagFeature implements PvPCoreModule {
         if (tracker != null) {
             tracker.cleanupExpired();
         }
+        updateCombatFeedback(manager);
         scanCombatZone();
+    }
+
+    /** 1s feedback pass: actionbar countdown per tagged player, one out-of-combat note on tag end. */
+    private void updateCombatFeedback(CombatManager manager) {
+        if (manager == null || !manager.isEnabled() || messages == null) {
+            feedbackTagged.clear();
+            return;
+        }
+        boolean actionBarOn = manager.config().enforcementActionBar();
+        java.util.Set<UUID> online = new java.util.HashSet<>();
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            online.add(id);
+            var session = manager.getSession(id);
+            if (session.isPresent()) {
+                feedbackTagged.add(id);
+                if (actionBarOn) {
+                    long remaining = manager.remainingSeconds(id);
+                    String opponent = null;
+                    UUID opponentId = session.get().opponentId();
+                    if (opponentId != null) {
+                        opponent = plugin.getServer().getOfflinePlayer(opponentId).getName();
+                    }
+                    if (remaining >= 0) {
+                        player.sendActionBar(messages.actionBar(remaining, opponent));
+                    }
+                }
+            } else if (feedbackTagged.remove(id)) {
+                player.sendMessage(messages.outOfCombat());
+            }
+        }
+        feedbackTagged.retainAll(online);
+    }
+
+    /** True when teleporting this player must be blocked (tagged, enforcement on, no bypass). */
+    public boolean blocksTeleport(Player player) {
+        CombatManager manager = this.combatManager;
+        return manager != null && player != null
+                && !player.hasPermission(BYPASS_PERMISSION)
+                && !manager.canTeleport(player.getUniqueId());
+    }
+
+    /** True when kit actions (load/regear/heal/repair) must be blocked for this player. */
+    public boolean blocksKitAction(Player player) {
+        CombatManager manager = this.combatManager;
+        return manager != null && player != null
+                && !player.hasPermission(BYPASS_PERMISSION)
+                && !manager.canUseKitAction(player.getUniqueId());
     }
 
     /**

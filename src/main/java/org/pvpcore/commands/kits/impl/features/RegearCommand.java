@@ -137,7 +137,7 @@ public class RegearCommand implements CommandExecutor, Listener {
 
         // The mode lives on the item, not a process-lifetime map: rejected placements cannot leave
         // stale state, and duplicate/lost shulkers behave exactly like the one that was handed out.
-        boolean allowed = canRegear(player, false);
+        boolean allowed = canRegear(player, true);
         if (plugin.getConfig().getBoolean("debug", false) && !allowed) {
             plugin.getLogger().warning("[REGEAR-DEBUG] placement rejected by eligibility checks (permission/last kit/elytra/damage cooldown)");
         }
@@ -157,6 +157,7 @@ public class RegearCommand implements CommandExecutor, Listener {
                 return;
             }
             player.updateInventory();
+            commandCooldownManager.setCooldown(player);
             announceRegearSuccess(player);
             return;
         }
@@ -192,13 +193,14 @@ public class RegearCommand implements CommandExecutor, Listener {
         event.setCancelled(true);
         Player player = holder.player();
 
-        if (!canRegear(player, false)) {
+        if (!canRegear(player, true)) {
             return;
         }
 
         player.closeInventory();
 
         if (!org.pvpcore.commands.kits.KitsCommands.km().regearLastKit(player)) return;
+        commandCooldownManager.setCooldown(player);
         player.updateInventory();
 
         announceRegearSuccess(player);
@@ -237,6 +239,9 @@ public class RegearCommand implements CommandExecutor, Listener {
     }
 
     private void handleShulkerMode(Player player, boolean hybrid) {
+        if (!canRegear(player, true)) {
+            return;
+        }
         if (hasRegearShulker(player)) {
             org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.regear-shulker-already-held");
             return;
@@ -253,6 +258,11 @@ public class RegearCommand implements CommandExecutor, Listener {
 
     private boolean canRegear(Player player, boolean checkCommandCooldown) {
         if (!ActionGuards.allowed(player, "perplayerkit.regear")) return false;
+        if (plugin instanceof org.pvpcore.PvPCorePlugin pvp && pvp.combat() != null
+                && pvp.combat().blocksKitAction(player)) {
+            org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.in-combat");
+            return false;
+        }
         if (!hasLastKit(player)) return false;
         if (isElytraBlocked(player)) return false;
         if (isDamageCooldownBlocked(player)) return false;

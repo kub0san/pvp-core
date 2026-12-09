@@ -4,30 +4,14 @@
 enabled: true
 config-version: 3
 
+# SQLite is the only supported storage backend; the bundled driver covers
+# Linux/Windows x86_64. (Earlier templates advertised other backends that
+# were never implemented — setting storage.type to anything else still
+# results in SQLite.)
 storage:
-  type: sqlite # sqlite, mysql, postgresql, redis, yaml
+  type: sqlite
   backup:
-    enabled: true # SQLite and YAML only. Stored in backups/.
-  mysql:
-    host: localhost
-    port: '3306'
-    dbname: kitdatabase
-    username: username
-    password: ""
-    use-ssl: false
-    maximum-pool-size: 10 # Maximum database connections.
-  postgresql:
-    host: localhost
-    port: '5432'
-    dbname: kitdatabase
-    username: username
-    password: ""
-    use-ssl: false
-    maximum-pool-size: 10 # Maximum database connections.
-  redis:
-    host: localhost
-    port: 6379
-    password: ""
+    enabled: true # Stored in backups/.
 
 # Feature names below are fixed; entries use your existing world/region names.
 locations:
@@ -46,6 +30,12 @@ locations:
 
 kits:
   max-slots: 90 # 1-99. Applies to personal kits and enderchest kits.
+  load-cooldown-seconds: 5 # Minimum seconds between loud kit loads (commands/GUI). 0 = no cooldown.
+  # What happens to the inventory a loud kit load replaces:
+  #   drop    - current items drop at the player's feet (default, nothing is lost)
+  #   destroy - current items are deleted (legacy behaviour; practice servers)
+  # Enderchest loads always replace the ender chest contents.
+  load-overflow: drop
   load:
     heal: false
     feed: false
@@ -151,8 +141,8 @@ regear:
   modes: # command (instant), shulker (GUI), or hybrid (gives shulker, place to regear directly).
     rg: hybrid
     regear: hybrid
-  command-cooldown-seconds: 0 # Command mode only.
-  damage-cooldown-seconds: 0 # Wait after taking damage.
+  command-cooldown-seconds: 3 # Applies to command, shulker and hybrid modes.
+  damage-cooldown-seconds: 5 # Wait after taking damage.
   allow-while-using-elytra: false
   prevent-putting-items-in-regear-inventory: false
   restore-exact-positions: true # Wipes the inventory so the kit restores exactly (respects whitelist).

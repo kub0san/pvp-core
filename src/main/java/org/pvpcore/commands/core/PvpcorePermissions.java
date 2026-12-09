@@ -41,6 +41,8 @@ public final class PvpcorePermissions {
         SUBCOMMAND_PERMISSIONS.put("kitroom", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("aboutperplayerkit", "pvpcore.kits.staff");
         // Teleportation: tphere/setspawn are op-gated; the rest are player-default (public).
+        SUBCOMMAND_PERMISSIONS.put("profile", "pvpcore.toggle");
+        SUBCOMMAND_PERMISSIONS.put("features", "pvpcore.use");
         SUBCOMMAND_PERMISSIONS.put("tphere", "pvpcore.teleportation.tphere");
         SUBCOMMAND_PERMISSIONS.put("setspawn", "pvpcore.teleportation.setspawn");
     }
