@@ -31,7 +31,7 @@ Run `/pvpcore profile <survival|practice|crystal>` to preset every feature toggl
 Notes for owners:
 
 - `/heal` and `/repair` require `pvpcore.kits.heal` / `pvpcore.kits.repair` (default: op only). Grant them to your practice role if you want them player-facing.
-- While combat-tagged, players with `pvpcore.combat.bypass` (default op) are exempt from teleport/kit-action blocking.
+- While combat-tagged, only players explicitly granted `pvpcore.combat.bypass` (no default grant; OP does not include it) are exempt from teleport/kit-action blocking.
 - Declared public kits ship with starter contents on a fresh install (seeded automatically; `/perplayerkit autosetup add-kits` reseeds missing ones).
 - Kits storage is SQLite only (Linux/Windows x86_64).
 - Upgrading: saved config values are preserved. The only default behaviour change on upgrade is that non-op players lose `/heal` and `/repair` unless you grant the permissions above.

@@ -248,7 +248,7 @@ permissions:
 
   pvpcore.combat.bypass:
     description: Exempt from combat-tag teleport and kit-action blocking
-    default: op
+    default: false
 
   pvpcore.teleportation.*:
     description: All teleportation commands and bypasses

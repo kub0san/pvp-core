@@ -43,8 +43,9 @@ triggers:
 # Applied on /pvp-core reload.
 safe-zone-move-blocking: true
 
-# What tagged players cannot do. Players with pvpcore.combat.bypass (default op)
-# are exempt from the blocking rules. Applied on /pvp-core reload.
+# What tagged players cannot do. Players explicitly granted pvpcore.combat.bypass
+# are exempt from the blocking rules (no bypass by default, OP included).
+# Applied on /pvp-core reload.
 enforcement:
   # Action-bar countdown while tagged ("In combat: 12s (name)").
   action-bar: true
