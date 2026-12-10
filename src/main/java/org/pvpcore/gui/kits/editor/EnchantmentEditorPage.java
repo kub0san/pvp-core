@@ -44,8 +44,9 @@ import java.util.function.Predicate;
  * <p>Clicks build a private draft: left-click advances one level and stays at the effective
  * maximum, right-click removes it. Every change is offered to the configured {@link ItemFilter}
  * policy and checked against it before the draft accepts it; the check is a no-op when the filter
- * is disabled. Nothing reaches the {@link CustomizeSession} until Apply, and unrelated
- * enchantments are left untouched. The selected item itself is shown in a read-only preview.</p>
+ * is disabled. Nothing reaches the {@link CustomizeSession} until Apply or Back (only Cancel
+ * restores the entry snapshot), and unrelated enchantments are left untouched. The selected item
+ * itself is shown in a read-only preview.</p>
  */
 public final class EnchantmentEditorPage extends GuiScreen {
     static final int ROWS = GuiLayouts.COSMETIC_BROWSER_ROWS;
@@ -564,8 +565,13 @@ public final class EnchantmentEditorPage extends GuiScreen {
         reopenHub(player);
     }
 
-    /** Back keeps staged edits: only Cancel restores the entry snapshot. */
+    /** Back stages the draft like Apply (minus the message); only Cancel restores the entry snapshot. */
     void back(Player player) {
+        if (!existing(draft).equals(existing(entrySnapshot))
+                && !stageIfAllowed(session, draft, validator)) {
+            send(gui, player, "error.enchant-invalid");
+            return; // stay in editor rather than silently drop a rejected draft
+        }
         reopenHub(player);
     }
 

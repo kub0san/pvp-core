@@ -242,6 +242,40 @@ class EnchantmentEditorPageTest {
     }
 
     @Test
+    void backStagesDraftEditsLikeApply() throws Exception {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        sword.addEnchantment(Enchantment.FIRE_ASPECT, 2);
+        ItemStack[] kit = new ItemStack[41];
+        kit[3] = sword;
+        CustomizeSession session = new CustomizeSession(kit);
+
+        EnchantmentEditorPage page = page(session, 3, 3);
+        Field draft = EnchantmentEditorPage.class.getDeclaredField("draft");
+        draft.setAccessible(true);
+        draft.set(page, EnchantmentEditorPage.withLevel(session.target(), Enchantment.FIRE_ASPECT, 3));
+        // The null-kits harness makes the validator fail closed; allow this draft explicitly.
+        Field validator = EnchantmentEditorPage.class.getDeclaredField("validator");
+        validator.setAccessible(true);
+        validator.set(page, (Predicate<ItemStack>) item -> true);
+
+        page.back(viewer);
+
+        assertTrue(session.isStaged(3), "Back must stage draft edits like Trim/Apply");
+        assertEquals(3, session.target().getEnchantmentLevel(Enchantment.FIRE_ASPECT));
+        assertEquals(3, session.working()[3].getEnchantmentLevel(Enchantment.FIRE_ASPECT));
+    }
+
+    @Test
+    void backWithoutDraftChangesStaysUnstaged() throws Exception {
+        CustomizeSession session = session(Material.DIAMOND_SWORD, 3);
+        EnchantmentEditorPage page = page(session, 3, 3);
+
+        page.back(viewer);
+
+        assertFalse(session.isStaged(3), "a no-op Back must not flip the staged flag");
+    }
+
+    @Test
     void titleRendersTheKitSlotInsteadOfThePlaceholder() throws Exception {
         GUI loaded = new GUI(MockBukkit.createMockPlugin(), contextWithMessages());
         Constructor<EnchantmentEditorPage> constructor = EnchantmentEditorPage.class.getDeclaredConstructor(
