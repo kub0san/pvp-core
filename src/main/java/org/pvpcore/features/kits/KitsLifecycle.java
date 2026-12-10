@@ -235,7 +235,7 @@ final class KitsLifecycle {
                 // Staged cosmetic edits and chat prompts from the old config must not write
                 // through a reloaded manager. Reopening the editor starts a fresh session.
                 GUI.getOrCreate(Kits.plugin, ctx).invalidateCustomizeSessions();
-                GuiChatPrompt.clear();
+                GuiChatPrompt.cancelAll();
 
                 // Singletons/services that snapshot configuration in their constructors.
                 KitSlots.init(Kits.plugin, ctx.config());

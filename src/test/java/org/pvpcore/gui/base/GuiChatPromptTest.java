@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -458,5 +459,105 @@ class GuiChatPromptTest {
         assertEquals(SENTINEL, answer.get(), "exactly one callback must stage the first answer");
         assertNull(viewer.nextComponentMessage(), "no duplicate may be broadcast");
         assertEquals(0, cancels.get());
+    }
+
+    @Test
+    void cancelAllInvokesOnCancelOnceWithFeedbackAndDrains() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        PlayerMock viewer = server.addPlayer();
+        AtomicInteger answers = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
+                text -> answers.incrementAndGet(), cancels::incrementAndGet);
+        drain(player);
+        drain(viewer);
+
+        GuiChatPrompt.cancelAll();
+
+        assertEquals(1, cancels.get(), "cancelAll must invoke onCancel exactly once");
+        assertEquals(0, answers.get());
+        assertFalse(GuiChatPrompt.isWaiting(player.getUniqueId()));
+        assertTrue(drain(player).contains("Cancelled by reload, nothing was changed."),
+                "cancelAll feedback must be private to the prompt owner");
+        assertNull(viewer.nextComponentMessage(), "cancelAll feedback must not be broadcast");
+
+        ChatGateway chat = new ChatGateway(player, SENTINEL, Set.of(viewer));
+        chat.dispatch();
+        assertFalse(chat.paper.isCancelled(), "chat after cancelAll must not be cancelled");
+        assertTrue(chat.paper.viewers().contains(viewer), "Paper viewers must stay intact");
+        assertFalse(chat.legacy.isCancelled(), "legacy chat after cancelAll must not be cancelled");
+        assertTrue(chat.legacy.getRecipients().contains(viewer), "legacy recipients must stay intact");
+    }
+
+    @Test
+    void cancelAllAfterInputConsumedFiresNoCallbacks() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        AtomicInteger answers = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
+                text -> answers.incrementAndGet(), cancels::incrementAndGet);
+        drain(player);
+
+        new ChatGateway(player, SENTINEL, Set.of()).dispatch();
+        GuiChatPrompt.cancelAll();
+        server.getScheduler().performTicks(2);
+
+        assertEquals(0, answers.get(), "input already consumed must win exactly once: no answer after cancelAll");
+        assertEquals(0, cancels.get(), "input already consumed must win exactly once: no cancel after cancelAll");
+        assertFalse(GuiChatPrompt.isWaiting(player.getUniqueId()));
+    }
+
+    @Test
+    void cancelAllThenChatAndTimeoutDoNotDoubleFire() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        AtomicInteger answers = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
+                text -> answers.incrementAndGet(), cancels::incrementAndGet);
+        drain(player);
+
+        GuiChatPrompt.cancelAll();
+        assertEquals(1, cancels.get());
+        drain(player);
+
+        new ChatGateway(player, SENTINEL, Set.of()).dispatch();
+        server.getScheduler().performTicks(GuiChatPrompt.TIMEOUT_TICKS + 2);
+
+        assertEquals(1, cancels.get(), "cancelAll must not be followed by a timeout double-fire");
+        assertEquals(0, answers.get());
+        assertFalse(GuiChatPrompt.isWaiting(player.getUniqueId()));
+    }
+
+    @Test
+    void oneThrowingOnCancelDoesNotBlockOthers() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock first = server.addPlayer();
+        PlayerMock second = server.addPlayer();
+        AtomicInteger firstCancels = new AtomicInteger();
+        AtomicInteger secondCancels = new AtomicInteger();
+        GuiChatPrompt.ask(plugin, first, GENERIC_INSTRUCTION, text -> {}, () -> {
+            firstCancels.incrementAndGet();
+            throw new RuntimeException("boom");
+        });
+        GuiChatPrompt.ask(plugin, second, GENERIC_INSTRUCTION, text -> {}, secondCancels::incrementAndGet);
+        drain(first);
+        drain(second);
+
+        assertDoesNotThrow(GuiChatPrompt::cancelAll, "one throwing onCancel must not escape cancelAll");
+
+        assertEquals(1, firstCancels.get(), "throwing onCancel must have been attempted once");
+        assertEquals(1, secondCancels.get(), "second onCancel must still run");
+        assertFalse(GuiChatPrompt.isWaiting(first.getUniqueId()));
+        assertFalse(GuiChatPrompt.isWaiting(second.getUniqueId()));
+
+        AtomicReference<String> answer = new AtomicReference<>();
+        GuiChatPrompt.ask(plugin, first, "second", answer::set, () -> {});
+        drain(first);
+        new ChatGateway(first, SENTINEL, Set.of()).dispatch();
+        server.getScheduler().performTicks(2);
+        assertEquals(SENTINEL, answer.get(), "a prompt opened after cancelAll must still receive chat answers");
     }
 }

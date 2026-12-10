@@ -16,11 +16,13 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.pvpcore.mechanic.PacketEventsGate;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 /**
  * Asks a player to type something in chat. The menu closes, the player types an answer
@@ -160,6 +162,49 @@ public final class GuiChatPrompt implements Listener {
             }
         });
         PENDING.clear();
+        teardownEngine();
+    }
+
+    /**
+     * Cancels every waiting prompt with feedback and its onCancel callback, unlike
+     * {@link #clear()} which drops prompts silently on teardown. Server/main thread only:
+     * callbacks reopen screens and must run there, and the engine is torn down before any
+     * callback runs so a callback may safely open a fresh prompt.
+     */
+    public static void cancelAll() {
+        var snapshot = new ArrayList<>(PENDING.entrySet());
+        PENDING.clear();
+        for (var entry : snapshot) {
+            Pending pending = entry.getValue();
+            if (pending.timeout != null) {
+                pending.timeout.cancel();
+            }
+        }
+        teardownEngine();
+        for (var entry : snapshot) {
+            Pending pending = entry.getValue();
+            if (!pending.consumed.compareAndSet(false, true)) {
+                continue;
+            }
+            Plugin owner = pending.owner;
+            if (owner == null || !owner.isEnabled()) {
+                continue;
+            }
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null || !player.isOnline()) {
+                continue;
+            }
+            say(player, GuiTheme.warn("Cancelled by reload, nothing was changed."));
+            try {
+                pending.onCancel.run();
+            } catch (Throwable failure) {
+                owner.getLogger().log(Level.WARNING,
+                        "Chat prompt onCancel failed during cancelAll", failure);
+            }
+        }
+    }
+
+    private static void teardownEngine() {
         GuiChatPrompt engine = listener;
         if (engine != null) {
             HandlerList.unregisterAll(engine);
