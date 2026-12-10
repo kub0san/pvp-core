@@ -310,10 +310,19 @@ public final class KitsCommands {
         return result.toArray(new String[0]);
     }
 
-    private static Command pvpcoreCommand(PvPCorePlugin plugin) {
+    static Command pvpcoreCommand(PvPCorePlugin plugin) {
         Command cmd = plugin.getCommand("pvp-core");
+        if (cmd == null) cmd = plugin.getCommand("pvpcore");
+        if (cmd == null) cmd = plugin.getCommand("pc");
         if (cmd != null) return cmd;
-        throw new IllegalStateException("pvp-core command is not registered in plugin.yml");
+        // CommandAPI's registration can shadow the Bukkit PluginCommand, so getCommand
+        // returns null at dispatch time; executors/completers ignore this token.
+        return new Command("pvp-core") {
+            @Override
+            public boolean execute(CommandSender sender, String commandLabel, String[] args) {
+                return false;
+            }
+        };
     }
 
     static void registerAboutListener(PvPCorePlugin plugin, KitsContext kits) {
