@@ -1,5 +1,6 @@
 package org.pvpcore.features.kits;
 
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.pvpcore.util.kits.BroadcastManager;
@@ -12,6 +13,13 @@ import org.pvpcore.util.kits.SoundManager;
  * not exposed through {@link KitsContext}.
  */
 final class KitLoader {
+    /**
+     * Pickup delay (ticks) on items dropped by a loud overflow load, so a
+     * stationary player cannot instantly re-collect/merge the previous
+     * inventory. Hardcoded per house convention (no config key).
+     */
+    static final int OVERFLOW_PICKUP_DELAY_TICKS = 60;
+
     private final KitsContext context;
     private final KitCache cache;
     private final PlayerKitSession sessions;
@@ -108,7 +116,8 @@ final class KitLoader {
             if (previous != null) {
                 for (ItemStack item : previous) {
                     if (item != null) {
-                        player.getWorld().dropItemNaturally(player.getLocation(), item.clone());
+                        Item dropped = player.getWorld().dropItemNaturally(player.getLocation(), item.clone());
+                        dropped.setPickupDelay(OVERFLOW_PICKUP_DELAY_TICKS);
                     }
                 }
             }

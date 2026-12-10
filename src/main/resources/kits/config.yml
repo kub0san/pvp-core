@@ -31,9 +31,16 @@ locations:
 kits:
   max-slots: 90 # 1-99. Applies to personal kits and enderchest kits.
   load-cooldown-seconds: 5 # Minimum seconds between loud kit loads (commands/GUI). 0 = no cooldown.
-  # What happens to the inventory a loud kit load replaces:
-  #   drop    - current items drop at the player's feet (default, nothing is lost)
+  # What happens to the inventory a loud kit load replaces. A load is a full
+  # replace, so "drop" drops the ENTIRE previous inventory at the player's
+  # feet - not just items that do not fit or are absent from the kit:
+  #   drop    - entire previous inventory drops at the player's feet (default,
+  #             nothing is lost). Dropped items cannot be picked up for
+  #             60 ticks (3 seconds), so a stationary player does not instantly
+  #             re-collect/merge them; after the delay they behave like normal
+  #             dropped items and can still scatter, fall, despawn, or be taken.
   #   destroy - current items are deleted (legacy behaviour; practice servers)
+  # Silent (rekit) loads never drop: replaced items are discarded.
   # Enderchest loads always replace the ender chest contents.
   load-overflow: drop
   load:

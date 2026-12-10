@@ -5,8 +5,8 @@ import org.bukkit.configuration.file.FileConfiguration;
 /**
  * Loud kit-load policy from {@code kits/config.yml}: {@code kits.load-cooldown-seconds}
  * (default 5, clamped 0..3600) and {@code kits.load-overflow}
- * ({@code drop} keeps the player's current items by dropping them at their feet,
- * {@code destroy} is the legacy wipe).
+ * ({@code drop} keeps the player's current items by dropping them at their feet
+ * with a 60-tick pickup delay, {@code destroy} is the legacy wipe).
  */
 record KitLoadPolicy(int cooldownSeconds, boolean overflowDrop) {
 
