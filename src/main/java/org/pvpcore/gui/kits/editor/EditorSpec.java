@@ -119,27 +119,60 @@ public final class EditorSpec {
     // ================================================================== buttons
 
     /** Copies the player's carried items (or ender chest) into the editor. */
-    public static Button importButton(KitsContext kits, String title, String about, SourceReader reader, int start, int length) {
+    public static Button importButton(KitsContext kits, String title, String about, SourceReader reader, int start, int length, Action reopen) {
         return new Button(GuiTheme.named(Material.HOPPER, GuiTheme.GOLD + "<bold>", title, GuiTheme.dim(about), GuiTheme.hint("Click", "import")), (p, e) -> {
             SoundManager.playClick(p);
-            ItemStack[] source = reader.read(p);
-            ItemStack[] imported;
+            // Fail fast before any confirm dialog: after confirming, reopening the
+            // editor can itself refuse while the filter is not ready.
             ItemFilter filter = kits.itemFilter();
-            if (filter.filtersImports()) {
-                if (!filter.isReady()) {
-                    kits.lang().send(p, "error.kitroom-not-ready");
-                    return;
-                }
-                imported = filter.filterKit(source, p);
-                if (imported == null) return;
-            } else {
-                imported = KitContents.copy(source);
+            if (filter.filtersImports() && !filter.isReady()) {
+                kits.lang().send(p, "error.kitroom-not-ready");
+                return;
             }
             Inventory inv = p.getOpenInventory().getTopInventory();
-            for (int i = 0; i < length && i < imported.length; i++) {
-                inv.setItem(start + i, imported[i]);
+            if (!hasItems(inv, start, length)) {
+                importNow(kits, p, reader, start, length);
+                return;
             }
+            // Opening the confirm flushes (saves) the pre-import contents and consumes
+            // the editor context, so resume goes through a fresh opener that re-reads
+            // the saved kit — never this spec/page instance. On confirm the editor is
+            // reopened FIRST; importing beforehand would write into the confirm view.
+            GuiConfirm.open(p, "Replace editor contents?",
+                    new String[]{"Importing replaces everything", "currently in this editor."},
+                    true, null,
+                    () -> {
+                        reopen.run(p);
+                        importNow(kits, p, reader, start, length);
+                    },
+                    () -> reopen.run(p));
         });
+    }
+
+    /** True when any slot in {@code [start, start+length)} holds a real item. */
+    static boolean hasItems(Inventory inventory, int start, int length) {
+        return !KitContents.isEmpty(KitContents.copyRange(inventory.getContents(), start, length));
+    }
+
+    /** Replaces the editor's {@code [start, start+length)} range with the reader's items, read now. */
+    static void importNow(KitsContext kits, Player p, SourceReader reader, int start, int length) {
+        ItemStack[] source = reader.read(p);
+        ItemStack[] imported;
+        ItemFilter filter = kits.itemFilter();
+        if (filter.filtersImports()) {
+            if (!filter.isReady()) {
+                kits.lang().send(p, "error.kitroom-not-ready");
+                return;
+            }
+            imported = filter.filterKit(source, p);
+            if (imported == null) return;
+        } else {
+            imported = KitContents.copy(source);
+        }
+        Inventory inv = p.getOpenInventory().getTopInventory();
+        for (int i = 0; i < length && i < imported.length; i++) {
+            inv.setItem(start + i, imported[i]);
+        }
     }
 
     /** Empties the editable area on shift-click. */

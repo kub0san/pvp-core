@@ -96,7 +96,8 @@ public final class ItemEditorPage extends GuiScreen {
                 new GUI.EditorContext(GUI.EditorType.PUBLIC_KIT, 0, kitId, null, null));
         int control = GuiLayouts.EDITOR_KIT_CONTROL_START;
         spec.button(control + 1, EditorSpec.importButton(kits, "Import", "Copy what you carry",
-                p -> p.getInventory().getContents(), GuiLayouts.KIT_CONTENT_START, kitLength()));
+                p -> p.getInventory().getContents(), GuiLayouts.KIT_CONTENT_START, kitLength(),
+                p -> gui.OpenPublicKitEditor(p, kitId)));
         spec.button(control + 2, EditorSpec.clearButton(GuiLayouts.KIT_CONTENT_START, kitLength()));
         spec.button(GuiLayouts.EDITOR_KIT_BACK_SLOT, EditorSpec.backButton("Saved automatically", p -> {
             if (p.hasPermission("perplayerkit.editkitroom")) {
@@ -169,7 +170,8 @@ public final class ItemEditorPage extends GuiScreen {
                     gui.openEnderchestEditor(p, slot);
                 }));
         spec.button(control + 1, EditorSpec.importButton(kits, "Import", "Copy what you carry",
-                p -> p.getInventory().getContents(), GuiLayouts.KIT_CONTENT_START, kitLength()));
+                p -> p.getInventory().getContents(), GuiLayouts.KIT_CONTENT_START, kitLength(),
+                p -> gui.openKitEditor(p, slot)));
         spec.button(control + 2, EditorSpec.clearButton(GuiLayouts.KIT_CONTENT_START, kitLength()));
         spec.button(GuiLayouts.EDITOR_KIT_BACK_SLOT, EditorSpec.backButton("Saved automatically", p -> {
             gui.flushOpenEditor(p);
@@ -188,7 +190,8 @@ public final class ItemEditorPage extends GuiScreen {
                     gui.openKitEditor(p, slot);
                 }));
         spec.button(control + 1, EditorSpec.importButton(kits, "Import", "Copy your ender chest",
-                p -> p.getEnderChest().getContents(), GuiLayouts.EC_CONTENT_START, ecLength()));
+                p -> p.getEnderChest().getContents(), GuiLayouts.EC_CONTENT_START, ecLength(),
+                p -> gui.openEnderchestEditor(p, slot)));
         spec.button(control + 2, EditorSpec.clearButton(GuiLayouts.EC_CONTENT_START, ecLength()));
         spec.button(GuiLayouts.EDITOR_EC_BACK_SLOT, EditorSpec.backButton("Saved automatically", p -> {
             gui.flushOpenEditor(p);
