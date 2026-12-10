@@ -284,15 +284,10 @@ public final class ItemEditorPage extends GuiScreen {
             return;
         }
         boolean cursorEmpty = event.getCursor() == null || event.getCursor().getType().isAir();
-        if (ItemEditorActions.copy(click, raw, start, end, cursorEmpty)) {
+        if (ItemEditorActions.halfPickup(click, raw, start, end, cursorEmpty)) {
+            // Cancel only: uncancelled vanilla would PICKUP_HALF onto the empty cursor while
+            // the kit keeps its copy. Deleting this guard would re-enable that mint.
             event.setCancelled(true);
-            ItemStack current = event.getCurrentItem();
-            if (current != null && !current.getType().isAir()) {
-                // The slot holds a display clone; copy the original stack, never the hints.
-                ItemStack copy = current.clone();
-                EditorHintLore.strip(copy);
-                event.setCursor(copy);
-            }
             return;
         }
         if (ItemEditorActions.discard(click, raw, start, end)) {

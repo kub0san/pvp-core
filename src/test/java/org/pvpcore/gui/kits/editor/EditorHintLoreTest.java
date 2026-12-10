@@ -46,7 +46,7 @@ class EditorHintLoreTest {
         EditorHintLore.apply(display);
         EditorHintLore.apply(display);
 
-        assertEquals(4, display.getItemMeta().lore().size());
+        assertEquals(3, display.getItemMeta().lore().size());
         EditorHintLore.strip(display);
         assertEquals(1, display.getItemMeta().lore().size());
     }

@@ -7,16 +7,23 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import net.kyori.adventure.text.Component;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.inventory.InventoryMock;
 import org.pvpcore.PvPCorePlugin;
+import org.pvpcore.features.kits.ItemFilter;
 import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.gui.kits.GUI;
+import org.pvpcore.listeners.kits.KitEditorDropGuard;
 import org.pvpcore.util.kits.Lang;
 
 import java.util.UUID;
@@ -49,6 +56,7 @@ class EditorSaverTest {
         kits = new KitsContext(plugin);
         kits.setConfig(new YamlConfiguration());
         kits.setLang(new SilentLang(plugin));
+        kits.setItemFilter(new ItemFilter(kits));
         target = UUID.randomUUID();
         ItemStack[] stored = new ItemStack[41];
         stored[0] = new ItemStack(Material.DIAMOND_SWORD);
@@ -58,6 +66,7 @@ class EditorSaverTest {
 
         staff = server.addPlayer();
         staff.addAttachment(plugin, "perplayerkit.admin", true);
+        staff.addAttachment(plugin, "perplayerkit.kit", true);
     }
 
     @AfterEach
@@ -90,6 +99,76 @@ class EditorSaverTest {
 
         assertFalse(manager.saved, "a stale deletion flag drops the edit");
         assertFalse(GUI.removeKitDeletionFlag(staff), "the stale flag is consumed even though no delete happened");
+    }
+
+    // Issue #77: a stack carried on the cursor must be reclaimed into the editor
+    // contents before the save of any close path, never deposited into the
+    // player's own inventory (that is what turned right-click copy into a mint).
+    @Test
+    void flushReclaimsCursorIntoSavedKit() {
+        Inventory top = editorTop();
+        staff.openInventory(top);
+        GUI.setEditorContext(staff, new GUI.EditorContext(GUI.EditorType.KIT, 0, null, null, null));
+        staff.setItemOnCursor(new ItemStack(Material.DIAMOND, 3));
+
+        GUI.get().flushOpenEditor(staff);
+
+        assertTrue(manager.saved, "flush must save the editor");
+        assertEquals(Material.DIAMOND, manager.savedItems[0].getType());
+        assertEquals(3, manager.savedItems[0].getAmount());
+        assertTrue(cursorEmpty(staff), "cursor must be cleared by the flush reclaim");
+        assertFalse(playerHasDiamond(staff), "reclaimed stack must not reach the player inventory");
+    }
+
+    @Test
+    void closeReclaimsCursorIntoEditorTop() {
+        Inventory top = editorTop();
+        staff.openInventory(top);
+        GUI.setEditorContext(staff, new GUI.EditorContext(GUI.EditorType.KIT, 0, null, null, null));
+        staff.setItemOnCursor(new ItemStack(Material.DIAMOND, 3));
+
+        new KitEditorDropGuard().onClose(new InventoryCloseEvent(staff.getOpenInventory()));
+
+        assertEquals(Material.DIAMOND, top.getItem(0).getType());
+        assertEquals(3, top.getItem(0).getAmount());
+        assertTrue(cursorEmpty(staff), "cursor must be cleared on close");
+        assertFalse(playerHasDiamond(staff), "reclaimed stack must not reach the player inventory");
+    }
+
+    @Test
+    void quitClearsCursorWithoutMintingToPlayerInventory() {
+        Inventory top = editorTop();
+        staff.openInventory(top);
+        GUI.setEditorContext(staff, new GUI.EditorContext(GUI.EditorType.KIT, 0, null, null, null));
+        staff.setItemOnCursor(new ItemStack(Material.DIAMOND, 3));
+
+        new KitEditorDropGuard().onQuit(new PlayerQuitEvent(staff, Component.empty()));
+
+        assertTrue(cursorEmpty(staff), "cursor must not be preserved on quit");
+        assertFalse(playerHasDiamond(staff), "quit must not deposit the cursor stack into the player inventory");
+        assertEquals(Material.DIAMOND, top.getItem(0).getType(), "cursor stack is reclaimed into the open top");
+    }
+
+    // A GUI inventory has no location (MockBukkit inventories invent one, which
+    // the production editor validation rightly rejects as a world container).
+    private static Inventory editorTop() {
+        return new InventoryMock(null, 45, InventoryType.CHEST) {
+            @Override public org.bukkit.Location getLocation() {
+                return null;
+            }
+        };
+    }
+
+    private static boolean cursorEmpty(Player player) {
+        ItemStack cursor = player.getItemOnCursor();
+        return cursor == null || cursor.getType().isAir();
+    }
+
+    private static boolean playerHasDiamond(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item != null && item.getType() == Material.DIAMOND) return true;
+        }
+        return false;
     }
 
     private GUI.EditorContext inspectionContext() {
@@ -132,6 +211,14 @@ class EditorSaverTest {
 
         @Override public ItemStack[] getPlayerKit(UUID uuid, int slot) {
             return stored;
+        }
+
+        @Override public boolean savekit(UUID uuid, int slot, ItemStack[] kit) {
+            saved = true;
+            savedTarget = uuid;
+            savedSlot = slot;
+            savedItems = kit;
+            return true;
         }
 
         @Override public boolean savekit(UUID uuid, int slot, ItemStack[] kit, boolean silent) {

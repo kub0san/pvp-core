@@ -94,27 +94,40 @@ public final class KitEditorDropGuard implements Listener {
 
     /**
      * LOW runs before the editor close/save listeners consume the context (see
-     * {@code KitMenuCloseListener} and {@code ItemEditorPage}). The hint lore is stripped from
-     * everything the player is carrying, not from the editor inventory being saved.
+     * {@code KitMenuCloseListener} and {@code ItemEditorPage}). A cursor stack is first
+     * reclaimed into the closing editor's contents so the save that follows persists it in
+     * the kit instead of the player keeping it (issue #77); hint lore is then stripped from
+     * everything else the player is carrying, not from the editor inventory being saved.
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onClose(InventoryCloseEvent event) {
         if (!(event.getPlayer() instanceof Player player)) {
             return;
         }
-        if (GUI.peekEditorContext(player) == null) {
+        GUI.EditorContext context = GUI.peekEditorContext(player);
+        if (context == null) {
             return;
         }
+        GUI.reclaimCursor(player, event.getInventory(), context);
         stripCarriedHints(player);
     }
 
-    /** LOW runs before {@code QuitListener} forgets the editor context. */
+    /**
+     * LOW runs before {@code QuitListener} forgets the editor context. The cursor stack is
+     * reclaimed into the open editor top when one is still open (it is then discarded with
+     * the inventory -- disconnect saving of an editor is not a path this plugin has) and
+     * otherwise simply cleared; it must never be re-set as a mintable cursor on quit.
+     */
     @EventHandler(priority = EventPriority.LOW)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
-        if (GUI.peekEditorContext(player) == null) {
+        GUI.EditorContext context = GUI.peekEditorContext(player);
+        if (context == null) {
             return;
         }
+        Inventory top = player.getOpenInventory() == null ? null
+                : player.getOpenInventory().getTopInventory();
+        GUI.reclaimCursor(player, top, context);
         stripCarriedHints(player);
     }
 

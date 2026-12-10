@@ -18,11 +18,13 @@ class ItemEditorActionsTest {
     }
 
     @Test
-    void copyRequiresEmptyCursor() {
-        assertTrue(ItemEditorActions.copy(ClickType.RIGHT, 10, 0, 41, true));
-        assertFalse(ItemEditorActions.copy(ClickType.RIGHT, 10, 0, 41, false));
-        assertFalse(ItemEditorActions.copy(ClickType.RIGHT, 41, 0, 41, true));
-        assertFalse(ItemEditorActions.copy(ClickType.LEFT, 10, 0, 41, true));
+    void halfPickupRequiresEmptyCursor() {
+        // Vanilla RIGHT+empty-cursor on an occupied slot is PICKUP_HALF; the editor must
+        // cancel-only so no half stack is handed to the cursor while the kit keeps its copy.
+        assertTrue(ItemEditorActions.halfPickup(ClickType.RIGHT, 10, 0, 41, true));
+        assertFalse(ItemEditorActions.halfPickup(ClickType.RIGHT, 10, 0, 41, false));
+        assertFalse(ItemEditorActions.halfPickup(ClickType.RIGHT, 41, 0, 41, true));
+        assertFalse(ItemEditorActions.halfPickup(ClickType.LEFT, 10, 0, 41, true));
     }
 
     @Test
@@ -37,8 +39,8 @@ class ItemEditorActionsTest {
     void enderChestRangeUsesItsOwnExclusiveEnd() {
         assertTrue(ItemEditorActions.customize(ClickType.SHIFT_LEFT, 26, 0, 27));
         assertFalse(ItemEditorActions.customize(ClickType.SHIFT_LEFT, 27, 0, 27));
-        assertTrue(ItemEditorActions.copy(ClickType.RIGHT, 26, 0, 27, true));
-        assertFalse(ItemEditorActions.copy(ClickType.RIGHT, 27, 0, 27, true));
+        assertTrue(ItemEditorActions.halfPickup(ClickType.RIGHT, 26, 0, 27, true));
+        assertFalse(ItemEditorActions.halfPickup(ClickType.RIGHT, 27, 0, 27, true));
         assertTrue(ItemEditorActions.discard(ClickType.CONTROL_DROP, 26, 0, 27));
         assertFalse(ItemEditorActions.discard(ClickType.CONTROL_DROP, 27, 0, 27));
     }

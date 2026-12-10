@@ -29,7 +29,6 @@ public final class EditorHintLore {
     /** The only lore lines this helper may add or remove. */
     private static final List<Component> HINT_LINES = List.of(
             line("Edit: ", "Shift-Click"),
-            line("Copy: ", "Right-Click"),
             line("Discard: ", "Drop"));
 
     private EditorHintLore() {

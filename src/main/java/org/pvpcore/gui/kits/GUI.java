@@ -5,6 +5,7 @@ import org.pvpcore.gui.kits.editor.EditorSaver;
 import org.pvpcore.gui.base.GuiConfirm;
 import org.pvpcore.gui.kits.data.PremadeStore;
 import org.pvpcore.gui.base.GuiLayouts;
+import org.pvpcore.gui.kits.editor.EditorHintLore;
 import org.pvpcore.gui.kits.editor.ItemEditorPage;
 import org.pvpcore.gui.kits.editor.KitRoomEditorPage;
 import org.pvpcore.gui.kits.page.KitListPage;
@@ -250,8 +251,74 @@ public class GUI implements GuiSession {
         if (top == null || top.getSize() != context.type().topSize() || top.getLocation() != null) {
             return;
         }
+        reclaimCursor(p, top, context);
         EditorSaver.save(kits, p, context, top);
         editorContexts.remove(p.getUniqueId());
+    }
+
+    /**
+     * Moves a stack carried on the cursor back into the editor's content range before a saver
+     * reads that range, then clears the cursor. Issue #77: left in the player's hands, the
+     * stack would survive the close in the player's own inventory while the kit kept its copy.
+     *
+     * <p>Callers invoke this only on a closing path (navigation flush, inventory close, quit),
+     * so the cursor is always cleared -- even when nothing accepts the stack (a foreign item
+     * with a full editor), because depositing it into the player inventory is the mint being
+     * prevented. A second call for the same close is a no-op: the cursor is already empty.
+     * Placement is best-effort: merge into a similar stack with space first (hint lore on the
+     * display clones is ignored for the comparison), else the first empty content slot.</p>
+     */
+    public static void reclaimCursor(Player player, Inventory top, EditorContext context) {
+        if (player == null) {
+            return;
+        }
+        ItemStack cursor = player.getItemOnCursor();
+        if (cursor == null || cursor.getType().isAir()) {
+            return;
+        }
+        EditorHintLore.strip(cursor);
+        boolean validTop = top != null && context != null
+                && top.getSize() == context.type().topSize() && top.getLocation() == null;
+        if (validTop) {
+            int start = context.type().contentStart();
+            int end = context.type().contentEnd();
+            int remaining = cursor.getAmount();
+            for (int slot = start; slot < end && remaining > 0; slot++) {
+                ItemStack existing = top.getItem(slot);
+                if (existing == null || existing.getType().isAir()) {
+                    continue;
+                }
+                ItemStack probe = existing.clone();
+                EditorHintLore.strip(probe);
+                if (!probe.isSimilar(cursor)) {
+                    continue;
+                }
+                int space = Math.min(existing.getMaxStackSize(), cursor.getMaxStackSize()) - existing.getAmount();
+                if (space <= 0) {
+                    continue;
+                }
+                int moved = Math.min(space, remaining);
+                existing.setAmount(existing.getAmount() + moved);
+                top.setItem(slot, existing);
+                remaining -= moved;
+            }
+            if (remaining > 0) {
+                for (int slot = start; slot < end; slot++) {
+                    ItemStack existing = top.getItem(slot);
+                    if (existing == null || existing.getType().isAir()) {
+                        ItemStack placed = cursor.clone();
+                        placed.setAmount(remaining);
+                        top.setItem(slot, placed);
+                        remaining = 0;
+                        break;
+                    }
+                }
+            }
+            // shortcut: a remainder no slot accepts is lost with the clear below; only
+            // reachable with a foreign cursor stack and a full editor -- upgrade only if
+            // that ever matters in practice.
+        }
+        player.setItemOnCursor(null);
     }
 
     /**

@@ -97,7 +97,7 @@ class GuiPreviewItemsTest {
         assertEquals("Blade", display.getItemMeta().getDisplayName());
         // The staged item and the source are never modified.
         assertTrue(EditorHintLore.has(staged));
-        assertEquals(4, staged.getItemMeta().lore().size());
+        assertEquals(3, staged.getItemMeta().lore().size());
         assertFalse(EditorHintLore.has(source));
         assertEquals(List.of("Original lore"), source.getItemMeta().getLore());
     }
@@ -137,7 +137,7 @@ class GuiPreviewItemsTest {
 
         // Neither the staged input nor the source is modified by the display clone.
         assertTrue(EditorHintLore.has(staged));
-        assertEquals(4, staged.getItemMeta().lore().size());
+        assertEquals(3, staged.getItemMeta().lore().size());
         assertFalse(EditorHintLore.has(source));
         assertEquals(List.of("Kept lore"), source.getItemMeta().getLore());
     }

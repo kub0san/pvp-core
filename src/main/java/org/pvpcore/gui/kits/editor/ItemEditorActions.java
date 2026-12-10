@@ -23,10 +23,12 @@ public final class ItemEditorActions {
     }
 
     /**
-     * Right-clicking a content slot copies the complete stack to the cursor, but only when the
-     * cursor is empty -- otherwise the player's carried stack would be overwritten.
+     * Right-clicking a content slot with an empty cursor: vanilla would run PICKUP_HALF and hand
+     * half the stack to the cursor while the kit keeps its copy (a mint). The editor cancels
+     * such clicks outright instead of copying anything. A non-empty cursor must not match, so
+     * placing the carried stack (PLACE_ONE) keeps working.
      */
-    public static boolean copy(ClickType type, int raw, int start, int end, boolean cursorEmpty) {
+    public static boolean halfPickup(ClickType type, int raw, int start, int end, boolean cursorEmpty) {
         return type == ClickType.RIGHT && cursorEmpty && inContent(raw, start, end);
     }
 
