@@ -35,7 +35,7 @@ public record RtpSettings(
         Map<String, RtpRegion> regions,
         boolean queueEnabled) {
 
-    /** Backwards-compatible constructor: the 1v1 queue defaults to enabled. */
+    /** Backwards-compatible constructor: the 1v1 queue defaults to disabled. */
     public RtpSettings(
             boolean enabled,
             String defaultRegion,
@@ -58,7 +58,7 @@ public record RtpSettings(
         this(enabled, defaultRegion, warmupSeconds, cooldownSeconds, maxAttempts, columnsPerChunk,
                 borderMargin, maxConcurrentSearches, searchTimeoutSeconds, debug, poolEnabled,
                 poolSize, poolMaxAgeSeconds, poolRefillIntervalSeconds, unsafeBlocks, blockedBiomes,
-                avoidWorldGuardRegions, regions, true);
+                avoidWorldGuardRegions, regions, false);
     }
 
     public static RtpSettings from(FileConfiguration yaml, Logger log) {
@@ -95,7 +95,7 @@ public record RtpSettings(
         }
 
         return new RtpSettings(
-                yaml.getBoolean("enabled", true),
+                yaml.getBoolean("enabled", false),
                 yaml.getString("default-region", "").trim().toLowerCase(Locale.ROOT),
                 Math.max(-1, yaml.getInt("warmup-seconds", -1)),
                 Math.max(-1, yaml.getInt("cooldown-seconds", -1)),
@@ -105,7 +105,7 @@ public record RtpSettings(
                 clamp(yaml.getInt("search.max-concurrent-searches", 2), 1, 8),
                 clamp(yaml.getInt("search.timeout-seconds", 15), 3, 120),
                 yaml.getBoolean("search.debug", false),
-                yaml.getBoolean("pool.enabled", true),
+                yaml.getBoolean("pool.enabled", false),
                 clamp(yaml.getInt("pool.size", 4), 0, 32),
                 clamp(yaml.getInt("pool.max-age-seconds", 900), 30, 86_400),
                 clamp(yaml.getInt("pool.refill-interval-seconds", 10), 2, 300),
@@ -113,7 +113,7 @@ public record RtpSettings(
                 Collections.unmodifiableSet(biomes),
                 yaml.getBoolean("safety.avoid-worldguard-regions", true),
                 Collections.unmodifiableMap(regions),
-                yaml.getBoolean("queue.enabled", true));
+                yaml.getBoolean("queue.enabled", false));
     }
 
     /** The region with this id (any case), or null. */

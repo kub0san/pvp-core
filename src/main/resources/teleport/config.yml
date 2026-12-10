@@ -1,7 +1,7 @@
 # PvPCore teleportation. Applied on /pvp-core reload.
 
 # Set to false to disable every teleport command without unloading PvPCore.
-enabled: true
+enabled: false
 
 requests:
   # How long a /tpa or /tpahere request stays open, in seconds.

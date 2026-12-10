@@ -1,7 +1,7 @@
 # Set to false to disable every kits feature without unloading PvPCore (commands, menus,
 # auto-regear, MOTD, queued broadcasts are all turned off). Applied on /pvp-core reload.
 # Older configs are backed up and migrated automatically.
-enabled: true
+enabled: false
 config-version: 3
 
 # SQLite is the only supported storage backend; the bundled driver covers
@@ -11,7 +11,7 @@ config-version: 3
 storage:
   type: sqlite
   backup:
-    enabled: true # Stored in backups/.
+    enabled: false # Stored in backups/.
 
 # Feature names below are fixed; entries use your existing world/region names.
 locations:
@@ -46,7 +46,7 @@ kits:
 # Cosmetic-only GUI for trims and item names in personal kits.
 # Allowlists use registry keys (for example minecraft:coast); an empty list allows all.
 customize:
-  enabled: true # false hides the editor button and blocks direct entry and Apply.
+  enabled: false # false hides the editor button and blocks direct entry and Apply.
   allow-click-events: false # Opt-in: allow <click:...> tags in item names.
   allow-hover-events: false # Opt-in: allow <hover:...> tags in item names.
   max-name-length: 256 # Raw name length: 1-1024.
@@ -181,38 +181,38 @@ motd:
   delay-seconds: 5
 
 broadcasts:
-  enabled: true # Master switch for action messages. Scheduled announcements are separate.
+  enabled: false # Master switch for action messages. Scheduled announcements are separate.
   use-display-name: false
   scheduled:
     enabled: false
     period-seconds: 90
   actions: # Each permission selects who receives that message.
     player-repaired:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-healed:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-opened-kit-room:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-loaded-private-kit:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-loaded-public-kit:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-loaded-enderchest:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-copied-kit:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-copied-ec:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
     player-regeared:
-      enabled: true
+      enabled: false
       permission: perplayerkit.kitnotify
 
 interface:

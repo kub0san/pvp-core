@@ -200,11 +200,11 @@ public final class KitsContext {
     }
 
     /**
-     * Live kits master switch. Defaults to true when unset/missing.
+     * Live kits master switch. Defaults to false when unset/missing.
      */
     public boolean isEnabled() {
         FileConfiguration cfg = config;
-        return cfg == null || cfg.getBoolean("enabled", true);
+        return cfg != null && cfg.getBoolean("enabled", false);
     }
 
     /**

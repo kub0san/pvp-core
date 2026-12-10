@@ -53,7 +53,7 @@ class LegacyKitsImportTest {
                 dataFolder.resolve("kits/messages.yml"), StandardCharsets.UTF_8));
 
         var config = ConfigFiles.read(dataFolder.resolve("kits/config.yml"));
-        assertTrue(config.getBoolean("enabled"));
+        assertFalse(config.getBoolean("enabled"));
         assertFalse(config.contains("language"));
         assertEquals(0, stagingDirs(dataFolder).size());
     }

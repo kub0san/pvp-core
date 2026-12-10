@@ -5,7 +5,7 @@
 # searched on demand. Chunks are loaded by the server asynchronously.
 
 # Set to false to turn off /rtp (and the background searching) without unloading PvPCore.
-enabled: true
+enabled: false
 
 # The region /rtp uses when the player's current world has no region of its own.
 # Leave empty to make players type /rtp <region> in that case.
@@ -37,7 +37,7 @@ search:
 
 pool:
   # false = never search in the background; every /rtp searches on demand.
-  enabled: true
+  enabled: false
   # Ready locations kept per region. Higher = more instant uses in a row, more chunks
   # generated in advance. 0 = same as enabled: false.
   size: 4
@@ -48,7 +48,7 @@ pool:
 
 queue:
   # 1v1 RTP matchmaking (/rtpq). Set false to disable the queue without disabling /rtp.
-  enabled: true
+  enabled: false
 
 safety:
   # Never land on, or with the body inside, any of these. Liquids and non-solid ground are

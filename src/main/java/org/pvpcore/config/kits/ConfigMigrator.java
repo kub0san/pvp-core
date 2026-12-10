@@ -188,7 +188,7 @@ public class ConfigMigrator {
         if (previousStorage != null && storage.equals("sqlite") && !"sqlite".equals(previousStorage))
             plugin.getLogger().warning("The old storage.type did not select a supported backend. Retaining the SQLite database previously used. Use the storage migration command before selecting another backend.");
         else plugin.getLogger().info("Storage remains " + storage + ".");
-        plugin.getLogger().info("Action broadcasts " + (updated.getBoolean("broadcasts.enabled", true) ? "remain enabled" : "remain disabled")
+        plugin.getLogger().info("Action broadcasts " + (updated.getBoolean("broadcasts.enabled", false) ? "remain enabled" : "remain disabled")
                 + "; notification permissions and custom public kits are preserved.");
         if (ConfigSchema.hasLegacyItemFilter(old)) plugin.getLogger().info("Item filtering moved to item-filter with existing rules preserved. Enable filter-saves to also filter new saves.");
         plugin.getLogger().info("World lists now use locations.<feature>.mode and entries. A legacy nonempty kill whitelist still takes precedence.");

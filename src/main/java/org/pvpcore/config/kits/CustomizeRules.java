@@ -45,7 +45,7 @@ public record CustomizeRules(
         }
 
         return new CustomizeRules(
-                bool(section, "enabled", true, warn),
+                bool(section, "enabled", false, warn),
                 bool(section, "allow-click-events", false, warn),
                 bool(section, "allow-hover-events", false, warn),
                 clamped(section, "max-name-length", DEFAULT_MAX_NAME_LENGTH, 1, 1024, warn),
@@ -58,7 +58,7 @@ public record CustomizeRules(
     public boolean allowsTrimMaterial(String id) { return allows(allowedTrimMaterials, id); }
 
     private static CustomizeRules defaults() {
-        return new CustomizeRules(true, false, false, DEFAULT_MAX_NAME_LENGTH,
+        return new CustomizeRules(false, false, false, DEFAULT_MAX_NAME_LENGTH,
                 Set.of(), Set.of());
     }
 

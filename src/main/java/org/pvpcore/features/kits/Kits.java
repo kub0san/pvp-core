@@ -78,7 +78,7 @@ public final class Kits implements PvPCoreModule {
     public static boolean disabled(CommandSender sender) {
         KitsContext ctx = context;
         org.bukkit.configuration.file.FileConfiguration cfg = ctx != null ? ctx.config() : config;
-        if (cfg == null || cfg.getBoolean("enabled", true)) {
+        if (cfg != null && cfg.getBoolean("enabled", false)) {
             return false;
         }
         Lang lang = ctx != null ? ctx.lang() : null;

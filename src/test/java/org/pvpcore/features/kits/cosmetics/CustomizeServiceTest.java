@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,7 +54,8 @@ class CustomizeServiceTest {
     void setUp() {
         server = MockBukkit.mock();
         player = server.addPlayer();
-        rules = CustomizeRules.parse(null);
+        rules = new CustomizeRules(true, false, false,
+                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of());
         original = kit();
         session = new CustomizeSession(original);
         session.selectTarget(36);

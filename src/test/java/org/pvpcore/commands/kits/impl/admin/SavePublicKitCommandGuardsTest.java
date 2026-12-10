@@ -1,6 +1,7 @@
 package org.pvpcore.commands.kits.impl.admin;
 
 import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +32,9 @@ class SavePublicKitCommandGuardsTest {
         server = MockBukkit.mock();
         PvPCorePlugin plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
         context = new KitsContext(plugin);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("enabled", true);
+        context.setConfig(config);
         KitManager kitManager = new StubKitManager(context);
         kitManager.registerPublicKit(new PublicKit("public", "Public", Material.DIAMOND));
         context.setKitManager(kitManager);

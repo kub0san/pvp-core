@@ -3,6 +3,7 @@ package org.pvpcore.gui.kits.editor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
@@ -11,6 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.mockbukkit.mockbukkit.plugin.PluginManagerMock;
+import org.pvpcore.PvPCorePlugin;
+import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.features.kits.cosmetics.CustomizeSession;
 import org.pvpcore.gui.base.GuiChatPrompt;
 import org.pvpcore.gui.kits.GUI;
@@ -39,7 +43,21 @@ class ItemCustomizePageTest {
     void setUp() {
         server = MockBukkit.mock();
         viewer = server.addPlayer();
-        gui = new GUI(MockBukkit.createMockPlugin(), null);
+        PvPCorePlugin plugin = (PvPCorePlugin) ((PluginManagerMock) server.getPluginManager())
+                .loadPlugin(TestPlugin.class);
+        server.getPluginManager().enablePlugin(plugin);
+        KitsContext kits = new KitsContext(plugin);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("customize.enabled", true);
+        kits.setConfig(config);
+        gui = new GUI(plugin, kits);
+    }
+
+    /** Loaded by MockBukkit with a real classloader, but skips full startup. */
+    public static class TestPlugin extends PvPCorePlugin {
+        @Override public void onLoad() { }
+        @Override public void onEnable() { }
+        @Override public void onDisable() { }
     }
 
     @AfterEach

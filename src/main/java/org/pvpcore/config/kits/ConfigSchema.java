@@ -134,9 +134,13 @@ public final class ConfigSchema {
             else if (key.startsWith("messages.")) target = "broadcasts.actions." + key.substring("messages.".length());
             template.set(target, old.get(key));
         }
-        template.set("broadcasts.enabled", old.getBoolean("feature.broadcast-on-player-action", true)
-                && !old.getBoolean("messages.disable-kit-messages", false));
-        if (!old.getBoolean("feature.broadcast-kit-messages", true)) {
+        boolean broadcastsEnabled = old.contains("feature.broadcast-on-player-action")
+                ? old.getBoolean("feature.broadcast-on-player-action", false)
+                        && !old.getBoolean("messages.disable-kit-messages", false)
+                : old.getBoolean("broadcasts.enabled", false);
+        template.set("broadcasts.enabled", broadcastsEnabled);
+        if (old.contains("feature.broadcast-kit-messages")
+                && !old.getBoolean("feature.broadcast-kit-messages", false)) {
             for (String action : Set.of("player-loaded-private-kit", "player-loaded-public-kit", "player-loaded-enderchest"))
                 template.set("broadcasts.actions." + action + ".enabled", false);
         }

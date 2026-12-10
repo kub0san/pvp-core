@@ -10,7 +10,7 @@ import java.util.Set;
  * Pure-data server-type presets. A profile is a bag of toggle values that
  * {@code /pvpcore profile <name>} writes into the existing per-module config
  * files; it never overrides admin edits on its own. Fresh-install bundled
- * templates embody {@link #CRYSTAL}.
+ * templates ship every feature disabled; profiles are explicit opt-in only.
  */
 public enum ServerProfile {
     SURVIVAL(

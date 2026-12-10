@@ -52,7 +52,7 @@ public class AutoRekitListener implements Listener {
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) {
         if (kits == null || !kits.isEnabled() || kits.config() == null) return;
-        if (!kits.config().getBoolean("rekit.respawn.enabled", true)) return;
+        if (!kits.config().getBoolean("rekit.respawn.enabled", false)) return;
         Player player = event.getPlayer();
         if (!player.hasPermission("perplayerkit.rekitonrespawn")) return;
         long delay = Math.max(1, kits.config().getLong("rekit.respawn.delay-ticks", 0));

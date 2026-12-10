@@ -101,7 +101,7 @@ public class BroadcastManager {
 
     private void broadcastMessage(Player player, MessageKey key, CooldownManager cooldownManager, String kitName) {
         org.bukkit.configuration.file.FileConfiguration c = cfg();
-        if (c == null || !c.getBoolean("broadcasts.enabled", true)) return;
+        if (c == null || !c.getBoolean("broadcasts.enabled", false)) return;
 
         if (cooldownManager != null && cooldownManager.isOnCooldown(player)) {
             return;
@@ -111,7 +111,7 @@ public class BroadcastManager {
         String enabledPath = configBase + ".enabled";
         String permissionPath = configBase + ".permission";
 
-        if (!c.getBoolean(enabledPath, true)) {
+        if (!c.getBoolean(enabledPath, false)) {
             return;
         }
 
@@ -189,7 +189,7 @@ public class BroadcastManager {
         }
 
         org.bukkit.configuration.file.FileConfiguration c = cfg();
-        boolean enabled = c == null || c.getBoolean("enabled", true);
+        boolean enabled = c != null && c.getBoolean("enabled", false);
         if (enabled && c != null && c.getBoolean("broadcasts.scheduled.enabled") && !messages.isEmpty()) {
             scheduledBroadcastTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
                 for (Player player : Bukkit.getOnlinePlayers()) {

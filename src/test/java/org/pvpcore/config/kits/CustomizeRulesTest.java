@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CustomizeRulesTest {
     @Test void defaultsAndEmptyAllowlists() {
         CustomizeRules rules = CustomizeRules.parse(null);
-        assertTrue(rules.enabled());
+        assertFalse(rules.enabled());
         assertFalse(rules.allowClickEvents());
         assertFalse(rules.allowHoverEvents());
         assertEquals(256, rules.maxNameLength());

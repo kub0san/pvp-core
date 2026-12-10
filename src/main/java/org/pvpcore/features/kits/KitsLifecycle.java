@@ -423,7 +423,7 @@ final class KitsLifecycle {
 
     static boolean isContextEnabled(KitsContext ctx) {
         FileConfiguration cfg = ctx != null ? ctx.config() : Kits.config;
-        return cfg == null || cfg.getBoolean("enabled", true);
+        return cfg != null && cfg.getBoolean("enabled", false);
     }
 
     // ---------------------------------------------------------------------

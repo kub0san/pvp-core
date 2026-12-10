@@ -45,6 +45,11 @@ class BackupManagerSidecarTest {
 
         // A null storage manager is not BackupCapable, so the file-copy fallback runs.
         manager = new BackupManager(plugin, null);
+        // Backups ship disabled; explicitly opt in for the sidecar logic under test.
+        Field enabled = BackupManager.class.getDeclaredField("enabled");
+        enabled.setAccessible(true);
+        enabled.setBoolean(manager, true);
+        Files.createDirectories(dataDir.resolve("backups"));
     }
 
     @AfterEach

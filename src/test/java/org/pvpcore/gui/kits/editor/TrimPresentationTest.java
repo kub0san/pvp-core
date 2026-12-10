@@ -52,10 +52,14 @@ class TrimPresentationTest {
     private Player viewer;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         server = MockBukkit.mock();
         viewer = server.addPlayer();
-        gui = new GUI(MockBukkit.createMockPlugin(), null);
+        KitsContext context = (KitsContext) allocate(KitsContext.class);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("customize.enabled", true);
+        context.setConfig(config);
+        gui = new GUI(MockBukkit.createMockPlugin(), context);
     }
 
     @AfterEach
@@ -266,7 +270,8 @@ class TrimPresentationTest {
     }
 
     private static CosmeticApplier applier() {
-        CustomizeRules rules = CustomizeRules.parse(null);
+        CustomizeRules rules = new CustomizeRules(true, false, false,
+                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of());
         return new CosmeticApplier(rules, new CosmeticValidator(rules));
     }
 
@@ -281,7 +286,8 @@ class TrimPresentationTest {
                         new ItemStack(Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE))),
                 List.of(new CosmeticCatalog.Entry(materialKey, materialLabel,
                         new ItemStack(Material.DIAMOND))),
-                CustomizeRules.parse(null));
+                new CustomizeRules(true, false, false,
+                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of()));
     }
 
     private static ArmorTrim trim(ItemStack item) {

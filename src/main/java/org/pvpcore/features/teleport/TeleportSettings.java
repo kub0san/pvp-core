@@ -14,7 +14,7 @@ public record TeleportSettings(
 
     public static TeleportSettings from(FileConfiguration config) {
         return new TeleportSettings(
-                config.getBoolean("enabled", true),
+                config.getBoolean("enabled", false),
                 Math.max(1, config.getInt("requests.expiry-seconds", 120)),
                 Math.max(0, config.getInt("requests.cooldown-seconds", 5)),
                 Math.max(0, config.getInt("warmup.seconds", 3)),

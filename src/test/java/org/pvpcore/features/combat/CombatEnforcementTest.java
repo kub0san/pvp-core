@@ -29,6 +29,7 @@ class CombatEnforcementTest {
 
     private CombatConfig config(Object... keysAndValues) {
         YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("enabled", true);
         for (int i = 0; i < keysAndValues.length; i += 2) {
             yaml.set((String) keysAndValues[i], keysAndValues[i + 1]);
         }

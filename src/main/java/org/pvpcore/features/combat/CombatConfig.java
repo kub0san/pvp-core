@@ -85,7 +85,7 @@ public record CombatConfig(
      * (the keys live at its root). Never throws for bad values.
      */
     public static CombatConfig from(ConfigurationSection section, Logger log) {
-        boolean enabled = booleanValue(section, "enabled", true, "combat.enabled", log);
+        boolean enabled = booleanValue(section, "enabled", false, "combat.enabled", log);
         long tagSeconds = boundedLong(section, "tag-duration-seconds", DEFAULT_TAG_DURATION_SECONDS,
                 MAX_TAG_DURATION_SECONDS, "combat.tag-duration-seconds", log);
         long anchorWindowSeconds = boundedLong(section, "anchor-attribution-window-seconds",

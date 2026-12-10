@@ -16,6 +16,7 @@ import org.pvpcore.config.kits.CustomizeRules;
 import org.pvpcore.features.kits.KitSaveResult;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -66,7 +67,8 @@ class ShieldMetadataPreservationTest {
 
         AtomicReference<ItemStack[]> saved = new AtomicReference<>();
         CustomizeService service = new CustomizeService(
-                CustomizeRules.parse(null),
+                new CustomizeRules(true, false, false,
+                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of()),
                 (viewer, slot, contents) -> {
                     saved.set(contents);
                     return new KitSaveResult(true, new CompletableFuture<>());

@@ -7,7 +7,7 @@
 
 # Set to false to disable combat tagging entirely without unloading PvPCore (no tagging,
 # no tracking, no cleanup churn). Applied on /pvp-core reload.
-enabled: true
+enabled: false
 
 # Seconds a player remains tagged after a qualifying player hit. Refreshed on each hit.
 tag-duration-seconds: 15

@@ -126,7 +126,7 @@ public final class PvPCoreCommandBridge implements Listener {
     }
 
     private boolean enabled() {
-        return plugin.getConfig().getBoolean("command-bridge.enabled", true);
+        return plugin.getConfig().getBoolean("command-bridge.enabled", false);
     }
 
     private static String[] split(String input) {

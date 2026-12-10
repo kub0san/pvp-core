@@ -1,6 +1,7 @@
 package org.pvpcore.commands.kits.impl.kits;
 
 import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,11 @@ class GuiCompletionNullManagerTest {
     void setUp() {
         server = MockBukkit.mock();
         plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
-        KitsCommands.setActiveKits(new KitsContext(plugin)); // enabled, kitManager() null
+        KitsContext active = new KitsContext(plugin);
+        YamlConfiguration activeConfig = new YamlConfiguration();
+        activeConfig.set("enabled", true);
+        active.setConfig(activeConfig);
+        KitsCommands.setActiveKits(active); // enabled, kitManager() null
         player = server.addPlayer("Sender");
     }
 
@@ -55,6 +60,9 @@ class GuiCompletionNullManagerTest {
     @Test
     void publicKitCompleterFiltersByPrefix() {
         KitsContext context = new KitsContext(plugin);
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("enabled", true);
+        context.setConfig(config);
         KitManager km = new KitManager(context);
         context.setKitManager(km);
         KitsCommands.setActiveKits(context);

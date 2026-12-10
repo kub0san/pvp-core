@@ -35,7 +35,10 @@ class ShareCommandsNullShareManagerTest {
     void setUp() {
         server = MockBukkit.mock();
         PvPCorePlugin plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
-        kits = new KitsContext(plugin); // isEnabled() true, kitShareManager() null
+        kits = new KitsContext(plugin); // isEnabled() true via explicit opt-in, kitShareManager() null
+        YamlConfiguration kitsConfig = new YamlConfiguration();
+        kitsConfig.set("enabled", true);
+        kits.setConfig(kitsConfig);
         KitsCommands.setActiveKits(kits);
         player = server.addPlayer("Sender");
         server.addPlayer("Target");

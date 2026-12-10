@@ -74,6 +74,7 @@ class JoinListenerMotdShutdownTest {
         server.getPluginManager().enablePlugin(plugin);
         KitsContext kits = new KitsContext(plugin);
         YamlConfiguration config = new YamlConfiguration();
+        config.set("enabled", true);
         config.set("motd.enabled", true);
         config.set("motd.delay-seconds", 1);
         kits.setConfig(config);

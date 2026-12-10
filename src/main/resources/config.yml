@@ -1,6 +1,6 @@
 # PvPCore configuration.
 # Mechanics can be toggled in game with /pvp-core toggle <mechanic>; toggling writes here.
-# Fresh installs ship with the crystal-PvP profile enabled below. Run
+# Fresh installs ship with every mechanic disabled below. Run
 # /pvp-core profile <survival|practice|crystal> to switch server type, or
 # toggle individual mechanics. Existing installs keep their saved values.
 
@@ -13,23 +13,23 @@ debug: false
 # /regear, /sharekit, /perplayerkit, /tpa) are transparently forwarded to their
 # /pvp-core <sub> equivalent, so existing binds, docs and muscle memory keep working.
 command-bridge:
-  enabled: true
+  enabled: false
 
 mechanics:
   attributeswap:
     enabled: false
   fastercrystals:
-    enabled: true
+    enabled: false
   shieldfixes:
-    enabled: true
+    enabled: false
   shieldstun:
-    enabled: true
+    enabled: false
   shieldsync:
-    enabled: true
+    enabled: false
   antitotemghost:
     # Packet-aware totem/inventory synchronization with a bounded lethal-hit grace window.
     # Requires PacketEvents 2.14.0+. Aliases: totemghost, totemfix.
-    enabled: true
+    enabled: false
   custompearlvelocity:
     enabled: false
     # Multiplier for the initial throw speed (1.0 = vanilla).
@@ -84,7 +84,7 @@ mechanics:
     # Pre-26.2 Ender Pearl momentum: the thrower keeps their exact velocity through the
     # teleport instead of stopping for a tick. Requires PacketEvents 2.14.0+ for the
     # zero-delay path; without it momentum is restored one tick late.
-    enabled: true
+    enabled: false
   legacyknockback:
     # Pre-1.19.4 explosion knockback (MC-198809).
     # From 1.19.4 onwards, Blast Protection I-IV reduces explosion knockback by
@@ -97,11 +97,11 @@ mechanics:
     # tick-order dependency and blocking useless "early hop" catches before tick 5.
     # Requires PacketEvents 2.14.0+ for precise network-tick tracking.
     # Works best when combined with legacyperls and nospread.
-    enabled: true
+    enabled: false
   consistentdurability:
-    enabled: true
+    enabled: false
   clumps:
-    enabled: true
+    enabled: false
     # Radius in blocks within which orbs are merged.
     merge-radius: 2.0
     # Radius in blocks within which a player instantly absorbs orbs.

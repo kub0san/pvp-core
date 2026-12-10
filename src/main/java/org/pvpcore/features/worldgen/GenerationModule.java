@@ -28,16 +28,16 @@ public final class GenerationModule implements PvPCoreModule {
     private final WorldGenSettings settings = new WorldGenSettings();
 
     private WorldSettingsListener listener;
-    private volatile boolean enabled = true;
+    private volatile boolean enabled = false;
 
     /** Whether the generator and world rules are active (`enabled` in worldgen/config.yml). */
     public boolean isEnabled() {
         return enabled;
     }
 
-    /** Reads the {@code enabled} master switch; defaults to true when unset. */
+    /** Reads the {@code enabled} master switch; defaults to false when unset. */
     public static boolean readEnabled(FileConfiguration config) {
-        return config == null || config.getBoolean("enabled", true);
+        return config != null && config.getBoolean("enabled", false);
     }
 
     public GenerationModule(PvPCorePlugin plugin) {

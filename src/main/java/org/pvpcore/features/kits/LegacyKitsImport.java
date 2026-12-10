@@ -85,7 +85,7 @@ public final class LegacyKitsImport {
             // The merged plugin has a master switch that the standalone plugin did not have,
             // and messages now live in Kits/messages.yml instead of a selectable language file.
             if (!config.contains("enabled")) {
-                config.set("enabled", true);
+                config.set("enabled", false);
             }
             config.set("language", null);
             Path stagedConfig = stagedPath(staging, dataFolder, newConfig);

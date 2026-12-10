@@ -43,6 +43,7 @@ class AutoRekitListenerShutdownTest {
                 .loadPlugin(TestPlugin.class);
         KitsContext kits = new KitsContext(plugin);
         YamlConfiguration config = new YamlConfiguration();
+        config.set("enabled", true);
         config.set("rekit.respawn.enabled", true);
         config.set("rekit.respawn.delay-ticks", 5);
         kits.setConfig(config);
