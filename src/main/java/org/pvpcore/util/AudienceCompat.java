@@ -39,8 +39,8 @@ import java.lang.reflect.Method;
  * <p>So talk to the server directly instead. Components are handed over as
  * JSON, the one representation both Adventure versions agree on, which keeps
  * click and hover events intact - a legacy string would lose the clickable
- * autosetup prompt and the share request buttons. On Spigot there is no native
- * audience and callers fall back to {@code BukkitAudiences} as before.
+ * autosetup prompt and the share request buttons. Without a native audience
+ * callers fall back to a legacy-serialized string.
  */
 public final class AudienceCompat {
 

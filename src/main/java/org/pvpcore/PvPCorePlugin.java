@@ -55,7 +55,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
     @Override
     public void onLoad() {
         migrateLegacyDataFolder();
-        CommandAPI.onLoad(new CommandAPIPaperConfig(this).silentLogs(true));
+        CommandAPI.onLoad(new CommandAPIPaperConfig(this).silentLogs(true).fallbackToLatestNMS(true));
     }
 
     private void migrateLegacyDataFolder() {

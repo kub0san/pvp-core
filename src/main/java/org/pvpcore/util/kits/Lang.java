@@ -21,7 +21,6 @@ import org.pvpcore.config.Messages;
 import org.pvpcore.util.TextUtil;
 import org.pvpcore.util.AudienceCompat;
 
-import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
@@ -101,7 +100,6 @@ public class Lang {
     private static volatile Lang instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
 
     private final Plugin plugin;
-    private final BukkitAudiences audience;
     private final File messagesFile;
 
     /** Fully resolved flattened config. Never mutated after construction. */
@@ -117,7 +115,6 @@ public class Lang {
     public Lang(Plugin plugin) {
         this.plugin = plugin;
         this.messagesFile = new File(plugin.getDataFolder(), MESSAGES_RESOURCE);
-        this.audience = BukkitAudiences.create(plugin);
 
         ensureMessagesFileExists();
         YamlConfiguration disk = readDiskFile(messagesFile, plugin);
@@ -137,18 +134,17 @@ public class Lang {
         // everyone else's logs.
         if (Boolean.getBoolean("perplayerkit.debug")) {
             plugin.getLogger().info("Chat delivery: " + (AudienceCompat.isAvailable()
-                    ? "the server's own chat API" : "bundled adventure-platform"));
+                    ? "the server's own chat API" : "legacy serialized strings"));
         }
     }
 
     /**
-     * Test-only constructor: skips file extraction and Bukkit audience setup.
+     * Test-only constructor: skips file extraction and message delivery setup.
      * Sends fall back to {@link CommandSender#sendMessage(String)} with legacy
      * color codes so tests can verify with simple Mockito matchers.
      */
     Lang(YamlConfiguration langConfig) {
         this.plugin = null;
-        this.audience = null;
         this.messagesFile = null;
         this.messages = buildResolved(langConfig, new YamlConfiguration());
     }
@@ -171,14 +167,6 @@ public class Lang {
 
     /** why: static shutdown retained for module disable/reload lifecycle cleanup of singleton-style state. */
     public static void shutdown() {
-        Lang current = instance;
-        if (current != null && current.audience != null) {
-            try {
-                current.audience.close();
-            } catch (RuntimeException ignored) {
-                // The server may already be tearing the audience down.
-            }
-        }
         instance = null;
     }
 
@@ -549,21 +537,14 @@ public class Lang {
     }
 
     private void deliver(CommandSender sender, Component msg) {
-        // Paper's own chat API first: adventure-platform silently delivers
-        // nothing on servers newer than it knows about. See AudienceCompat.
+        // Paper's own chat API first. There is no bundled adventure-platform any more:
+        // its 4.x build silently dropped messages on Paper 26.x (Adventure 5).
         if (sender instanceof Player && AudienceCompat.send(sender, msg)) {
             return;
         }
-        if (audience != null && sender instanceof Player p) {
-            audience.player(p).sendMessage(msg);
-        } else {
-            // Console/RCON/command blocks: adventure-platform picks its console
-            // facet by sniffing the server version and silently drops messages
-            // on versions it doesn't know yet, so send a legacy-serialized
-            // string instead — colors still render and it can't break on
-            // future server versions.
-            sender.sendMessage(LegacyComponentSerializer.legacySection().serialize(msg));
-        }
+        // No native audience (or the handover failed): send a legacy-serialized string.
+        // Colors still render and it cannot break on future server versions.
+        sender.sendMessage(LegacyComponentSerializer.legacySection().serialize(msg));
     }
 
     // ----------------------------------------------------------------

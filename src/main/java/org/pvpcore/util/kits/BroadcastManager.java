@@ -22,9 +22,9 @@ import org.pvpcore.util.TextUtil;
 import org.pvpcore.util.CooldownManager;
 import org.pvpcore.util.AudienceCompat;
 
-import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -45,13 +45,11 @@ public class BroadcastManager {
     private final org.pvpcore.features.kits.KitsContext context;
     private final CooldownManager repairBroadcastCooldown = new CooldownManager(5);
     private final CooldownManager kitroomBroadcastCooldown = new CooldownManager(15);
-    private final BukkitAudiences audience;
     private BukkitTask scheduledBroadcastTask;
 
     public BroadcastManager(org.pvpcore.features.kits.KitsContext context) {
         this.context = java.util.Objects.requireNonNull(context, "context");
         this.plugin = context.plugin();
-        audience = BukkitAudiences.create(plugin);
         instance = this;
     }
 
@@ -204,12 +202,12 @@ public class BroadcastManager {
 
     /** Every component this class sends to a player goes through here. */
     public void sendComponentMessage(Player player, Component message) {
-        // Paper's own chat API first: adventure-platform silently delivers
-        // nothing on servers newer than it knows about. See AudienceCompat.
+        // Paper's own chat API first. There is no bundled adventure-platform any more:
+        // its 4.x build silently dropped messages on Paper 26.x (Adventure 5).
         if (AudienceCompat.send(player, message)) {
             return;
         }
-        audience.player(player).sendMessage(message);
+        player.sendMessage(LegacyComponentSerializer.legacySection().serialize(message));
     }
 
     public enum MessageKey {
@@ -247,13 +245,6 @@ public class BroadcastManager {
             if (current.scheduledBroadcastTask != null) {
                 current.scheduledBroadcastTask.cancel();
                 current.scheduledBroadcastTask = null;
-            }
-            if (current.audience != null) {
-                try {
-                    current.audience.close();
-                } catch (RuntimeException ignored) {
-                    // The server may already be tearing the audience down.
-                }
             }
         }
         instance = null;

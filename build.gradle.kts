@@ -1,4 +1,5 @@
 import xyz.jpenilla.runpaper.task.RunServer
+import org.gradle.api.attributes.java.TargetJvmVersion
 import java.io.File
 import java.nio.charset.StandardCharsets
 
@@ -23,12 +24,12 @@ repositories {
 
 dependencies {
     // Compile against the oldest supported Paper API so the jar stays binary-compatible with
-    // every server from 1.21.11 up to 26.3. APIs added after 1.21.11 are reached through
+    // every server from 1.21.11 up to 26.4. APIs added after 1.21.11 are reached through
     // reflection; org.pvpcore.util.VersionSupport reports and compares the running version.
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    // PacketEvents 2.14.0 supports every Minecraft version this plugin targets (1.21.11-26.3).
+    // PacketEvents 2.15.0 supports every Minecraft version this plugin targets (1.21.11-26.4).
     // Optional at runtime: Faster Crystals and Shield Fixes need it.
-    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.15.0")
 
     // Kits module (merged PerPlayerKit) dependencies.
     implementation("com.github.stefvanschie.inventoryframework:IF:0.12.2")
@@ -38,24 +39,28 @@ dependencies {
     // The default artifact bundles natives for ~17 OS/arch combinations (11 MB of the jar);
     // shadowJar below keeps only the x86_64 binaries for Linux and Windows.
     implementation("org.xerial:sqlite-jdbc:3.54.1.0")
-    implementation("net.kyori:adventure-platform-bukkit:4.4.1")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.21")
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
 
     // Command framework (shaded). See https://docs.commandapi.dev/dev-setup/shading.html
     implementation("dev.jorel:commandapi-paper-shade:12.1.0")
 
-    // Unit tests: MockBukkit v1.21 targets Paper 1.21.11 and emits Java 21 bytecode,
-    // matching this plugin's runtime target. Packet/GUI behaviour still needs a real server.
-    // MockBukkit does not bring the Bukkit API itself, so the test source set needs it
-    // explicitly (compileOnly above is not inherited by test compilation).
-    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3")
+    // Unit tests: MockBukkit v26.3 is built for Paper 26.3 and Java 25. The tests therefore
+    // run against paper-api 26.3 while the plugin itself still compiles against the 1.21.11
+    // floor. Both test artifacts are JVM-25 only, so request their JVM 25 variants per
+    // dependency; the configuration stays at Java 21, which keeps CommandAPI resolving its
+    // plain (non-shadowed) jar. Packet/GUI behaviour still needs a real server.
+    testImplementation("io.papermc.paper:paper-api:26.3.build.200-stable") {
+        attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
+    }
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.124.0") {
+        attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
+    }
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
     // Hard PacketEvents consumers are instantiated by the dependency-declaration test.
-    testRuntimeOnly("com.github.retrooper:packetevents-spigot:2.14.0")
+    testRuntimeOnly("com.github.retrooper:packetevents-spigot:2.15.0")
 }
 
 java {
@@ -64,10 +69,11 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
-// The plugin ships its runtime dependencies (HikariCP, SQLite JDBC, Adventure,
-// InventoryFramework, CommandAPI) inside a shaded jar. Disable the plain jar: it writes the
-// same filename and would otherwise replace the shaded jar (dropping bundled dependencies
-// and resources) during build.
+// The plugin ships its runtime dependencies (HikariCP, SQLite JDBC, InventoryFramework,
+// CommandAPI) inside a shaded jar. Adventure comes from the server itself: the bundled
+// adventure-platform-bukkit 4.x did not recognise Paper 26.x's Adventure 5 and silently
+// dropped every message. Disable the plain jar: it writes the same filename and would
+// otherwise replace the shaded jar (dropping bundled dependencies and resources) during build.
 tasks.jar {
     enabled = false
 }
@@ -105,7 +111,7 @@ fun RunServer.configurePvpCore(minecraftVersion: String, runDir: String = "run")
     // Optional dependency for Faster Crystals and Shield Fixes. The same PacketEvents build
     // supports all target server versions.
     downloadPlugins {
-        url("https://github.com/retrooper/packetevents/releases/download/v2.14.0/packetevents-spigot-2.14.0.jar")
+        url("https://github.com/retrooper/packetevents/releases/download/v2.15.0/packetevents-spigot-2.15.0.jar")
     }
 }
 
@@ -166,6 +172,9 @@ tasks {
     }
     register<RunServer>("runServer262") {
         configurePvpCore("26.2", "run/26.2")
+    }
+    register<RunServer>("runServer264") {
+        configurePvpCore("26.4", "run/26.4")
     }
 
     processResources {

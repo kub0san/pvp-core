@@ -24,7 +24,7 @@ public final class VersionSupport {
     /** Oldest Paper version whose API the jar is compiled against. */
     public static final String MINIMUM = "1.21.11";
     /** Newest Paper version this build has been verified against. */
-    public static final String MAXIMUM = "26.3";
+    public static final String MAXIMUM = "26.4";
 
     private static final Pattern FIRST_VERSION = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?");
     private static final Pattern COMPONENT = Pattern.compile("\\d+");

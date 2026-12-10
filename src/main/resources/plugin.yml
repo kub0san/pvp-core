@@ -1,7 +1,7 @@
 name: pvp-core
 version: '${version}'
 main: org.pvpcore.PvPCorePlugin
-# Minimum supported Paper API. Paper 1.21.11 through 26.3 accept this value; newer servers
+# Minimum supported Paper API. Paper 1.21.11 through 26.4 accept this value; newer servers
 # load the plugin on their own newer API. Do not bump this when only the build target changes.
 api-version: '1.21.11'
 load: STARTUP

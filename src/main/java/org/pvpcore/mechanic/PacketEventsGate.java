@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * Shared PacketEvents soft-dependency gate.
  *
- * <p>PacketEvents 2.14.0 supports every server version PvPCore targets (1.21.11-26.3) and is
+ * <p>PacketEvents 2.15.0 supports every server version PvPCore targets (1.21.11-26.4) and is
  * the minimum this plugin compiles against. The plugin is optional: mechanics that need it
  * fail closed with a clear warning, while every other mechanic keeps working.</p>
  */
