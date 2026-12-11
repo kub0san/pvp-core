@@ -33,6 +33,7 @@ import org.pvpcore.util.kits.LocationFeature;
 import org.pvpcore.util.kits.SoundManager;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -167,6 +168,42 @@ public final class EnchantmentEditorPage extends GuiScreen {
         return GuiPager.of(0, totalEntries, ENTRIES_PER_PAGE).maxPages() > 1;
     }
 
+    /**
+     * Enchants usable on {@code draft}: on-item enchants are always visible (so grandfathered
+     * illegal ones stay removable); otherwise every entry when the resolved policy allows
+     * incompatible enchants, else only applicable non-conflicting ones. A null filter is strict;
+     * a null/air draft yields an empty list. Sorted by (category, label, key), case-insensitive.
+     */
+    static List<EnchantmentCatalog.Entry> visibleEntries(List<EnchantmentCatalog.Entry> entries,
+                                                         ItemStack draft, ItemFilter filter) {
+        if (entries == null || entries.isEmpty() || draft == null || draft.getType().isAir()) {
+            return List.of();
+        }
+        boolean allowIncompatible = filter != null && filter.allowsIncompatible(draft);
+        List<EnchantmentCatalog.Entry> visible = new ArrayList<>();
+        for (EnchantmentCatalog.Entry entry : entries) {
+            if (entry == null || entry.enchantment() == null) continue;
+            Enchantment enchantment = entry.enchantment();
+            if (currentLevel(draft, enchantment) > 0 || allowIncompatible
+                    || (canEnchant(draft, enchantment) && !apiConflict(draft, enchantment))) {
+                visible.add(entry);
+            }
+        }
+        visible.sort(Comparator.comparing(EnchantmentCatalog.Entry::category, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(entry -> EnchantmentCatalog.plain(entry.label()), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(EnchantmentCatalog.Entry::key));
+        return List.copyOf(visible);
+    }
+
+    /** First 8 lines unchanged, plus a dim {@code +N more} line when there are more. */
+    static List<Component> cappedLines(List<Component> lines) {
+        if (lines == null || lines.size() <= 8) return lines == null ? List.of() : List.copyOf(lines);
+        List<Component> capped = new ArrayList<>(lines.subList(0, 8));
+        capped.add(Component.text("+" + (lines.size() - 8) + " more", NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false));
+        return List.copyOf(capped);
+    }
+
     /** Display-only clone for the preview slot; never staged or persisted. */
     static ItemStack preview(ItemStack source) {
         return GuiPreviewItems.displayClone(source);
@@ -222,18 +259,19 @@ public final class EnchantmentEditorPage extends GuiScreen {
 
     @Override
     protected void renderContent(StaticPane content) {
-        List<EnchantmentCatalog.Entry> entries = catalog.getEntries();
-        GuiPager pager = GuiPager.of(page, entries.size(), ENTRIES_PER_PAGE);
-        if (entries.isEmpty()) {
+        List<EnchantmentCatalog.Entry> visible = visibleEntries(catalog.getEntries(), draft, filter);
+        GuiPager pager = GuiPager.of(page, visible.size(), ENTRIES_PER_PAGE);
+        page = pager.currentPage();
+        if (visible.isEmpty()) {
             paintEmpty(content);
         } else {
-            List<EnchantmentCatalog.Entry> slice = pager.slice(entries);
+            List<EnchantmentCatalog.Entry> slice = pager.slice(visible);
             for (int index = 0; index < slice.size(); index++) {
                 paintEntry(content, entrySlots().get(index), slice.get(index));
             }
         }
         paintPreview(content);
-        paintState(content, entries);
+        paintState(content, visible);
         paintHint(content, pager);
     }
 
@@ -272,20 +310,20 @@ public final class EnchantmentEditorPage extends GuiScreen {
 
     private void paintState(StaticPane content, List<EnchantmentCatalog.Entry> entries) {
         List<Component> lore = new ArrayList<>();
-        EnchantmentCatalog.Entry selected = entries.stream()
+        List<EnchantmentCatalog.Entry> onItem = entries.stream()
                 .filter(entry -> currentLevel(draft, entry.enchantment()) > 0)
-                .findFirst().orElse(null);
-        if (selected == null) {
+                .toList();
+        if (onItem.isEmpty()) {
             lore.add(Component.text("No enchantments on this item yet", NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false));
         } else {
-            int level = currentLevel(draft, selected.enchantment());
-            lore.add(deserialize(message("gui.enchant-selected",
-                    "name", EnchantmentCatalog.plain(selected.label()),
-                    "level", String.valueOf(level),
-                    "max", maxLabel(effectiveMax(draft, selected.enchantment())))));
-            lore.add(deserialize(message("gui.enchant-category", "category", selected.category())));
-            lore.add(selected.description());
+            for (EnchantmentCatalog.Entry entry : onItem) {
+                int level = currentLevel(draft, entry.enchantment());
+                lore.add(Component.text("• " + EnchantmentCatalog.plain(entry.label()) + " "
+                        + level + "/" + maxLabel(effectiveMax(draft, entry.enchantment())), NamedTextColor.GRAY)
+                        .decoration(TextDecoration.ITALIC, false));
+            }
+            lore = new ArrayList<>(cappedLines(lore));
         }
         int raw = GuiLayouts.COSMETIC_BROWSER_STATE_SLOT;
         content.addItem(display(card(Material.BOOK, "Selected enchant", lore)),
@@ -333,6 +371,8 @@ public final class EnchantmentEditorPage extends GuiScreen {
                 "max", maxLabel(max))));
         List<Component> lore = new ArrayList<>();
         lore.add(statusLine(entry.enchantment()));
+        lore.add(deserialize(message("gui.enchant-category", "category", entry.category())));
+        lore.add(entry.description());
         lore.add(deserialize(message("gui.enchant-hint")));
         meta.lore(lore);
         icon.setItemMeta(meta);
@@ -393,8 +433,9 @@ public final class EnchantmentEditorPage extends GuiScreen {
 
     @Override
     protected void renderChrome(StaticPane chrome) {
-        List<EnchantmentCatalog.Entry> entries = catalog.getEntries();
-        GuiPager pager = GuiPager.of(page, entries.size(), ENTRIES_PER_PAGE);
+        List<EnchantmentCatalog.Entry> visible = visibleEntries(catalog.getEntries(), draft, filter);
+        GuiPager pager = GuiPager.of(page, visible.size(), ENTRIES_PER_PAGE);
+        page = pager.currentPage();
 
         chrome.addItem(clickable(GuiTheme.named(Material.ARROW, GuiTheme.MUTED, "Back",
                 message("gui.enchant-back-hint")), (p, e) -> {
@@ -402,7 +443,7 @@ public final class EnchantmentEditorPage extends GuiScreen {
             back(p);
         }), BACK_SLOT % GuiLayouts.COLUMNS, BACK_SLOT / GuiLayouts.COLUMNS);
 
-        if (showsPager(entries.size())) {
+        if (showsPager(visible.size())) {
             if (page > 0) {
                 chrome.addItem(clickable(GuiTheme.arrow(false, page - 1, pager.maxPages()), (p, e) -> {
                     SoundManager.playClick(p);
@@ -666,7 +707,7 @@ public final class EnchantmentEditorPage extends GuiScreen {
             case "gui.enchant-back-hint" -> "Back - keep staged";
             case "gui.enchant-cancel-hint" -> "Revert editor edits";
             case "gui.enchant-apply-hint" -> "Stage these changes";
-            case "gui.enchant-empty" -> "No enchantments available";
+            case "gui.enchant-empty" -> "No enchantments available for this item";
             case "gui.enchant-selected" -> "{name} - Level {level} / {max}";
             case "gui.enchant-category" -> "{category}";
             case "gui.enchant-conflict-allowed" -> "API conflict - allowed by current policy";

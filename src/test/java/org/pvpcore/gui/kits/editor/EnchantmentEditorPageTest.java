@@ -15,7 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.pvpcore.config.kits.CustomizeRules;
 import org.pvpcore.config.kits.ItemFilterRules;
 import org.pvpcore.features.kits.ItemFilter;
 import org.pvpcore.features.kits.KitsContext;
@@ -201,8 +203,10 @@ class EnchantmentEditorPageTest {
     void paintedSlotsAndReadOnlyPreviewMatchTheContract() throws Exception {
         var injected = EnchantmentCatalog.entries().subList(0, 19).stream()
                 .map(EnchantmentCatalog.Entry::enchantment).toList();
+        // A book draft shows every entry (stored enchants skip canEnchantItem), so the
+        // 19 injected entries fill two pages regardless of the visible-set filter.
         EnchantmentEditorPage page = new EnchantmentEditorPage(gui, viewer,
-                session(Material.DIAMOND_SWORD, 3), 3, 3, new EnchantmentCatalog(injected));
+                session(Material.ENCHANTED_BOOK, 3), 3, 3, new EnchantmentCatalog(injected));
         page.paintForTest();
 
         Map<Integer, GuiItem> content = page.paintedContent();
@@ -458,6 +462,114 @@ class EnchantmentEditorPageTest {
 
         assertEquals(ItemFilter.UNBOUNDED_ENCHANT_LEVEL, filter.effectiveMaxLevel(entry, Enchantment.SHARPNESS));
         assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry, candidate));
+    }
+
+    // ------------------------------------------------------------ visibleEntries (Task 3)
+
+    private static boolean has(List<EnchantmentCatalog.Entry> visible, Enchantment enchantment) {
+        return visible.stream().anyMatch(e -> e.enchantment().equals(enchantment));
+    }
+
+    private static ItemFilter filterWithFallback(boolean allowIncompatible) throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("item-filter.enabled", false);
+        MemoryConfiguration customizeSection = new MemoryConfiguration();
+        customizeSection.set("enchantments.allow-incompatible", allowIncompatible);
+        Constructor<ItemFilter> constructor = ItemFilter.class.getDeclaredConstructor(
+                ItemFilterRules.Settings.class, Plugin.class, CustomizeRules.class);
+        constructor.setAccessible(true);
+        return constructor.newInstance(ItemFilterRules.parse(config), null,
+                CustomizeRules.parse(customizeSection));
+    }
+
+    @Test
+    void visibleEntriesHidesNonApplicableOnPlainSword() {
+        var visible = EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(),
+                new ItemStack(Material.DIAMOND_SWORD), null);
+        assertTrue(has(visible, Enchantment.SHARPNESS));
+        assertFalse(has(visible, Enchantment.PROTECTION));
+    }
+
+    @Test
+    void visibleEntriesHidesConflictsAndRestoresThemOnRemoval() {
+        ItemStack sword = withEnchant(new ItemStack(Material.DIAMOND_SWORD), Enchantment.SHARPNESS, 1);
+        assertFalse(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), sword, null),
+                Enchantment.SMITE), "conflicting enchant hidden while Sharpness is on the draft");
+
+        ItemStack removed = EnchantmentEditorPage.withLevel(sword, Enchantment.SHARPNESS, 0);
+        assertNotNull(removed);
+        assertTrue(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), removed, null),
+                Enchantment.SMITE), "conflict returns once Sharpness is removed");
+    }
+
+    @Test
+    void visibleEntriesKeepsGrandfatheredOnItemEnchants() {
+        ItemStack sword = withEnchant(new ItemStack(Material.DIAMOND_SWORD), Enchantment.PROTECTION, 1);
+        assertTrue(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), sword, null),
+                Enchantment.PROTECTION), "on-item grandfathered enchant stays visible");
+    }
+
+    @Test
+    void visibleEntriesNullContracts() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        assertFalse(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), sword, null),
+                Enchantment.PROTECTION), "null filter is strict");
+        assertTrue(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), null, null).isEmpty());
+        assertTrue(EnchantmentEditorPage.visibleEntries(
+                EnchantmentCatalog.entries(), new ItemStack(Material.AIR), null).isEmpty());
+    }
+
+    @Test
+    void visibleEntriesBookShowsStoredEnchants() {
+        var visible = EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(),
+                new ItemStack(Material.ENCHANTED_BOOK), null);
+        assertTrue(has(visible, Enchantment.PROTECTION),
+                "stored enchants skip canEnchantItem, so Protection is visible on a book");
+    }
+
+    @Test
+    void visibleEntriesAreGroupedByCategoryThenLabel() {
+        var visible = EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(),
+                new ItemStack(Material.ENCHANTED_BOOK), null);
+        for (int i = 1; i < visible.size(); i++) {
+            var prev = visible.get(i - 1);
+            var curr = visible.get(i);
+            int byCategory = String.CASE_INSENSITIVE_ORDER.compare(prev.category(), curr.category());
+            assertTrue(byCategory <= 0, "categories non-decreasing: " + prev.category() + " -> " + curr.category());
+            if (byCategory == 0) {
+                int byLabel = String.CASE_INSENSITIVE_ORDER.compare(
+                        EnchantmentCatalog.plain(prev.label()), EnchantmentCatalog.plain(curr.label()));
+                assertTrue(byLabel <= 0, "labels alphabetical within category: "
+                        + EnchantmentCatalog.plain(prev.label()) + " -> " + EnchantmentCatalog.plain(curr.label()));
+                if (byLabel == 0) {
+                    assertTrue(prev.key().compareTo(curr.key()) <= 0, "key tie-break");
+                }
+            }
+        }
+    }
+
+    @Test
+    void visibleEntriesUsesResolvedAllowIncompatiblePolicy() throws Exception {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        assertFalse(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), sword,
+                filterWithFallback(false)), Enchantment.PROTECTION),
+                "item-filter disabled + fallback false is strict");
+        assertTrue(has(EnchantmentEditorPage.visibleEntries(EnchantmentCatalog.entries(), sword,
+                filterWithFallback(true)), Enchantment.PROTECTION),
+                "item-filter disabled + fallback true shows everything");
+    }
+
+    @Test
+    void cappedLinesCapsAtEightPlusMoreLine() {
+        List<Component> twelve = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) twelve.add(Component.text("line " + i));
+        List<Component> capped = EnchantmentEditorPage.cappedLines(twelve);
+        assertEquals(9, capped.size());
+        assertEquals("+4 more", net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                .plainText().serialize(capped.getLast()));
+
+        List<Component> eight = twelve.subList(0, 8);
+        assertEquals(eight, EnchantmentEditorPage.cappedLines(eight));
     }
 
     private static ItemStack enchantedSword() {
