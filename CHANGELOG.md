@@ -1,4 +1,4 @@
-# Changelogs
+# Changelog
 
 This file tracks notable changes to **pvp-core** (formerly PvPCore). This project follows [Keep a Changelog](https://keepachangelog.com/) formatting and [Semantic Versioning](https://semver.org/); pre-1.0 history before the dated entries below lives in `git log`.
 
