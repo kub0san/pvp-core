@@ -127,7 +127,8 @@ public final class EditorSaver {
         KitManager kitManager = kitsCtx.kitManager();
         ItemStack[] items = editableContents(view, type);
         if (KitContents.isEmpty(items)) kitManager.deletePublicKit(id);
-        else if (!Arrays.equals(items, kitManager.getPublicKit(id))) kitManager.savePublicKit(player, id, items);
+        // Compare against the display-filtered form, like savePersonal.
+        else if (!Arrays.equals(items, kitsCtx.itemFilter().filterItemStack(kitManager.getPublicKit(id)))) kitManager.savePublicKit(player, id, items);
     }
 
     private static void saveInspection(KitsContext kitsCtx, Player player, GUI.EditorContext context, ItemStack[] view) {

@@ -193,6 +193,7 @@ public class KitManager {
                 return false;
             }
         }
+        contents = itemFilter().sanitizeKit(contents);
         ItemStack[] prepared = KitContents.prepare(contents, enderchest);
         if (prepared == null) {
             if (player != null) lang().send(player, enderchest ? "error.empty-ec" : "error.empty-kit");
@@ -241,6 +242,7 @@ public class KitManager {
             contents = itemFilter().filterKit(contents, null);
             if (contents == null) return KitSaveResult.rejected();
         }
+        contents = itemFilter().sanitizeKit(contents);
         ItemStack[] prepared = KitContents.prepare(contents, false);
         if (prepared == null) return KitSaveResult.rejected();
 
@@ -278,6 +280,8 @@ public class KitManager {
 
     public boolean savePublicKit(String id, ItemStack[] contents) {
         if (id == null || id.isBlank()) return false;
+        ItemFilter filter = itemFilter();
+        if (filter != null) contents = filter.sanitizeKit(contents);
         ItemStack[] prepared = KitContents.prepare(contents, false);
         if (prepared == null) return false;
         cacheKit(IDUtil.getPublicKitId(id), prepared);

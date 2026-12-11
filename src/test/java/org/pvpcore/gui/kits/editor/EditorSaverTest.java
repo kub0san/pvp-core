@@ -4,7 +4,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import net.kyori.adventure.text.Component;
@@ -99,6 +101,50 @@ class EditorSaverTest {
 
         assertFalse(manager.saved, "a stale deletion flag drops the edit");
         assertFalse(GUI.removeKitDeletionFlag(staff), "the stale flag is consumed even though no delete happened");
+    }
+
+    @Test
+    void publicKitUntouchedCloseAfterDisplayFilteringDoesNotSave() {
+        // Stored public kit carries a legacy over-levelled enchant; the editor view is
+        // populated display-filtered (sanitized), so an untouched close must skip the save.
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        ItemMeta meta = sword.getItemMeta();
+        meta.addEnchant(Enchantment.SHARPNESS, 9, true);
+        sword.setItemMeta(meta);
+        ItemStack[] storedPublic = new ItemStack[41];
+        storedPublic[0] = sword;
+        manager.publicStored = storedPublic;
+
+        Inventory top = Bukkit.createInventory(null, GUI.EditorType.PUBLIC_KIT.topSize());
+        top.setItem(GUI.EditorType.PUBLIC_KIT.contentStart(),
+                kits.itemFilter().filterItemStack(storedPublic)[0]);
+
+        EditorSaver.save(kits, staff,
+                new GUI.EditorContext(GUI.EditorType.PUBLIC_KIT, 0, "testpub", null, null), top);
+
+        assertFalse(manager.publicSaved, "untouched public close must not reach manager.savePublicKit");
+    }
+
+    @Test
+    void modifiedPublicKitCloseReachesManagerSave() {
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        ItemMeta meta = sword.getItemMeta();
+        meta.addEnchant(Enchantment.SHARPNESS, 9, true);
+        sword.setItemMeta(meta);
+        ItemStack[] storedPublic = new ItemStack[41];
+        storedPublic[0] = sword;
+        manager.publicStored = storedPublic;
+
+        Inventory top = Bukkit.createInventory(null, GUI.EditorType.PUBLIC_KIT.topSize());
+        int start = GUI.EditorType.PUBLIC_KIT.contentStart();
+        top.setItem(start, kits.itemFilter().filterItemStack(storedPublic)[0]);
+        top.setItem(start + 1, new ItemStack(Material.DIAMOND_PICKAXE));
+
+        EditorSaver.save(kits, staff,
+                new GUI.EditorContext(GUI.EditorType.PUBLIC_KIT, 0, "testpub", null, null), top);
+
+        assertTrue(manager.publicSaved, "modified public close must reach manager.savePublicKit");
+        assertEquals(Material.DIAMOND_PICKAXE, manager.publicSavedItems[1].getType());
     }
 
     // Issue #77: a stack carried on the cursor must be reclaimed into the editor
@@ -204,9 +250,25 @@ class EditorSaverTest {
         int savedSlot;
         ItemStack[] savedItems;
 
+        ItemStack[] publicStored;
+        boolean publicSaved;
+        String publicSavedId;
+        ItemStack[] publicSavedItems;
+
         RecordingKitManager(KitsContext context, ItemStack[] stored) {
             super(context);
             this.stored = stored;
+        }
+
+        @Override public ItemStack[] getPublicKit(String id) {
+            return publicStored;
+        }
+
+        @Override public boolean savePublicKit(Player player, String id, ItemStack[] kit) {
+            publicSaved = true;
+            publicSavedId = id;
+            publicSavedItems = kit;
+            return true;
         }
 
         @Override public ItemStack[] getPlayerKit(UUID uuid, int slot) {

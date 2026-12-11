@@ -167,7 +167,7 @@ public final class EditorSpec {
             imported = filter.filterKit(source, p);
             if (imported == null) return;
         } else {
-            imported = KitContents.copy(source);
+            imported = filter.sanitizeKit(source);
         }
         Inventory inv = p.getOpenInventory().getTopInventory();
         for (int i = 0; i < length && i < imported.length; i++) {

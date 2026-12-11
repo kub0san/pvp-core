@@ -117,8 +117,8 @@ public final class CustomizeService {
     }
 
     private boolean validContent(ItemStack[] kit) {
-        // Kit contents are opaque here: no cosmetic validation may rewrite a saved item's
-        // metadata (in particular, shield banner layers must survive a save untouched).
+        // Kit contents are not cosmetically validated here, but enchantments are sanitized
+        // on save by KitManager/ItemFilter (clamp/strip, item kept); all other meta (e.g. shield banners) survives untouched.
         return rules.enabled() && kit != null && kit.length > 0;
     }
 
