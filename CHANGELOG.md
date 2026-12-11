@@ -1,6 +1,12 @@
 # Changelogs
 
-This file tracks notable changes to **pvp-core** (formerly PvPCore).
+This file tracks notable changes to **pvp-core** (formerly PvPCore). This project follows [Keep a Changelog](https://keepachangelog.com/) formatting and [Semantic Versioning](https://semver.org/); pre-1.0 history before the dated entries below lives in `git log`.
+
+## [Unreleased]
+
+### Added
+
+- Standardized GitHub workflows, templates, and community health files; this changelog was renamed from `CHANGELOGS.md` to `CHANGELOG.md`.
 
 ## 2026-12-10 (server profiles + production hardening)
 
