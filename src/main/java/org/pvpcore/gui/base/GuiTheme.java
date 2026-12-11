@@ -153,11 +153,6 @@ public final class GuiTheme {
         return named(Material.ARROW, MUTED, "Back");
     }
 
-    public static ItemStack arrow(boolean next, int targetPage, int pages) {
-        return named(Material.SPECTRAL_ARROW, GOLD, next ? "Next" : "Previous",
-                dim("Page " + (targetPage + 1) + " of " + pages));
-    }
-
     /**
      * The single smart pager control. Stack size shows the page number;
      * lore shows progress and one condensed click map.

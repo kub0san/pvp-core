@@ -75,6 +75,20 @@ class KitListPageTest {
     }
 
     @Test
+    void premadeTabStripFitsEightTabsOnOnePage() {
+        assertEquals(1, PremadePage.tabPagesFor(0));
+        assertEquals(1, PremadePage.tabPagesFor(1));
+        assertEquals(1, PremadePage.tabPagesFor(8));
+    }
+
+    @Test
+    void premadeTabStripSpillsPastEightTabs() {
+        assertEquals(2, PremadePage.tabPagesFor(9));
+        assertEquals(2, PremadePage.tabPagesFor(16));
+        assertEquals(3, PremadePage.tabPagesFor(17));
+    }
+
+    @Test
     void allElevenPagesCoverSlotsOneToNinetyNineExactlyOnce() {
         List<Integer> seen = new ArrayList<>();
         for (int page = 0; page < 11; page++) {
