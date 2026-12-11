@@ -24,6 +24,7 @@ import org.pvpcore.features.kits.cosmetics.CosmeticCatalog;
 import org.pvpcore.features.kits.cosmetics.CosmeticValidator;
 import org.pvpcore.features.kits.cosmetics.CustomizeSession;
 import org.pvpcore.gui.base.GuiClick;
+import org.pvpcore.gui.base.GuiDock;
 import org.pvpcore.gui.base.GuiFrame;
 import org.pvpcore.gui.base.GuiGuard;
 import org.pvpcore.gui.base.GuiLayouts;
@@ -42,9 +43,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Compact three-row trim editor for one armor item.
+ * Bordered six-row trim editor for one armor item.
  *
- * <p>Two catalog views (pattern templates and trim materials) share the same 18 entry slots.
+ * <p>Two catalog views (pattern templates and trim materials) share the same 27 entry slots.
  * Selecting an entry resolves its registry object, applies an {@link ArmorTrim} to a private
  * draft through {@link CosmeticApplier} and stages that clone immediately; Remove clears the
  * trim and the selected state. A display-only preview is rebuilt after every change. Non-armor
@@ -55,9 +56,6 @@ public final class TrimEditorPage extends GuiScreen {
     static final int ROWS = GuiLayouts.COSMETIC_BROWSER_ROWS;
     static final int ENTRIES_PER_PAGE = GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE;
     static final int MODE_SLOT = GuiLayouts.COSMETIC_TRIM_MODE_SLOT;
-    static final int PREV_SLOT = GuiLayouts.COSMETIC_TRIM_PREV_SLOT;
-    static final int NEXT_SLOT = GuiLayouts.COSMETIC_TRIM_NEXT_SLOT;
-    static final int PAGE_SLOT = GuiLayouts.COSMETIC_TRIM_PAGE_SLOT;
     static final int REMOVE_SLOT = GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT;
     static final int BACK_SLOT = GuiLayouts.COSMETIC_TRIM_BACK_SLOT;
 
@@ -81,7 +79,7 @@ public final class TrimEditorPage extends GuiScreen {
 
     TrimEditorPage(GUI gui, Player player, CustomizeSession session, int slot, int kitSlot,
                    CosmeticCatalog catalog) {
-        super(gui, player, ROWS, GuiFrame.Density.NONE, "perplayerkit.kit", LocationFeature.KITS);
+        super(gui, player, ROWS, GuiFrame.Density.BORDER, "perplayerkit.kit", LocationFeature.KITS);
         this.gui = gui;
         this.session = session;
         this.kitSlot = kitSlot;
@@ -146,10 +144,12 @@ public final class TrimEditorPage extends GuiScreen {
                 "slot", String.valueOf(slot));
     }
 
-    /** Raw inventory slots used for catalog entries: the first 18 slots of a three-row screen. */
+    /** Raw inventory slots used for catalog entries: below the top frame of a bordered screen. */
     static List<Integer> entrySlots() {
         List<Integer> slots = new ArrayList<>(ENTRIES_PER_PAGE);
-        for (int i = 0; i < ENTRIES_PER_PAGE; i++) slots.add(i);
+        for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
+            slots.add(GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST + i);
+        }
         return List.copyOf(slots);
     }
 
@@ -219,12 +219,13 @@ public final class TrimEditorPage extends GuiScreen {
     }
 
     private void paintEmpty(StaticPane content) {
-        for (int raw = 0; raw <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; raw++) {
-            if (raw == 4) continue;
+        for (int raw = GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST;
+             raw <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; raw++) {
+            if (raw == 22) continue;
             content.addItem(displayItem(GuiTheme.filler(kits())),
                     raw % GuiLayouts.COLUMNS, raw / GuiLayouts.COLUMNS);
         }
-        paintCard(content, 4, Material.BOOK, "Trim catalog",
+        paintCard(content, 22, Material.BOOK, "Trim catalog",
                 List.of(deserialize(message("gui.trim-empty"))));
     }
 
@@ -320,44 +321,27 @@ public final class TrimEditorPage extends GuiScreen {
         Material switchIcon = mode == Mode.PATTERN ? Material.NETHERITE_INGOT
                 : Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE;
         String switchName = mode == Mode.PATTERN ? "Materials" : "Patterns";
-        chrome.addItem(clickable(GuiTheme.named(switchIcon, GuiTheme.GOLD + "<bold>", switchName,
-                GuiTheme.dim("Switch trim category"), GuiTheme.hint("Click", "switch")), (p, e) -> {
-            SoundManager.playClick(p);
-            switchMode();
-        }), MODE_SLOT % GuiLayouts.COLUMNS, MODE_SLOT / GuiLayouts.COLUMNS);
 
-        if (showsPager(entries.size())) {
-            if (page > 0) {
-                chrome.addItem(clickable(GuiTheme.arrow(false, page - 1, pager.maxPages()), (p, e) -> {
+        GuiDock.of(this)
+                .action(MODE_SLOT % GuiLayouts.COLUMNS, GuiTheme.named(switchIcon, GuiTheme.GOLD + "<bold>", switchName,
+                        GuiTheme.dim("Switch trim category"), GuiTheme.hint("Click", "switch")), (p, e) -> {
                     SoundManager.playClick(p);
-                    page--;
+                    switchMode();
+                })
+                .pager(pager, target -> {
+                    page = target;
                     refresh();
-                }), PREV_SLOT % GuiLayouts.COLUMNS, PREV_SLOT / GuiLayouts.COLUMNS);
-            }
-            if (page < pager.maxPages() - 1) {
-                chrome.addItem(clickable(GuiTheme.arrow(true, page + 1, pager.maxPages()), (p, e) -> {
+                })
+                .action(REMOVE_SLOT % GuiLayouts.COLUMNS, GuiTheme.dangerTool(Material.BARRIER, "Remove Trim",
+                        "Clear this item's trim", "Click", "remove"), (p, e) -> {
                     SoundManager.playClick(p);
-                    page++;
-                    refresh();
-                }), NEXT_SLOT % GuiLayouts.COLUMNS, NEXT_SLOT / GuiLayouts.COLUMNS);
-            }
-            chrome.addItem(clickable(GuiTheme.pageItem(page, pager.maxPages()), (p, e) -> {
-                SoundManager.playClick(p);
-                page = (page + 1) % pager.maxPages();
-                refresh();
-            }), PAGE_SLOT % GuiLayouts.COLUMNS, PAGE_SLOT / GuiLayouts.COLUMNS);
-        }
-
-        chrome.addItem(clickable(GuiTheme.dangerTool(Material.BARRIER, "Remove Trim",
-                "Clear this item's trim", "Click", "remove"), (p, e) -> {
-            SoundManager.playClick(p);
-            remove(p);
-        }), REMOVE_SLOT % GuiLayouts.COLUMNS, REMOVE_SLOT / GuiLayouts.COLUMNS);
-
-        chrome.addItem(clickable(GuiTheme.back(), (p, e) -> {
-            SoundManager.playClick(p);
-            CustomizePage.reopen(gui, p, session, session.targetSlot(), kitSlot);
-        }), BACK_SLOT % GuiLayouts.COLUMNS, BACK_SLOT / GuiLayouts.COLUMNS);
+                    remove(p);
+                })
+                .action(BACK_SLOT % GuiLayouts.COLUMNS, GuiTheme.back(), (p, e) -> {
+                    SoundManager.playClick(p);
+                    CustomizePage.reopen(gui, p, session, session.targetSlot(), kitSlot);
+                })
+                .applyTo(chrome);
     }
 
     // ------------------------------------------------------------------ editing

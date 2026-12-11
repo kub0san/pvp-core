@@ -68,7 +68,7 @@ class ShieldMetadataPreservationTest {
         AtomicReference<ItemStack[]> saved = new AtomicReference<>();
         CustomizeService service = new CustomizeService(
                 new CustomizeRules(true, false, false,
-                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of()),
+                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of(), false, false),
                 (viewer, slot, contents) -> {
                     saved.set(contents);
                     return new KitSaveResult(true, new CompletableFuture<>());

@@ -5,8 +5,10 @@ import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -120,6 +122,27 @@ class EditorSpecImportTest {
         for (int i = START; i < START + LENGTH; i++) {
             assertNull(top.getItem(i), "slot " + i + " must be wiped");
         }
+    }
+
+    @Test
+    void importNowSanitizesOverLevelledSwordWhenFiltersImportsOff() {
+        // Default empty config: item-filter disabled, so filtersImports()==false.
+        assertFalse(kits.itemFilter().filtersImports());
+        Inventory top = editorTop();
+        player.openInventory(top);
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+        ItemMeta meta = sword.getItemMeta();
+        meta.addEnchant(Enchantment.SHARPNESS, 9, true);
+        sword.setItemMeta(meta);
+        ItemStack[] source = new ItemStack[LENGTH];
+        source[0] = sword;
+
+        EditorSpec.importNow(kits, player, p -> source, START, LENGTH);
+
+        ItemStack imported = top.getItem(0);
+        assertEquals(Material.DIAMOND_SWORD, imported.getType(), "item kept");
+        assertEquals(Enchantment.SHARPNESS.getMaxLevel(), imported.getEnchantmentLevel(Enchantment.SHARPNESS));
+        assertEquals(9, source[0].getEnchantmentLevel(Enchantment.SHARPNESS), "source unmutated");
     }
 
     private static Inventory editorTop() {

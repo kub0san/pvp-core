@@ -52,4 +52,38 @@ class CustomizeRulesTest {
         assertFalse(rules.allowsTrimMaterial("minecraft:diamond"));
         assertTrue(warnings.isEmpty());
     }
+
+    @Test void enchantTogglesDefaultFalse() {
+        CustomizeRules rules = CustomizeRules.parse(null);
+        assertFalse(rules.allowOverLevelledEnchants());
+        assertFalse(rules.allowIncompatibleEnchants());
+    }
+
+    @Test void enchantTogglesParseAndEnchantmentsKeyIsKnown() {
+        MemoryConfiguration section = new MemoryConfiguration();
+        section.set("enchantments.allow-over-levelled", true);
+        section.set("enchantments.allow-incompatible", true);
+        List<String> warnings = new ArrayList<>();
+        CustomizeRules rules = CustomizeRules.parse(section, warnings::add);
+        assertTrue(rules.allowOverLevelledEnchants());
+        assertTrue(rules.allowIncompatibleEnchants());
+        assertTrue(warnings.isEmpty(), "enchantments must not warn as unknown: " + warnings);
+    }
+
+    @Test void malformedEnchantToggleWarnsAndDefaultsFalse() {
+        MemoryConfiguration section = new MemoryConfiguration();
+        section.set("enchantments.allow-over-levelled", "yes");
+        List<String> warnings = new ArrayList<>();
+        CustomizeRules rules = CustomizeRules.parse(section, warnings::add);
+        assertFalse(rules.allowOverLevelledEnchants());
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("customize.enchantments.allow-over-levelled")));
+    }
+
+    @Test void unknownEnchantSubKeyWarns() {
+        MemoryConfiguration section = new MemoryConfiguration();
+        section.set("enchantments.max-levels.sharpness", 9);
+        List<String> warnings = new ArrayList<>();
+        CustomizeRules.parse(section, warnings::add);
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("customize.enchantments.max-levels")));
+    }
 }

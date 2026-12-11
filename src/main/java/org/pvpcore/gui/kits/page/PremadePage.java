@@ -19,19 +19,19 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Premade kits. 5 bordered rows:
+ * Premade kits. 6 bordered rows:
  *
  * <pre>
  *  row 0     top glass frame
- *  row 1     category tabs (All + one per category; arrows scroll when there are many)
- *  rows 2-3  18 kit cards per page
- *  row 4     dock: Back, pager, and for staff "New category" / "New kit"
+ *  row 1     category tabs at cols 0-7 (All + one per category); single tab pager at col 8 when tabs span pages
+ *  rows 2-4  27 kit cards per page
+ *  row 5     dock: Back, pager, and for staff "New category" / "New kit"
  * </pre>
  */
 public final class PremadePage extends GuiScreen {
     private static final String PERMISSION = "perplayerkit.publickit";
     private static final String STAFF = "perplayerkit.editkitroom";
-    private static final int TABS_PER_PAGE = 7;
+    private static final int TABS_PER_PAGE = 8;
 
     /** The category each player last looked at, so Back returns to it. "" means All. */
     private static final Map<UUID, String> LAST = new ConcurrentHashMap<>();
@@ -80,7 +80,11 @@ public final class PremadePage extends GuiScreen {
     }
 
     private int tabPages() {
-        return Math.max(1, (PremadeStore.categories().size() + 1 + TABS_PER_PAGE - 1) / TABS_PER_PAGE);
+        return tabPagesFor(PremadeStore.categories().size() + 1);
+    }
+
+    static int tabPagesFor(int totalTabs) {
+        return Math.max(1, (totalTabs + TABS_PER_PAGE - 1) / TABS_PER_PAGE);
     }
 
     @Override
@@ -130,15 +134,12 @@ public final class PremadePage extends GuiScreen {
             ItemStack item = GuiCard.categoryTab(tab.icon(), tab.name(), selected, kitsIn(tab.id()).size(),
                     staff && tab.id() != null);
             content.addItem(wrap(item, (p, e) -> tabClicked(p, e.getClick().isRightClick(), tab), player),
-                    1 + i, GuiLayouts.TABS_ROW);
+                    i, GuiLayouts.TABS_ROW);
         }
         int tabPages = tabPages();
-        if (tabPage > 0) {
-            content.addItem(wrap(GuiTheme.arrow(false, tabPage - 1, tabPages), (p, e) -> moveTabs(p, tabPage - 1), player),
-                    0, GuiLayouts.TABS_ROW);
-        }
-        if (tabPage < tabPages - 1) {
-            content.addItem(wrap(GuiTheme.arrow(true, tabPage + 1, tabPages), (p, e) -> moveTabs(p, tabPage + 1), player),
+        if (tabPages > 1) {
+            content.addItem(wrap(GuiTheme.pageItem(tabPage, tabPages),
+                    (p, e) -> moveTabs(p, GuiTheme.pagerTarget(e.getClick(), tabPage, tabPages)), player),
                     GuiLayouts.COLUMNS - 1, GuiLayouts.TABS_ROW);
         }
     }

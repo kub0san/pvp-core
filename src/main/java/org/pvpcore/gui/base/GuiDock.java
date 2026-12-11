@@ -15,7 +15,7 @@ import java.util.function.IntConsumer;
  *
  * <pre>
  *  0      1  2   3     4      5     6  7  8
- * [Back] [ ] [ ] [◀]  [Page]  [▶]  [ ] [ ] [action]
+ * [Back] [ ] [ ] [ ]  [Page]  [ ]  [ ] [ ] [action]
  * </pre>
  *
  * Empty dock cells are glass (painted by {@link GuiFrame.Density#BORDER}).
@@ -32,9 +32,7 @@ import java.util.function.IntConsumer;
  */
 public final class GuiDock {
     public static final int COL_BACK = 0;
-    public static final int COL_PREV = 3;
     public static final int COL_PAGE = 4;
-    public static final int COL_NEXT = 5;
 
     private final GuiScreen screen;
     private final int row;
@@ -63,15 +61,15 @@ public final class GuiDock {
         return this;
     }
 
-    /** A custom button in dock column {@code col} (0-8). Avoid 0 and 3-5 when back/pager are used. */
+    /** A custom button in dock column {@code col} (0-8). Avoid 0 and 4 when back/pager are used. */
     public GuiDock action(int col, ItemStack item, GuiClick click) {
-        actions.put(col, GuiScreen.wrap(item, click, screen.player()));
+        actions.put(col, GuiScreen.wrap(screen.session().plugin(), item, click, screen.player()));
         return this;
     }
 
     public void applyTo(StaticPane chrome) {
         if (backClick != null) {
-            chrome.addItem(GuiScreen.wrap(GuiTheme.back(), (p, e) -> {
+            chrome.addItem(GuiScreen.wrap(screen.session().plugin(), GuiTheme.back(), (p, e) -> {
                 SoundManager.playClick(p);
                 backClick.on(p, e);
             }, screen.player()), COL_BACK, row);
@@ -81,23 +79,9 @@ public final class GuiDock {
             final int page = pager.currentPage();
             final int max = pager.maxPages();
 
-            if (page > 0) {
-                chrome.addItem(GuiScreen.wrap(GuiTheme.arrow(false, page - 1, max),
-                        (p, e) -> go(p, page - 1), screen.player()), COL_PREV, row);
-            }
-            chrome.addItem(GuiScreen.wrap(GuiTheme.pageItem(page, max), (p, e) -> {
-                int target = switch (e.getClick()) {
-                    case SHIFT_LEFT -> max - 1;
-                    case SHIFT_RIGHT -> 0;
-                    case RIGHT -> (page - 1 + max) % max;
-                    default -> (page + 1) % max;
-                };
-                go(p, target);
-            }, screen.player()), COL_PAGE, row);
-            if (page < max - 1) {
-                chrome.addItem(GuiScreen.wrap(GuiTheme.arrow(true, page + 1, max),
-                        (p, e) -> go(p, page + 1), screen.player()), COL_NEXT, row);
-            }
+            chrome.addItem(GuiScreen.wrap(screen.session().plugin(), GuiTheme.pageItem(page, max),
+                    (p, e) -> go(p, GuiTheme.pagerTarget(e.getClick(), page, max)),
+                    screen.player()), COL_PAGE, row);
         }
 
         actions.forEach((col, item) -> chrome.addItem(item, col, row));

@@ -27,10 +27,13 @@ import org.pvpcore.util.kits.SoundManager;
  *
  *   slots 0-44   the items of the page (take anything)
  *   slot  45     back
- *   slot  46     previous page
+ *   slot  46     single pager (filler when there is only one page)
  *   slots 47-51  page tabs (the page you are on glows)
- *   slot  52     next page
+ *   slot  52     filler
  *   slot  53     refill this page
+ *
+ * The pager lives at 46, next to Back: it is shown whenever the page count
+ * is greater than one -- the same rule as every dock screen (spec section 1).
  *
  * Changing page redraws this same inventory and only updates its title, so the
  * cursor stays where it is.
@@ -40,10 +43,9 @@ public final class KitRoomPage extends GuiScreen {
     private static final String PERMISSION = "perplayerkit.menu";
 
     private static final int BACK_SLOT = GuiLayouts.FOOTER_START; // 45
-    private static final int PREV_SLOT = 46;
+    private static final int PAGER_SLOT = 46;
     private static final int FIRST_TAB_SLOT = 47;
     private static final int TAB_COUNT = 5;
-    private static final int NEXT_SLOT = 52;
     private static final int REFILL_SLOT = 53;
 
     private final View view;
@@ -81,21 +83,18 @@ public final class KitRoomPage extends GuiScreen {
     protected void renderChrome(StaticPane chrome) {
         KitRoomDataManager room = kits().kitRoomDataManager();
         int count = room.getPageCount();
-        int current = view.current;
+        int current = clampPage(view.current, count);
         boolean staff = player.hasPermission("perplayerkit.editkitroom");
 
-        boolean hasPrev = current > 0;
-        boolean hasNext = current < count - 1;
         int first = view.firstTab(count);
 
-        // Occupancy: back + refill always, prev/next/tabs only when they exist.
+        // Occupancy: back + refill always, pager/tabs only when they exist.
         boolean[] occupied = new boolean[GuiLayouts.COLUMNS];
         occupied[BACK_SLOT - GuiLayouts.FOOTER_START] = true;
-        if (hasPrev) occupied[PREV_SLOT - GuiLayouts.FOOTER_START] = true;
+        if (count > 1) occupied[PAGER_SLOT - GuiLayouts.FOOTER_START] = true;
         for (int i = 0; i < TAB_COUNT; i++) {
             if (first + i < count) occupied[FIRST_TAB_SLOT - GuiLayouts.FOOTER_START + i] = true;
         }
-        if (hasNext) occupied[NEXT_SLOT - GuiLayouts.FOOTER_START] = true;
         occupied[REFILL_SLOT - GuiLayouts.FOOTER_START] = true;
 
         // Filler everywhere the footer has no button.
@@ -110,11 +109,11 @@ public final class KitRoomPage extends GuiScreen {
             gui.OpenMainMenu(p, GUI.lastMainMenuPageOf(p));
         }, player), BACK_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
 
-        if (hasPrev) {
-            chrome.addItem(wrap(GuiTheme.arrow(false, current - 1, count), (p, e) -> {
+        if (count > 1) {
+            chrome.addItem(wrap(GuiTheme.pageItem(current, count), (p, e) -> {
                 SoundManager.playClick(p);
-                showPage(current - 1);
-            }, player), PREV_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
+                showPage(GuiTheme.pagerTarget(e.getClick(), current, count));
+            }, player), PAGER_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
         }
 
         for (int i = 0; i < TAB_COUNT; i++) {
@@ -137,16 +136,9 @@ public final class KitRoomPage extends GuiScreen {
             }, player), slot - GuiLayouts.FOOTER_START, editorFooterRow());
         }
 
-        if (hasNext) {
-            chrome.addItem(wrap(GuiTheme.arrow(true, current + 1, count), (p, e) -> {
-                SoundManager.playClick(p);
-                showPage(current + 1);
-            }, player), NEXT_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
-        }
-
         chrome.addItem(wrap(GuiTheme.named(Material.BEACON, GuiTheme.GOLD + "<bold>", "Refill page", GuiTheme.dim("Restock every item"), GuiTheme.hint("Click", "refill")), (p, e) -> {
             SoundManager.playClick(p);
-            showPage(view.current);
+            showPage(current);
         }, player), REFILL_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
     }
 

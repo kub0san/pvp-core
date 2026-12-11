@@ -20,8 +20,8 @@ import java.util.List;
 
 /**
  * Player-facing destination picker. The screen is exactly as tall as it needs to be:
- * one row of cards for a handful of destinations (centered), up to three rows, then the
- * dock. More than 27 destinations are paged from the dock.
+ * one row of cards for a handful of destinations (centered), up to four rows, then the
+ * dock. More than 36 destinations are paged from the dock.
  */
 public final class RtpDestinationPage extends GuiScreen {
     private final TeleportModule teleport;

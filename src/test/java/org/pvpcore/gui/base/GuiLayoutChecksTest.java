@@ -17,7 +17,7 @@ class GuiLayoutChecksTest {
     }
 
     @Test
-    void verifyPinsTheCosmeticThreeRowContracts() {
+    void verifyPinsTheCosmeticHubAndBrowserContracts() {
         GuiLayoutChecks.verify();
 
         assertEquals(3, GuiLayouts.COSMETIC_HUB_ROWS);
@@ -30,10 +30,12 @@ class GuiLayoutChecksTest {
         assertEquals(GuiLayouts.COSMETIC_HUB_TRIM_SLOT + 2, GuiLayouts.COSMETIC_HUB_APPLY_SLOT);
         assertEquals(GuiLayouts.COSMETIC_HUB_APPLY_SLOT + 2, GuiLayouts.COSMETIC_HUB_CANCEL_SLOT);
 
-        assertEquals(3, GuiLayouts.COSMETIC_BROWSER_ROWS);
-        assertEquals(27, GuiLayouts.COSMETIC_BROWSER_SIZE);
-        assertEquals(18, GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE);
-        assertEquals(0, GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST);
+        assertEquals(6, GuiLayouts.COSMETIC_BROWSER_ROWS);
+        assertEquals(54, GuiLayouts.COSMETIC_BROWSER_SIZE);
+        assertEquals(27, GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE);
+        assertEquals(9, GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST);
+        assertEquals(GuiLayouts.BORDER_CONTENT_START * GuiLayouts.COLUMNS,
+                GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST);
         assertEquals(GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST
                 + GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE - 1, GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST);
         assertTrue(GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST < previewSlot());
@@ -46,33 +48,33 @@ class GuiLayoutChecksTest {
         // Call the package-private check directly: this is the same code verify() delegates to.
         assertDoesNotThrow(() -> GuiLayoutChecks.checkCosmeticLayouts(
                 hubSlots(), enchantNavSlots(), trimNavSlots(),
-                GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE, GuiLayouts.COSMETIC_BROWSER_SIZE,
+                GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE, GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE,
                 previewSlot(), stateSlot(), hintSlot()));
         assertDoesNotThrow(GuiLayoutChecks::verify);
     }
 
     @Test
     void cosmeticCheckRejectsDuplicateSlots() {
-        int[] trimNav = {21, 22, 22, 24, 25, 26};
+        int[] trimNav = {45, 49, 49, 53};
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNav,
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
 
         assertTrue(failure.getMessage().contains("duplicate"), failure.getMessage());
     }
 
     @Test
     void cosmeticCheckRejectsOutOfRangeSlots() {
-        int[] trimNav = {21, 22, 23, 24, 25, 27};
+        int[] trimNav = {45, 49, 52, 54};
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNav,
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
 
         assertTrue(failure.getMessage().contains("outside"), failure.getMessage());
     }
@@ -82,23 +84,23 @@ class GuiLayoutChecksTest {
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNavSlots(),
-                        17, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        26, GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
 
         assertTrue(failure.getMessage().contains("COSMETIC_BROWSER_ENTRIES_PER_PAGE"),
                 failure.getMessage());
     }
 
     @Test
-    void cosmeticCheckRejectsMisplacedNavFirstSlot() {
-        int[] enchantNav = {22, 21, 23, 24, 25, 26};
+    void cosmeticCheckRejectsNavOutsideDockRow() {
+        int[] enchantNav = {44, 49, 52, 53};
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNav, trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
 
-        assertTrue(failure.getMessage().contains("nav first"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("dock row"), failure.getMessage());
     }
 
     @Test
@@ -110,20 +112,20 @@ class GuiLayoutChecksTest {
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hub, enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
 
         assertTrue(failure.getMessage().contains("COSMETIC_HUB_PREVIEW_SLOT"), failure.getMessage());
     }
 
     @Test
     void cosmeticCheckRejectsPreviewOverlappingEntries() {
-        int preview = GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; // 17, not after the entries
+        int preview = GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; // 35, not after the entries
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, preview, preview + 1, preview + 2));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, preview, preview + 1, preview + 2));
 
         assertTrue(failure.getMessage().contains("overlap"), failure.getMessage());
     }
@@ -136,7 +138,7 @@ class GuiLayoutChecksTest {
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), state, state + 1));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), state, state + 1));
 
         assertTrue(failure.getMessage().contains("state slot"), failure.getMessage());
     }
@@ -149,7 +151,7 @@ class GuiLayoutChecksTest {
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hint));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hint));
 
         assertTrue(failure.getMessage().contains("hint slot"), failure.getMessage());
     }
@@ -160,21 +162,21 @@ class GuiLayoutChecksTest {
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         null, enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
         assertTrue(hubFailure.getMessage().contains("must not be null"), hubFailure.getMessage());
 
         IllegalStateException enchantFailure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), null, trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
         assertTrue(enchantFailure.getMessage().contains("must not be null"), enchantFailure.getMessage());
 
         IllegalStateException trimFailure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         hubSlots(), enchantNavSlots(), null,
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
         assertTrue(trimFailure.getMessage().contains("must not be null"), trimFailure.getMessage());
     }
 
@@ -184,22 +186,22 @@ class GuiLayoutChecksTest {
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
                         java.util.Arrays.copyOf(hubSlots(), 8), enchantNavSlots(), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
         assertTrue(hubFailure.getMessage().contains("must have 9 slots"), hubFailure.getMessage());
 
         IllegalStateException enchantFailure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
-                        hubSlots(), java.util.Arrays.copyOf(enchantNavSlots(), 5), trimNavSlots(),
+                        hubSlots(), java.util.Arrays.copyOf(enchantNavSlots(), 3), trimNavSlots(),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
-        assertTrue(enchantFailure.getMessage().contains("must have 6 slots"), enchantFailure.getMessage());
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+        assertTrue(enchantFailure.getMessage().contains("must have 4 slots"), enchantFailure.getMessage());
 
         IllegalStateException trimFailure = assertThrows(IllegalStateException.class,
                 () -> GuiLayoutChecks.checkCosmeticLayouts(
-                        hubSlots(), enchantNavSlots(), java.util.Arrays.copyOf(trimNavSlots(), 5),
+                        hubSlots(), enchantNavSlots(), java.util.Arrays.copyOf(trimNavSlots(), 3),
                         GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
-                        GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
-        assertTrue(trimFailure.getMessage().contains("must have 6 slots"), trimFailure.getMessage());
+                        GuiLayouts.COSMETIC_HUB_SIZE, GuiLayouts.COSMETIC_BROWSER_SIZE, previewSlot(), stateSlot(), hintSlot()));
+        assertTrue(trimFailure.getMessage().contains("must have 4 slots"), trimFailure.getMessage());
     }
 
     private static int previewSlot() {
@@ -226,18 +228,27 @@ class GuiLayoutChecksTest {
 
     private static int[] enchantNavSlots() {
         return new int[]{
-                GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT, GuiLayouts.COSMETIC_ENCHANT_PREV_SLOT,
-                GuiLayouts.COSMETIC_ENCHANT_NEXT_SLOT, GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT,
-                GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT, GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT
+                GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT, GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT,
+                GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT, GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT
         };
     }
 
     private static int[] trimNavSlots() {
         return new int[]{
-                GuiLayouts.COSMETIC_TRIM_MODE_SLOT, GuiLayouts.COSMETIC_TRIM_PREV_SLOT,
-                GuiLayouts.COSMETIC_TRIM_NEXT_SLOT, GuiLayouts.COSMETIC_TRIM_PAGE_SLOT,
+                GuiLayouts.COSMETIC_TRIM_MODE_SLOT, GuiLayouts.COSMETIC_TRIM_PAGE_SLOT,
                 GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT, GuiLayouts.COSMETIC_TRIM_BACK_SLOT
         };
+    }
+
+    @Test
+    void borderedListsShowFourContentRows() {
+        assertDoesNotThrow(GuiLayoutChecks::verify);
+        assertEquals(36, GuiSettingsSchema.GROUPS_PER_SCREEN);
+        assertEquals(36, GuiSettingsSchema.SETTINGS_PER_SCREEN);
+        assertEquals(36, GuiSettingsSchema.ENTRIES_PER_SCREEN);
+        assertEquals(36, GuiLayouts.KIT_ROOM_PAGES_PER_SCREEN);
+        assertEquals(27, GuiLayouts.PREMADE_KITS_PER_PAGE_DOCK);
+        assertEquals(GuiLayouts.rowsFor(4), GuiLayouts.ROWS_PREMADE_DOCK);
     }
 
     @Test

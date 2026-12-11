@@ -30,8 +30,8 @@ final class RtpSupport {
             Material.FIREWORK_ROCKET, Material.ELYTRA, Material.SHIELD, Material.TOTEM_OF_UNDYING
     );
 
-    /** Entries per page of a 3-row grid. Screens shrink to fit fewer entries. */
-    static final int GRID_PER_PAGE = 3 * GuiLayouts.COLUMNS;
+    /** Entries per page of a 4-row grid. Screens shrink to fit fewer entries. */
+    static final int GRID_PER_PAGE = 4 * GuiLayouts.COLUMNS;
 
     private RtpSupport() {
     }

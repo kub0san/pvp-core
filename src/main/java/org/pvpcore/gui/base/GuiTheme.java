@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -152,11 +153,6 @@ public final class GuiTheme {
         return named(Material.ARROW, MUTED, "Back");
     }
 
-    public static ItemStack arrow(boolean next, int targetPage, int pages) {
-        return named(Material.SPECTRAL_ARROW, GOLD, next ? "Next" : "Previous",
-                dim("Page " + (targetPage + 1) + " of " + pages));
-    }
-
     /**
      * The single smart pager control. Stack size shows the page number;
      * lore shows progress and one condensed click map.
@@ -175,9 +171,22 @@ public final class GuiTheme {
         }
         ItemStack item = named(Material.PAPER, TEXT, "Page " + (page + 1) + " of " + pages,
                 progress,
-                hint("Click / Right / Shift", "next · previous · ends"));
+                hint("Click / Right / Shift", "next · previous · last/first"));
         item.setAmount(Math.max(1, Math.min(64, page + 1)));
         return item;
+    }
+
+    /** Shared pager click map: left/next wraps, right wraps back, shift jumps to ends. */
+    public static int pagerTarget(ClickType click, int page, int pages) {
+        if (pages <= 1) {
+            return 0;
+        }
+        return switch (click) {
+            case SHIFT_LEFT -> pages - 1;
+            case SHIFT_RIGHT -> 0;
+            case RIGHT -> (page - 1 + pages) % pages;
+            default -> (page + 1) % pages;
+        };
     }
 
     /** The material of the item on the cursor, or null. */

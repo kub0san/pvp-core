@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The settings hub. Bordered: groups on the two content rows (18 per page), dock below
+ * The settings hub. Bordered: groups on the four content rows (36 per page), dock below
  * with Back, pager and, while changes are staged, Discard and Save.
  */
 public final class SettingsHubPage extends GuiScreen {
@@ -20,7 +20,7 @@ public final class SettingsHubPage extends GuiScreen {
     private int page;
 
     public SettingsHubPage(GUI gui, Player player, int page) {
-        super(gui, player, GuiLayouts.ROWS_DOCK_LIST18, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
+        super(gui, player, GuiLayouts.ROWS_DOCK_LIST36, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
         this.gui = gui;
         this.page = Math.max(0, page);
     }

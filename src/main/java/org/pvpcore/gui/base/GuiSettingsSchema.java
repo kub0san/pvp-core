@@ -13,9 +13,9 @@ import java.util.Locale;
  * Behaviour/staging lives in {@link GuiSettingsSupport}.
  */
 public final class GuiSettingsSchema {
-    public static final int GROUPS_PER_SCREEN = 18;
-    public static final int SETTINGS_PER_SCREEN = 27;
-    public static final int ENTRIES_PER_SCREEN = 27;
+    public static final int GROUPS_PER_SCREEN = 36;
+    public static final int SETTINGS_PER_SCREEN = 36;
+    public static final int ENTRIES_PER_SCREEN = 36;
 
     public enum Kind { TOGGLE, NUMBER, CHOICE, TEXT, MATERIAL, LIST, LOCKED }
     public enum Impact { LIVE, RELOAD, RESTART }
@@ -156,6 +156,12 @@ public final class GuiSettingsSchema {
                 toggle("item-filter.allow-item-flags", "Allow item flags").build(),
                 toggle("item-filter.enchantments.allow-over-levelled", "Allow over-levelled enchants").build(),
                 toggle("item-filter.enchantments.allow-incompatible", "Allow incompatible enchants").build(),
+                toggle("customize.enchantments.allow-over-levelled", "Allow over-levelled enchants (fallback)")
+                        .about("Governs only while the item filter is off. Needs /pvpcore reload.")
+                        .impact(Impact.RELOAD).build(),
+                toggle("customize.enchantments.allow-incompatible", "Allow incompatible enchants (fallback)")
+                        .about("Governs only while the item filter is off. Needs /pvpcore reload.")
+                        .impact(Impact.RELOAD).build(),
                 number("item-filter.potions.max-level", "Potion level cap").bounds(0, 255).about("0 means no cap.").build(),
                 number("item-filter.potions.max-duration-seconds", "Potion duration cap").about("0 means no cap; overrides infinite effects.").build()
         )));

@@ -59,6 +59,12 @@ customize:
   max-name-length: 256 # Raw name length: 1-1024.
   allowed-trim-patterns: []
   allowed-trim-materials: []
+  enchantments: # Vanilla enchant limits in the kit editor. Snapshotted when ItemFilter is
+    # built (enable / /pvpcore reload); file or GUI edits need a reload to take effect.
+    # Governing section: while item-filter.enabled is true, the item-filter enchantment
+    # rules govern instead and these keys have no effect.
+    allow-over-levelled: false # false = cap at vanilla max level
+    allow-incompatible: false # false = no non-applicable / conflicting enchants
 
 enderchests:
   load:

@@ -69,8 +69,8 @@ public final class GuiLayouts {
     public static final int KIT_ROOM_CONTENT_START = 0;
     public static final int KIT_ROOM_CONTENT_END = KitContents.ROOM_SIZE; // 45, exclusive; row 5 is the footer
 
-    /** The kit-room page list shows 18 pages, on the two content rows under the top frame. */
-    public static final int KIT_ROOM_PAGES_PER_SCREEN = 18;
+    /** The kit-room page list shows 36 pages, on the four content rows under the top frame. */
+    public static final int KIT_ROOM_PAGES_PER_SCREEN = 36;
 
     // ---- Kit room editor footer ----
     public static final int FOOTER_SAVE_COL = 8;
@@ -107,7 +107,7 @@ public final class GuiLayouts {
     public static final int RENAME_TARGET_LAST = 40;
     public static final int RENAME_BACK_SLOT = 53;
 
-    // ---- Kit cosmetics: three-row customise hub and browser screens ----
+    // ---- Kit cosmetics: three-row customise hub and six-row bordered browsers ----
     // These are separate from the legacy six-row customize constants above. The
     // legacy columns stay untouched for old screens; only the new screens below
     // consume this contract. GuiLayoutChecks.checkCosmeticLayouts() pins it.
@@ -125,31 +125,27 @@ public final class GuiLayouts {
     public static final int COSMETIC_HUB_CANCEL_SLOT = 17;
     public static final int COSMETIC_HUB_HINT_SLOT = 21;
 
-    /** Shared browser canvas: 18 entries, then preview / state / hint, then six nav controls. */
-    public static final int COSMETIC_BROWSER_ROWS = 3;
-    public static final int COSMETIC_BROWSER_SIZE = 27;
-    public static final int COSMETIC_BROWSER_ENTRIES_PER_PAGE = 18;
-    public static final int COSMETIC_BROWSER_ENTRY_FIRST = 0;
-    public static final int COSMETIC_BROWSER_ENTRY_LAST = 17;
-    public static final int COSMETIC_BROWSER_PREVIEW_SLOT = 18;
-    public static final int COSMETIC_BROWSER_STATE_SLOT = 19;
-    public static final int COSMETIC_BROWSER_HINT_SLOT = 20;
+    /** Shared bordered browser canvas: 27 entries, then preview / state / hint, dock row for nav. */
+    public static final int COSMETIC_BROWSER_ROWS = 6;
+    public static final int COSMETIC_BROWSER_SIZE = 54;
+    public static final int COSMETIC_BROWSER_ENTRIES_PER_PAGE = 27;
+    public static final int COSMETIC_BROWSER_ENTRY_FIRST = 9;
+    public static final int COSMETIC_BROWSER_ENTRY_LAST = 35;
+    public static final int COSMETIC_BROWSER_PREVIEW_SLOT = 36;
+    public static final int COSMETIC_BROWSER_STATE_SLOT = 37;
+    public static final int COSMETIC_BROWSER_HINT_SLOT = 38;
 
-    /** Enchant browser nav: Back / Prev / Next / Apply / Cancel / Page. */
-    public static final int COSMETIC_ENCHANT_BACK_SLOT = 21;
-    public static final int COSMETIC_ENCHANT_PREV_SLOT = 22;
-    public static final int COSMETIC_ENCHANT_NEXT_SLOT = 23;
-    public static final int COSMETIC_ENCHANT_APPLY_SLOT = 24;
-    public static final int COSMETIC_ENCHANT_CANCEL_SLOT = 25;
-    public static final int COSMETIC_ENCHANT_PAGE_SLOT = 26;
+    /** Enchant browser dock nav: Back / Page / Apply / Cancel. */
+    public static final int COSMETIC_ENCHANT_BACK_SLOT = 45;
+    public static final int COSMETIC_ENCHANT_APPLY_SLOT = 52;
+    public static final int COSMETIC_ENCHANT_CANCEL_SLOT = 53;
+    public static final int COSMETIC_ENCHANT_PAGE_SLOT = 49;
 
-    /** Trim browser nav: Mode / Prev / Next / Page / Remove / Back. */
-    public static final int COSMETIC_TRIM_MODE_SLOT = 21;
-    public static final int COSMETIC_TRIM_PREV_SLOT = 22;
-    public static final int COSMETIC_TRIM_NEXT_SLOT = 23;
-    public static final int COSMETIC_TRIM_PAGE_SLOT = 24;
-    public static final int COSMETIC_TRIM_REMOVE_SLOT = 25;
-    public static final int COSMETIC_TRIM_BACK_SLOT = 26;
+    /** Trim browser dock nav: Mode / Page / Remove / Back. */
+    public static final int COSMETIC_TRIM_MODE_SLOT = 45;
+    public static final int COSMETIC_TRIM_PAGE_SLOT = 49;
+    public static final int COSMETIC_TRIM_REMOVE_SLOT = 52;
+    public static final int COSMETIC_TRIM_BACK_SLOT = 53;
 
     // ---- Public kit preview (5 rows, full canvas) ----
     public static final int ROWS_PREVIEW = 5;
@@ -183,13 +179,13 @@ public final class GuiLayouts {
     public static final int ROWS_DOCK_TOOLS = 5;
     public static final int DOCK_TOOLS_ROW = BORDER_CONTENT_START + 1;
 
-    /** Top frame, two content rows, dock (page list, settings hub). */
+    /** Top frame, two content rows, dock (RTP region settings). */
     public static final int ROWS_DOCK_LIST18 = rowsFor(2);
-    /** Top frame, three content rows, dock (settings group / list, RTP management). */
-    public static final int ROWS_DOCK_LIST27 = rowsFor(3);
-    /** Top frame, tabs + two kit rows, dock. */
-    public static final int ROWS_PREMADE_DOCK = rowsFor(3);
-    public static final int PREMADE_KITS_PER_PAGE_DOCK = 2 * COLUMNS;
+    /** Top frame, four content rows, dock (settings hub / group / list, kit-room pages, RTP management). */
+    public static final int ROWS_DOCK_LIST36 = rowsFor(4);
+    /** Top frame, tabs + three kit rows, dock. */
+    public static final int ROWS_PREMADE_DOCK = rowsFor(4);
+    public static final int PREMADE_KITS_PER_PAGE_DOCK = 3 * COLUMNS;
     public static final int DOCK_ACTION_COL_A = 7;
     public static final int DOCK_ACTION_COL_B = 8;
 
