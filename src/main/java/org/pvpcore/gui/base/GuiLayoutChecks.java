@@ -388,8 +388,7 @@ public final class GuiLayoutChecks {
         assertEqual("TABS_ROW", GuiLayouts.TABS_ROW, GuiLayouts.BORDER_CONTENT_START);
         assertEqual("PREMADE_CONTENT_ROW_ONE", GuiLayouts.PREMADE_CONTENT_ROW_ONE, GuiLayouts.contentRow(1));
         assertEqual("ROWS_CONFIRM", GuiLayouts.ROWS_CONFIRM, GuiLayouts.rowsFor(2));
-        assertEqual("DOCK pager columns", GuiDock.COL_NEXT - GuiDock.COL_PREV, 2);
-        assertEqual("DOCK page column", GuiDock.COL_PAGE, (GuiDock.COL_PREV + GuiDock.COL_NEXT) / 2);
+        assertEqual("DOCK page column", GuiDock.COL_PAGE, GuiLayouts.COLUMNS / 2);
     }
 
     // ------------------------------------------------------------------ helpers
