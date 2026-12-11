@@ -56,7 +56,6 @@ public final class EnchantmentEditorPage extends GuiScreen {
     static final int BACK_SLOT = GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT;
     static final int APPLY_SLOT = GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT;
     static final int CANCEL_SLOT = GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT;
-    static final int PAGE_SLOT = GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT;
 
     /** Badge state derived from policy, never from the API conflict alone. */
     enum Status { AVAILABLE, CONFLICT_ALLOWED, CONFLICT_BLOCKED }
@@ -440,7 +439,7 @@ public final class EnchantmentEditorPage extends GuiScreen {
         page = pager.currentPage();
 
         GuiDock.of(this)
-                .action(0, GuiTheme.named(Material.ARROW, GuiTheme.MUTED, "Back",
+                .action(BACK_SLOT % GuiLayouts.COLUMNS, GuiTheme.named(Material.ARROW, GuiTheme.MUTED, "Back",
                         message("gui.enchant-back-hint")), (p, e) -> {
                     SoundManager.playClick(p);
                     back(p);
@@ -449,12 +448,12 @@ public final class EnchantmentEditorPage extends GuiScreen {
                     page = target;
                     refresh();
                 })
-                .action(7, GuiTheme.named(Material.LIME_DYE, GuiTheme.GREEN + "<bold>", "Apply Enchants",
+                .action(APPLY_SLOT % GuiLayouts.COLUMNS, GuiTheme.named(Material.LIME_DYE, GuiTheme.GREEN + "<bold>", "Apply Enchants",
                         message("gui.enchant-apply-hint")), (p, e) -> {
                     SoundManager.playClick(p);
                     apply(p);
                 })
-                .action(8, GuiTheme.dangerTool(Material.BARRIER, "Cancel",
+                .action(CANCEL_SLOT % GuiLayouts.COLUMNS, GuiTheme.dangerTool(Material.BARRIER, "Cancel",
                         message("gui.enchant-cancel-hint"), "Click", "revert"), (p, e) -> {
                     SoundManager.playClick(p);
                     cancel(p);

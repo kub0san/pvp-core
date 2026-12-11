@@ -83,7 +83,7 @@ public final class KitRoomPage extends GuiScreen {
     protected void renderChrome(StaticPane chrome) {
         KitRoomDataManager room = kits().kitRoomDataManager();
         int count = room.getPageCount();
-        int current = view.current;
+        int current = clampPage(view.current, count);
         boolean staff = player.hasPermission("perplayerkit.editkitroom");
 
         int first = view.firstTab(count);
@@ -138,7 +138,7 @@ public final class KitRoomPage extends GuiScreen {
 
         chrome.addItem(wrap(GuiTheme.named(Material.BEACON, GuiTheme.GOLD + "<bold>", "Refill page", GuiTheme.dim("Restock every item"), GuiTheme.hint("Click", "refill")), (p, e) -> {
             SoundManager.playClick(p);
-            showPage(view.current);
+            showPage(current);
         }, player), REFILL_SLOT - GuiLayouts.FOOTER_START, editorFooterRow());
     }
 

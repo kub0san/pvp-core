@@ -56,7 +56,6 @@ public final class TrimEditorPage extends GuiScreen {
     static final int ROWS = GuiLayouts.COSMETIC_BROWSER_ROWS;
     static final int ENTRIES_PER_PAGE = GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE;
     static final int MODE_SLOT = GuiLayouts.COSMETIC_TRIM_MODE_SLOT;
-    static final int PAGE_SLOT = GuiLayouts.COSMETIC_TRIM_PAGE_SLOT;
     static final int REMOVE_SLOT = GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT;
     static final int BACK_SLOT = GuiLayouts.COSMETIC_TRIM_BACK_SLOT;
 
@@ -324,7 +323,7 @@ public final class TrimEditorPage extends GuiScreen {
         String switchName = mode == Mode.PATTERN ? "Materials" : "Patterns";
 
         GuiDock.of(this)
-                .action(0, GuiTheme.named(switchIcon, GuiTheme.GOLD + "<bold>", switchName,
+                .action(MODE_SLOT % GuiLayouts.COLUMNS, GuiTheme.named(switchIcon, GuiTheme.GOLD + "<bold>", switchName,
                         GuiTheme.dim("Switch trim category"), GuiTheme.hint("Click", "switch")), (p, e) -> {
                     SoundManager.playClick(p);
                     switchMode();
@@ -333,12 +332,12 @@ public final class TrimEditorPage extends GuiScreen {
                     page = target;
                     refresh();
                 })
-                .action(7, GuiTheme.dangerTool(Material.BARRIER, "Remove Trim",
+                .action(REMOVE_SLOT % GuiLayouts.COLUMNS, GuiTheme.dangerTool(Material.BARRIER, "Remove Trim",
                         "Clear this item's trim", "Click", "remove"), (p, e) -> {
                     SoundManager.playClick(p);
                     remove(p);
                 })
-                .action(8, GuiTheme.back(), (p, e) -> {
+                .action(BACK_SLOT % GuiLayouts.COLUMNS, GuiTheme.back(), (p, e) -> {
                     SoundManager.playClick(p);
                     CustomizePage.reopen(gui, p, session, session.targetSlot(), kitSlot);
                 })
