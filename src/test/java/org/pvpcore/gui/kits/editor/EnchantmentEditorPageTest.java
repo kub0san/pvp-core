@@ -355,6 +355,111 @@ class EnchantmentEditorPageTest {
         assertFalse(session.isStaged(3));
     }
 
+    private static ItemFilter disabledRestrictedFilter() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("item-filter.enabled", false);
+        return filter(config); // 2-arg seam: customize defaults false/false
+    }
+
+    private static ItemStack withEnchant(ItemStack source, Enchantment enchantment, int level) {
+        ItemStack item = source.clone();
+        ItemMeta meta = item.getItemMeta();
+        meta.addEnchant(enchantment, level, true);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack legacySword() {
+        ItemStack sword = withEnchant(new ItemStack(Material.DIAMOND_SWORD), Enchantment.SHARPNESS, 9);
+        return withEnchant(sword, Enchantment.SMITE, 1);
+    }
+
+    @Test
+    void grandfatherAllowsUnrelatedRemovalAndLoweringRejectsRaiseAndNewConflict() throws Exception {
+        ItemFilter filter = disabledRestrictedFilter();
+        ItemStack entry = legacySword();
+        assertFalse(filter.allowed(entry), "precondition: legacy sword is illegal under default policy");
+
+        ItemStack unrelated = EnchantmentEditorPage.withLevel(entry, Enchantment.UNBREAKING, 1);
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry, unrelated), "unrelated valid add");
+
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS, 0)), "removal");
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS,
+                        Enchantment.SHARPNESS.getMaxLevel())), "left-click clamp-down to vanilla max");
+
+        assertFalse(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS, 10)), "raising a violator");
+        assertFalse(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.BANE_OF_ARTHROPODS, 1)), "new conflicting enchant");
+
+        assertFalse(EnchantmentEditorPage.grandfatherAllows(null, entry, entry.clone()), "null filter fails closed");
+        assertFalse(EnchantmentEditorPage.grandfatherAllows(filter, null, entry.clone()),
+                "null entry snapshot means strict allowed only");
+
+        // Unchanged keeping stages via Apply/Back path (stageIfAllowed with the grandfather predicate).
+        CustomizeSession session = session(Material.DIAMOND_SWORD, 3);
+        session.selectTarget(3);
+        assertTrue(EnchantmentEditorPage.stageIfAllowed(session, entry.clone(),
+                item -> EnchantmentEditorPage.grandfatherAllows(filter, entry, item)),
+                "unchanged Apply/Back staging");
+        assertFalse(EnchantmentEditorPage.stageIfAllowed(session,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS, 10),
+                item -> EnchantmentEditorPage.grandfatherAllows(filter, entry, item)),
+                "raised candidate must not stage");
+    }
+
+    @Test
+    void grandfatherNonApplicableOnStickIsRemovalOnly() throws Exception {
+        ItemFilter filter = disabledRestrictedFilter();
+        ItemStack stick = new ItemStack(Material.STICK);
+        assertFalse(Enchantment.SHARPNESS.canEnchantItem(stick), "precondition: SHARPNESS not applicable to stick");
+        ItemStack entry = withEnchant(stick, Enchantment.SHARPNESS, 9);
+
+        assertFalse(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS,
+                        Enchantment.SHARPNESS.getMaxLevel())),
+                "left-click clamp-and-keep of a non-applicable enchant is rejected");
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry,
+                EnchantmentEditorPage.withLevel(entry, Enchantment.SHARPNESS, 0)), "right-click removal");
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry, entry.clone()),
+                "unchanged keeping incl. non-applicable allowed");
+    }
+
+    @Test
+    void badgeShowsConflictBlockedUnderDisabledRestrictedFilter() throws Exception {
+        ItemStack[] kit = new ItemStack[41];
+        kit[3] = legacySword();
+        CustomizeSession session = new CustomizeSession(kit);
+        EnchantmentEditorPage page = new EnchantmentEditorPage(gui, viewer, session, 3, 3,
+                new EnchantmentCatalog(List.of(Enchantment.SHARPNESS, Enchantment.SMITE)));
+        Field filterField = EnchantmentEditorPage.class.getDeclaredField("filter");
+        filterField.setAccessible(true);
+        filterField.set(page, disabledRestrictedFilter());
+
+        page.paintForTest();
+        ItemStack icon = page.paintedContent().get(0).getItem();
+        String lore = icon.getItemMeta().lore().stream()
+                .map(c -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c))
+                .reduce("", (a, b) -> a + " " + b);
+        assertTrue(lore.contains("Incompatible with this item"), lore);
+    }
+
+    @Test
+    void grandfatherUnrestrictedPolicyAcceptsOverLevelledAndConflicting() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("item-filter.enabled", true);
+        config.set("item-filter.enchantments.allow-over-levelled", true);
+        config.set("item-filter.enchantments.allow-incompatible", true);
+        ItemFilter filter = filter(config);
+        ItemStack entry = new ItemStack(Material.DIAMOND_SWORD);
+        ItemStack candidate = legacySword();
+
+        assertEquals(ItemFilter.UNBOUNDED_ENCHANT_LEVEL, filter.effectiveMaxLevel(entry, Enchantment.SHARPNESS));
+        assertTrue(EnchantmentEditorPage.grandfatherAllows(filter, entry, candidate));
+    }
+
     private static ItemStack enchantedSword() {
         ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
         sword.addEnchantment(Enchantment.SHARPNESS, 1);

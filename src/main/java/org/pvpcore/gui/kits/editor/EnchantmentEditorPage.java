@@ -93,8 +93,8 @@ public final class EnchantmentEditorPage extends GuiScreen {
         this.entrySnapshot = this.draft == null ? null : this.draft.clone();
         this.initialEnchantCount = enchantCount(draft);
         this.filter = gui.kits() == null ? null : gui.kits().itemFilter();
-        // No filter means no validated staging path: fail closed rather than bypass policy.
-        this.validator = this.filter == null ? item -> false : this.filter::allowed;
+        // Entry-snapshot-aware: clicks and Apply/Back staging share one predicate. Null filter still fails closed inside it.
+        this.validator = candidate -> grandfatherAllows(this.filter, this.entrySnapshot, candidate);
         this.catalog = catalog == null ? new EnchantmentCatalog() : catalog;
         gui.registerCustomizeScreen(player.getUniqueId());
     }
@@ -341,7 +341,7 @@ public final class EnchantmentEditorPage extends GuiScreen {
 
     private Component statusLine(Enchantment enchantment) {
         boolean incompatible = !canEnchant(draft, enchantment) || apiConflict(draft, enchantment);
-        Status status = status(filter != null && filter.enabled(),
+        Status status = status(filter != null,
                 filter != null && filter.allowsIncompatible(draft), incompatible);
         return switch (status) {
             case CONFLICT_BLOCKED -> deserialize(message("gui.enchant-conflict-blocked"));
@@ -512,6 +512,76 @@ public final class EnchantmentEditorPage extends GuiScreen {
         }
         result.setItemMeta(meta);
         return result;
+    }
+
+    /**
+     * Entry-snapshot-aware predicate shared by clicks and Apply/Back staging: strict
+     * {@code allowed} passes outright; otherwise every remaining enchant violation must
+     * already exist at entry at a level {@code >=} the candidate's (unchanged keeping or
+     * lowering). Non-applicable enchants are removal-only (unchanged keeping allowed, any
+     * changed level rejected). Both maps are compared on books (applied + stored).
+     */
+    static boolean grandfatherAllows(ItemFilter filter, ItemStack entrySnapshot, ItemStack candidate) {
+        if (filter == null) return false;
+        if (candidate == null) return false;
+        if (filter.allowed(candidate)) return true;
+        if (entrySnapshot == null) return false; // strict already failed above
+        if (!filter.allowedIgnoringEnchants(candidate)) return false;
+        return grandfatheredInMap(filter, entrySnapshot, candidate, false)
+                && grandfatheredInMap(filter, entrySnapshot, candidate, true);
+    }
+
+    private static boolean grandfatheredInMap(ItemFilter filter, ItemStack entrySnapshot, ItemStack candidate, boolean stored) {
+        Map<Enchantment, Integer> candidateMap = enchantMap(candidate, stored);
+        if (candidateMap == null || candidateMap.isEmpty()) return true;
+        Map<Enchantment, Integer> entryMap = enchantMap(entrySnapshot, stored);
+        if (entryMap == null) entryMap = Map.of();
+        boolean allowIncompatible = filter.allowsIncompatible(candidate);
+        for (var entry : candidateMap.entrySet()) {
+            Enchantment enchantment = entry.getKey();
+            int candidateLevel = entry.getValue();
+            if (candidateLevel < 1) {
+                int entryLevel = entryMap.getOrDefault(enchantment, 0);
+                if (entryLevel < candidateLevel) return false;
+                continue;
+            }
+            int max = filter.effectiveMaxLevel(candidate, enchantment);
+            boolean overLevelled = max != ItemFilter.UNBOUNDED_ENCHANT_LEVEL && candidateLevel > max;
+            boolean nonApplicable = !allowIncompatible && !stored && !canEnchantItem(candidate, enchantment);
+            boolean conflicting = !allowIncompatible && conflictsInMap(candidateMap, enchantment);
+            if (!overLevelled && !nonApplicable && !conflicting) continue;
+            int entryLevel = entryMap.getOrDefault(enchantment, 0);
+            if (entryLevel == 0 || candidateLevel > entryLevel) return false;
+            if (nonApplicable && candidateLevel != entryLevel) return false; // removal-only
+        }
+        return true;
+    }
+
+    private static Map<Enchantment, Integer> enchantMap(ItemStack item, boolean stored) {
+        if (item == null) return Map.of();
+        if (!stored) return item.getEnchantments();
+        ItemMeta meta = item.getItemMeta();
+        return meta instanceof EnchantmentStorageMeta book ? book.getStoredEnchants() : Map.of();
+    }
+
+    private static boolean conflictsInMap(Map<Enchantment, Integer> map, Enchantment enchantment) {
+        for (Enchantment other : map.keySet()) {
+            if (other == null || other.equals(enchantment)) continue;
+            try {
+                if (enchantment.conflictsWith(other) || other.conflictsWith(enchantment)) return true;
+            } catch (RuntimeException | LinkageError ignored) {
+                // A broken enchantment is never treated as a conflict.
+            }
+        }
+        return false;
+    }
+
+    private static boolean canEnchantItem(ItemStack item, Enchantment enchantment) {
+        try {
+            return enchantment.canEnchantItem(item);
+        } catch (RuntimeException | LinkageError ignored) {
+            return false;
+        }
     }
 
     /** Only a candidate accepted by the item filter can ever reach the session. */
