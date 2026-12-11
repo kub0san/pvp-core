@@ -69,8 +69,8 @@ public final class GuiLayouts {
     public static final int KIT_ROOM_CONTENT_START = 0;
     public static final int KIT_ROOM_CONTENT_END = KitContents.ROOM_SIZE; // 45, exclusive; row 5 is the footer
 
-    /** The kit-room page list shows 18 pages, on the two content rows under the top frame. */
-    public static final int KIT_ROOM_PAGES_PER_SCREEN = 18;
+    /** The kit-room page list shows 36 pages, on the four content rows under the top frame. */
+    public static final int KIT_ROOM_PAGES_PER_SCREEN = 36;
 
     // ---- Kit room editor footer ----
     public static final int FOOTER_SAVE_COL = 8;
@@ -183,13 +183,13 @@ public final class GuiLayouts {
     public static final int ROWS_DOCK_TOOLS = 5;
     public static final int DOCK_TOOLS_ROW = BORDER_CONTENT_START + 1;
 
-    /** Top frame, two content rows, dock (page list, settings hub). */
+    /** Top frame, two content rows, dock (RTP region settings). */
     public static final int ROWS_DOCK_LIST18 = rowsFor(2);
-    /** Top frame, three content rows, dock (settings group / list, RTP management). */
-    public static final int ROWS_DOCK_LIST27 = rowsFor(3);
-    /** Top frame, tabs + two kit rows, dock. */
-    public static final int ROWS_PREMADE_DOCK = rowsFor(3);
-    public static final int PREMADE_KITS_PER_PAGE_DOCK = 2 * COLUMNS;
+    /** Top frame, four content rows, dock (settings hub / group / list, kit-room pages, RTP management). */
+    public static final int ROWS_DOCK_LIST36 = rowsFor(4);
+    /** Top frame, tabs + three kit rows, dock. */
+    public static final int ROWS_PREMADE_DOCK = rowsFor(4);
+    public static final int PREMADE_KITS_PER_PAGE_DOCK = 3 * COLUMNS;
     public static final int DOCK_ACTION_COL_A = 7;
     public static final int DOCK_ACTION_COL_B = 8;
 

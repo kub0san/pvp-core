@@ -13,9 +13,9 @@ import java.util.Locale;
  * Behaviour/staging lives in {@link GuiSettingsSupport}.
  */
 public final class GuiSettingsSchema {
-    public static final int GROUPS_PER_SCREEN = 18;
-    public static final int SETTINGS_PER_SCREEN = 27;
-    public static final int ENTRIES_PER_SCREEN = 27;
+    public static final int GROUPS_PER_SCREEN = 36;
+    public static final int SETTINGS_PER_SCREEN = 36;
+    public static final int ENTRIES_PER_SCREEN = 36;
 
     public enum Kind { TOGGLE, NUMBER, CHOICE, TEXT, MATERIAL, LIST, LOCKED }
     public enum Impact { LIVE, RELOAD, RESTART }

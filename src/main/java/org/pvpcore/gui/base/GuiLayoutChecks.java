@@ -302,10 +302,10 @@ public final class GuiLayoutChecks {
         assertEqual("KIT_ROOM_CONTENT_END", GuiLayouts.KIT_ROOM_CONTENT_END,
                 GuiLayouts.EDITOR_FOOTER_ROW * GuiLayouts.COLUMNS);
 
-        // The kit-room page list shows 18 pages on rows 1-2, so it needs a top
-        // frame, two content rows, a footer and a bottom frame.
+        // The kit-room page list shows 36 pages on rows 1-4, so it needs a top
+        // frame, four content rows and a dock.
         assertEqual("KIT_ROOM_PAGES_PER_SCREEN", GuiLayouts.KIT_ROOM_PAGES_PER_SCREEN,
-                2 * GuiLayouts.COLUMNS);
+                4 * GuiLayouts.COLUMNS);
     }
 
     /**
@@ -366,10 +366,10 @@ public final class GuiLayoutChecks {
      * and the pager shows an empty page.
      */
     private static void checkSettingsCapacity() {
-        // Dock screens: the hub holds 2 rows of groups, group and list screens 3 rows.
-        assertEqual("GROUPS_PER_SCREEN", GuiSettingsSchema.GROUPS_PER_SCREEN, 2 * GuiLayouts.COLUMNS);
-        assertEqual("SETTINGS_PER_SCREEN", GuiSettingsSchema.SETTINGS_PER_SCREEN, 3 * GuiLayouts.COLUMNS);
-        assertEqual("ENTRIES_PER_SCREEN", GuiSettingsSchema.ENTRIES_PER_SCREEN, 3 * GuiLayouts.COLUMNS);
+        // Dock screens: the hub, group and list screens each hold 4 rows.
+        assertEqual("GROUPS_PER_SCREEN", GuiSettingsSchema.GROUPS_PER_SCREEN, 4 * GuiLayouts.COLUMNS);
+        assertEqual("SETTINGS_PER_SCREEN", GuiSettingsSchema.SETTINGS_PER_SCREEN, 4 * GuiLayouts.COLUMNS);
+        assertEqual("ENTRIES_PER_SCREEN", GuiSettingsSchema.ENTRIES_PER_SCREEN, 4 * GuiLayouts.COLUMNS);
     }
 
     /** Bordered dock screens are "content rows + 2": top frame and dock bookend the content. */
@@ -383,8 +383,8 @@ public final class GuiLayoutChecks {
         assertEqual("ROWS_DOCK_TOOLS", GuiLayouts.ROWS_DOCK_TOOLS, GuiLayouts.rowsFor(3));
         assertEqual("DOCK_TOOLS_ROW", GuiLayouts.DOCK_TOOLS_ROW, GuiLayouts.contentRow(1));
         assertEqual("ROWS_DOCK_LIST18", GuiLayouts.ROWS_DOCK_LIST18, GuiLayouts.rowsFor(2));
-        assertEqual("ROWS_DOCK_LIST27", GuiLayouts.ROWS_DOCK_LIST27, GuiLayouts.rowsFor(3));
-        assertEqual("ROWS_PREMADE_DOCK", GuiLayouts.ROWS_PREMADE_DOCK, GuiLayouts.rowsFor(3));
+        assertEqual("ROWS_DOCK_LIST36", GuiLayouts.ROWS_DOCK_LIST36, GuiLayouts.rowsFor(4));
+        assertEqual("ROWS_PREMADE_DOCK", GuiLayouts.ROWS_PREMADE_DOCK, GuiLayouts.rowsFor(4));
         assertEqual("TABS_ROW", GuiLayouts.TABS_ROW, GuiLayouts.BORDER_CONTENT_START);
         assertEqual("PREMADE_CONTENT_ROW_ONE", GuiLayouts.PREMADE_CONTENT_ROW_ONE, GuiLayouts.contentRow(1));
         assertEqual("ROWS_CONFIRM", GuiLayouts.ROWS_CONFIRM, GuiLayouts.rowsFor(2));

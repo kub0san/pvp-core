@@ -19,13 +19,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Premade kits. 5 bordered rows:
+ * Premade kits. 6 bordered rows:
  *
  * <pre>
  *  row 0     top glass frame
  *  row 1     category tabs (All + one per category; arrows scroll when there are many)
- *  rows 2-3  18 kit cards per page
- *  row 4     dock: Back, pager, and for staff "New category" / "New kit"
+ *  rows 2-4  27 kit cards per page
+ *  row 5     dock: Back, pager, and for staff "New category" / "New kit"
  * </pre>
  */
 public final class PremadePage extends GuiScreen {

@@ -241,6 +241,17 @@ class GuiLayoutChecksTest {
     }
 
     @Test
+    void borderedListsShowFourContentRows() {
+        assertDoesNotThrow(GuiLayoutChecks::verify);
+        assertEquals(36, GuiSettingsSchema.GROUPS_PER_SCREEN);
+        assertEquals(36, GuiSettingsSchema.SETTINGS_PER_SCREEN);
+        assertEquals(36, GuiSettingsSchema.ENTRIES_PER_SCREEN);
+        assertEquals(36, GuiLayouts.KIT_ROOM_PAGES_PER_SCREEN);
+        assertEquals(27, GuiLayouts.PREMADE_KITS_PER_PAGE_DOCK);
+        assertEquals(GuiLayouts.rowsFor(4), GuiLayouts.ROWS_PREMADE_DOCK);
+    }
+
+    @Test
     void editorContentAndControlsDoNotOverlap() {
         assertEquals(5, GuiLayouts.ROWS_EDITOR_KIT);
         assertEquals(4, GuiLayouts.ROWS_EDITOR_EC);

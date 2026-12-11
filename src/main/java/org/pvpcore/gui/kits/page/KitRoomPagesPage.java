@@ -9,7 +9,7 @@ import org.pvpcore.gui.kits.GUI;
 import org.pvpcore.util.kits.SoundManager;
 
 /**
- * Staff: the kit-room page list. Bordered: 18 pages on two content rows, dock with
+ * Staff: the kit-room page list. Bordered: 36 pages on four content rows, dock with
  * back, pager, and "Add page".
  */
 public final class KitRoomPagesPage extends GuiScreen {
@@ -18,7 +18,7 @@ public final class KitRoomPagesPage extends GuiScreen {
     private int page;
 
     public KitRoomPagesPage(GUI gui, Player player, int page) {
-        super(gui, player, GuiLayouts.ROWS_DOCK_LIST18, GuiFrame.Density.BORDER, PERMISSION, null);
+        super(gui, player, GuiLayouts.ROWS_DOCK_LIST36, GuiFrame.Density.BORDER, PERMISSION, null);
         this.gui = gui;
         this.page = Math.max(0, page);
     }

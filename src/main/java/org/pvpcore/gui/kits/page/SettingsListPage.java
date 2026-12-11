@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A list-valued setting. Bordered: 27 entries on three content rows, dock with Back,
+ * A list-valued setting. Bordered: 36 entries on four content rows, dock with Back,
  * pager and "Add". Entries that are item names show their item.
  */
 public final class SettingsListPage extends GuiScreen {
@@ -23,7 +23,7 @@ public final class SettingsListPage extends GuiScreen {
     private List<String> entries;
 
     public SettingsListPage(GUI gui, Player player, GuiSettingsSchema.Def def, GuiSettingsSupport.Return back) {
-        super(gui, player, GuiLayouts.ROWS_DOCK_LIST27, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
+        super(gui, player, GuiLayouts.ROWS_DOCK_LIST36, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
         this.gui = gui;
         this.def = def;
         this.back = back;

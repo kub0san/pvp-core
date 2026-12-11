@@ -19,11 +19,11 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Admin RTP hub. Bordered: global settings on the first content row, 18 destinations
- * on the next two, dock with Close, pager and "+ Add destination".
+ * Admin RTP hub. Bordered: global settings on the first content row, 27 destinations
+ * on the next three, dock with Close, pager and "+ Add destination".
  */
 public final class RtpManagementPage extends GuiScreen {
-    private static final int PER_PAGE = 2 * GuiLayouts.COLUMNS;
+    private static final int PER_PAGE = 3 * GuiLayouts.COLUMNS;
 
     private final TeleportModule teleport;
     private final RtpModule rtp;
@@ -34,7 +34,7 @@ public final class RtpManagementPage extends GuiScreen {
 
     private RtpManagementPage(TeleportModule teleport, RtpModule rtp, Player player, int page) {
         super(GuiSessions.currentOr(JavaPlugin.getProvidingPlugin(RtpManagementPage.class)), player,
-                GuiLayouts.ROWS_DOCK_LIST27, GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
+                GuiLayouts.ROWS_DOCK_LIST36, GuiFrame.Density.BORDER, "pvpcore.teleportation.rtp.admin", null);
         this.teleport = teleport;
         this.rtp = rtp;
         this.nav = new RtpNavigation(teleport, rtp);

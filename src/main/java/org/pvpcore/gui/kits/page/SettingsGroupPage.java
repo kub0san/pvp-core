@@ -9,7 +9,7 @@ import org.pvpcore.util.kits.SoundManager;
 import java.util.List;
 
 /**
- * One settings group. Bordered: 27 settings on three content rows, dock below
+ * One settings group. Bordered: 36 settings on four content rows, dock below
  * (Back, pager, Discard/Save while changes are staged).
  */
 public final class SettingsGroupPage extends GuiScreen {
@@ -18,7 +18,7 @@ public final class SettingsGroupPage extends GuiScreen {
     public int page;
 
     public SettingsGroupPage(GUI gui, Player player, String groupName, int page) {
-        super(gui, player, GuiLayouts.ROWS_DOCK_LIST27, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
+        super(gui, player, GuiLayouts.ROWS_DOCK_LIST36, GuiFrame.Density.BORDER, "perplayerkit.admin", null);
         this.gui = gui;
         this.groupName = groupName;
         this.page = Math.max(0, page);
