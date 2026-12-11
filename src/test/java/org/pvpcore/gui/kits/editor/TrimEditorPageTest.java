@@ -52,15 +52,15 @@ class TrimEditorPageTest {
     }
 
     @Test
-    void pageUsesThreeRowsAndEighteenEntrySlots() throws Exception {
+    void pageUsesSixRowsAndTwentySevenEntrySlots() throws Exception {
         TrimEditorPage page = page(session(Material.DIAMOND_HELMET, 4), 4, 1);
         assertNotNull(page);
-        assertEquals(3, page.rows());
-        assertEquals(27, page.topSize());
-        assertEquals(18, TrimEditorPage.ENTRIES_PER_PAGE);
-        assertEquals(18, TrimEditorPage.entrySlots().size());
-        assertEquals(0, TrimEditorPage.entrySlots().get(0));
-        assertEquals(17, TrimEditorPage.entrySlots().get(17));
+        assertEquals(6, page.rows());
+        assertEquals(54, page.topSize());
+        assertEquals(27, TrimEditorPage.ENTRIES_PER_PAGE);
+        assertEquals(27, TrimEditorPage.entrySlots().size());
+        assertEquals(9, TrimEditorPage.entrySlots().get(0));
+        assertEquals(35, TrimEditorPage.entrySlots().get(26));
     }
 
     @Test

@@ -62,15 +62,15 @@ class EnchantmentEditorPageTest {
     }
 
     @Test
-    void pageUsesThreeRowsAndEighteenEntrySlots() throws Exception {
+    void pageUsesSixRowsAndTwentySevenEntrySlots() throws Exception {
         EnchantmentEditorPage page = page(session(Material.DIAMOND_SWORD, 0), 0, 1);
         assertNotNull(page);
         assertEquals(GuiLayouts.COSMETIC_BROWSER_ROWS, page.rows());
         assertEquals(GuiLayouts.COSMETIC_BROWSER_SIZE, page.topSize());
-        assertEquals(18, EnchantmentEditorPage.ENTRIES_PER_PAGE);
-        assertEquals(18, EnchantmentEditorPage.entrySlots().size());
-        assertEquals(0, EnchantmentEditorPage.entrySlots().getFirst());
-        assertEquals(17, EnchantmentEditorPage.entrySlots().getLast());
+        assertEquals(27, EnchantmentEditorPage.ENTRIES_PER_PAGE);
+        assertEquals(27, EnchantmentEditorPage.entrySlots().size());
+        assertEquals(9, EnchantmentEditorPage.entrySlots().getFirst());
+        assertEquals(35, EnchantmentEditorPage.entrySlots().getLast());
     }
 
     @Test
@@ -119,13 +119,13 @@ class EnchantmentEditorPageTest {
     @Test
     void pagerIsHiddenForEmptyAndSinglePageCatalogs() {
         assertFalse(EnchantmentEditorPage.showsPager(0));
-        assertFalse(EnchantmentEditorPage.showsPager(18));
-        assertTrue(EnchantmentEditorPage.showsPager(19));
+        assertFalse(EnchantmentEditorPage.showsPager(27));
+        assertTrue(EnchantmentEditorPage.showsPager(28));
 
         assertTrue(EnchantmentEditorPage.pageSlice(List.of(), 0).isEmpty());
         var entries = EnchantmentCatalog.entries();
-        assertEquals(Math.min(18, entries.size()), EnchantmentEditorPage.pageSlice(entries, 0).size());
-        assertEquals(Math.max(0, Math.min(18, entries.size() - 18)),
+        assertEquals(Math.min(27, entries.size()), EnchantmentEditorPage.pageSlice(entries, 0).size());
+        assertEquals(Math.max(0, Math.min(27, entries.size() - 27)),
                 EnchantmentEditorPage.pageSlice(entries, 1).size());
     }
 
@@ -201,32 +201,32 @@ class EnchantmentEditorPageTest {
 
     @Test
     void paintedSlotsAndReadOnlyPreviewMatchTheContract() throws Exception {
-        var injected = EnchantmentCatalog.entries().subList(0, 19).stream()
+        var injected = EnchantmentCatalog.entries().subList(0, 28).stream()
                 .map(EnchantmentCatalog.Entry::enchantment).toList();
         // A book draft shows every entry (stored enchants skip canEnchantItem), so the
-        // 19 injected entries fill two pages regardless of the visible-set filter.
+        // 28 injected entries fill two pages regardless of the visible-set filter.
         EnchantmentEditorPage page = new EnchantmentEditorPage(gui, viewer,
                 session(Material.ENCHANTED_BOOK, 3), 3, 3, new EnchantmentCatalog(injected));
         page.paintForTest();
 
         Map<Integer, GuiItem> content = page.paintedContent();
-        for (int slot = 0; slot <= 17; slot++) {
+        for (int slot = 9; slot <= 35; slot++) {
             assertTrue(content.containsKey(slot), "entry slot " + slot);
         }
-        for (int slot = 18; slot <= 20; slot++) {
+        for (int slot = 36; slot <= 38; slot++) {
             assertTrue(content.containsKey(slot), "card slot " + slot);
         }
         Map<Integer, GuiItem> firstChrome = page.paintedChrome();
-        for (int slot : List.of(21, 23, 24, 25, 26)) {
+        for (int slot : List.of(45, 49, 52, 53)) {
             assertTrue(firstChrome.containsKey(slot), "first-page nav slot " + slot);
         }
         page.pageForTest(1);
         page.paintForTest();
         Map<Integer, GuiItem> secondChrome = page.paintedChrome();
-        for (int slot : List.of(21, 22, 24, 25, 26)) {
+        for (int slot : List.of(45, 49, 52, 53)) {
             assertTrue(secondChrome.containsKey(slot), "second-page nav slot " + slot);
         }
-        assertDoesNotThrow(() -> content.get(18).callAction(null), "preview has no click handler");
+        assertDoesNotThrow(() -> content.get(36).callAction(null), "preview has no click handler");
     }
 
     @Test
@@ -443,7 +443,7 @@ class EnchantmentEditorPageTest {
         filterField.set(page, disabledRestrictedFilter());
 
         page.paintForTest();
-        ItemStack icon = page.paintedContent().get(0).getItem();
+        ItemStack icon = page.paintedContent().get(GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST).getItem();
         String lore = icon.getItemMeta().lore().stream()
                 .map(c -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c))
                 .reduce("", (a, b) -> a + " " + b);

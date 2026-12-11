@@ -74,9 +74,9 @@ class TrimPresentationTest {
         assertEquals(GuiLayouts.COSMETIC_BROWSER_ROWS, page.rows());
         assertEquals(GuiLayouts.COSMETIC_BROWSER_SIZE, page.topSize());
         assertEquals(GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE, TrimEditorPage.ENTRIES_PER_PAGE);
-        assertEquals(18, TrimEditorPage.ENTRIES_PER_PAGE);
-        assertEquals(0, TrimEditorPage.entrySlots().getFirst());
-        assertEquals(17, TrimEditorPage.entrySlots().getLast());
+        assertEquals(27, TrimEditorPage.ENTRIES_PER_PAGE);
+        assertEquals(9, TrimEditorPage.entrySlots().getFirst());
+        assertEquals(35, TrimEditorPage.entrySlots().getLast());
         assertEquals(GuiLayouts.COSMETIC_TRIM_MODE_SLOT, TrimEditorPage.MODE_SLOT);
         assertEquals(GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT, TrimEditorPage.REMOVE_SLOT);
         assertEquals(GuiLayouts.COSMETIC_TRIM_BACK_SLOT, TrimEditorPage.BACK_SLOT);
@@ -246,15 +246,14 @@ class TrimPresentationTest {
         page.paintForTest();
 
         Map<Integer, GuiItem> content = page.paintedContent();
-        assertTrue(lore(content.get(4)).contains("No trims available"), lore(content.get(4)));
-        for (int slot = 0; slot <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; slot++) {
-            if (slot != 4) {
+        assertTrue(lore(content.get(22)).contains("No trims available"), lore(content.get(22)));
+        for (int slot = GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST;
+             slot <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; slot++) {
+            if (slot != 22) {
                 assertNotNull(content.get(slot), "empty-state filler slot " + slot);
             }
         }
         Map<Integer, GuiItem> chrome = page.paintedChrome();
-        assertFalse(chrome.containsKey(GuiLayouts.COSMETIC_TRIM_PREV_SLOT));
-        assertFalse(chrome.containsKey(GuiLayouts.COSMETIC_TRIM_NEXT_SLOT));
         assertFalse(chrome.containsKey(GuiLayouts.COSMETIC_TRIM_PAGE_SLOT));
         assertTrue(chrome.containsKey(GuiLayouts.COSMETIC_TRIM_MODE_SLOT));
         assertTrue(chrome.containsKey(GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT));
@@ -263,10 +262,10 @@ class TrimPresentationTest {
     }
 
     @Test
-    void pagerVisibilityFollowsTheEightEntryPageSize() {
+    void pagerVisibilityFollowsTheTwentySevenEntryPageSize() {
         assertFalse(TrimEditorPage.showsPager(0));
-        assertFalse(TrimEditorPage.showsPager(18));
-        assertTrue(TrimEditorPage.showsPager(19));
+        assertFalse(TrimEditorPage.showsPager(27));
+        assertTrue(TrimEditorPage.showsPager(28));
     }
 
     private static CosmeticApplier applier() {

@@ -63,13 +63,13 @@ public final class GuiDock {
 
     /** A custom button in dock column {@code col} (0-8). Avoid 0 and 4 when back/pager are used. */
     public GuiDock action(int col, ItemStack item, GuiClick click) {
-        actions.put(col, GuiScreen.wrap(item, click, screen.player()));
+        actions.put(col, GuiScreen.wrap(screen.session().plugin(), item, click, screen.player()));
         return this;
     }
 
     public void applyTo(StaticPane chrome) {
         if (backClick != null) {
-            chrome.addItem(GuiScreen.wrap(GuiTheme.back(), (p, e) -> {
+            chrome.addItem(GuiScreen.wrap(screen.session().plugin(), GuiTheme.back(), (p, e) -> {
                 SoundManager.playClick(p);
                 backClick.on(p, e);
             }, screen.player()), COL_BACK, row);
@@ -79,7 +79,7 @@ public final class GuiDock {
             final int page = pager.currentPage();
             final int max = pager.maxPages();
 
-            chrome.addItem(GuiScreen.wrap(GuiTheme.pageItem(page, max),
+            chrome.addItem(GuiScreen.wrap(screen.session().plugin(), GuiTheme.pageItem(page, max),
                     (p, e) -> go(p, GuiTheme.pagerTarget(e.getClick(), page, max)),
                     screen.player()), COL_PAGE, row);
         }

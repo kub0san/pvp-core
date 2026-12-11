@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.pvpcore.util.kits.LocationFeature;
 
 /**
@@ -235,11 +236,27 @@ public abstract class GuiScreen {
 
     /** Wraps an item + click into a GuiItem, resolving the clicking player. */
     public static GuiItem wrap(ItemStack item, GuiClick click, Player fallback) {
+        return wrap(null, item, click, fallback);
+    }
+
+    /**
+     * Plugin-owned variant: the relocated IF jar resolves its owner from the classloader, which
+     * fails when IF comes from the test classpath. A null plugin keeps the resolving constructor.
+     */
+    public static GuiItem wrap(Plugin plugin, ItemStack item, GuiClick click, Player fallback) {
+        if (plugin == null) {
+            return new GuiItem(item, event -> {
+                Player clicker = event.getWhoClicked() instanceof Player p ? p : fallback;
+                if (clicker != null) {
+                    click.on(clicker, event);
+                }
+            });
+        }
         return new GuiItem(item, event -> {
             Player clicker = event.getWhoClicked() instanceof Player p ? p : fallback;
             if (clicker != null) {
                 click.on(clicker, event);
             }
-        });
+        }, plugin);
     }
 }

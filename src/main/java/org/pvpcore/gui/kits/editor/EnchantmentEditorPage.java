@@ -20,6 +20,7 @@ import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.features.kits.cosmetics.CustomizeSession;
 import org.pvpcore.features.kits.cosmetics.EnchantmentCatalog;
 import org.pvpcore.gui.base.GuiClick;
+import org.pvpcore.gui.base.GuiDock;
 import org.pvpcore.gui.base.GuiFrame;
 import org.pvpcore.gui.base.GuiGuard;
 import org.pvpcore.gui.base.GuiLayouts;
@@ -40,7 +41,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Compact three-row enchantment editor for one kit item.
+ * Bordered six-row enchantment editor for one kit item.
  *
  * <p>Clicks build a private draft: left-click advances one level and stays at the effective
  * maximum, right-click removes it. Every change is offered to the configured {@link ItemFilter}
@@ -53,8 +54,6 @@ public final class EnchantmentEditorPage extends GuiScreen {
     static final int ROWS = GuiLayouts.COSMETIC_BROWSER_ROWS;
     static final int ENTRIES_PER_PAGE = GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE;
     static final int BACK_SLOT = GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT;
-    static final int PREV_SLOT = GuiLayouts.COSMETIC_ENCHANT_PREV_SLOT;
-    static final int NEXT_SLOT = GuiLayouts.COSMETIC_ENCHANT_NEXT_SLOT;
     static final int APPLY_SLOT = GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT;
     static final int CANCEL_SLOT = GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT;
     static final int PAGE_SLOT = GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT;
@@ -80,7 +79,7 @@ public final class EnchantmentEditorPage extends GuiScreen {
 
     EnchantmentEditorPage(GUI gui, Player player, CustomizeSession session, int slot, int kitSlot,
                           EnchantmentCatalog catalog) {
-        super(gui, player, ROWS, GuiFrame.Density.NONE, "perplayerkit.kit", LocationFeature.KITS);
+        super(gui, player, ROWS, GuiFrame.Density.BORDER, "perplayerkit.kit", LocationFeature.KITS);
         this.gui = gui;
         this.session = session;
         this.kitSlot = kitSlot;
@@ -152,10 +151,12 @@ public final class EnchantmentEditorPage extends GuiScreen {
         return GuiMenuFactory.langTitle(kits, "gui.enchant-title", "slot", String.valueOf(slot));
     }
 
-    /** Raw inventory slots used for catalog entries: the first 18 slots of a three-row screen. */
+    /** Raw inventory slots used for catalog entries: below the top frame of a bordered screen. */
     static List<Integer> entrySlots() {
         List<Integer> slots = new ArrayList<>(ENTRIES_PER_PAGE);
-        for (int i = 0; i < ENTRIES_PER_PAGE; i++) slots.add(i);
+        for (int i = 0; i < ENTRIES_PER_PAGE; i++) {
+            slots.add(GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST + i);
+        }
         return List.copyOf(slots);
     }
 
@@ -290,14 +291,15 @@ public final class EnchantmentEditorPage extends GuiScreen {
     }
 
     private void paintEmpty(StaticPane content) {
-        for (int raw = 0; raw <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; raw++) {
-            if (raw == 4) continue;
+        for (int raw = GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST;
+             raw <= GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST; raw++) {
+            if (raw == 22) continue;
             content.addItem(display(GuiTheme.filler(kits())),
                     raw % GuiLayouts.COLUMNS, raw / GuiLayouts.COLUMNS);
         }
         ItemStack card = card(Material.BOOK, "Enchantments",
                 List.of(deserialize(message("gui.enchant-empty"))));
-        content.addItem(display(card), 4 % GuiLayouts.COLUMNS, 4 / GuiLayouts.COLUMNS);
+        content.addItem(display(card), 22 % GuiLayouts.COLUMNS, 22 / GuiLayouts.COLUMNS);
     }
 
     private void paintPreview(StaticPane content) {
@@ -437,45 +439,27 @@ public final class EnchantmentEditorPage extends GuiScreen {
         GuiPager pager = GuiPager.of(page, visible.size(), ENTRIES_PER_PAGE);
         page = pager.currentPage();
 
-        chrome.addItem(clickable(GuiTheme.named(Material.ARROW, GuiTheme.MUTED, "Back",
-                message("gui.enchant-back-hint")), (p, e) -> {
-            SoundManager.playClick(p);
-            back(p);
-        }), BACK_SLOT % GuiLayouts.COLUMNS, BACK_SLOT / GuiLayouts.COLUMNS);
-
-        if (showsPager(visible.size())) {
-            if (page > 0) {
-                chrome.addItem(clickable(GuiTheme.arrow(false, page - 1, pager.maxPages()), (p, e) -> {
+        GuiDock.of(this)
+                .action(0, GuiTheme.named(Material.ARROW, GuiTheme.MUTED, "Back",
+                        message("gui.enchant-back-hint")), (p, e) -> {
                     SoundManager.playClick(p);
-                    page--;
+                    back(p);
+                })
+                .pager(pager, target -> {
+                    page = target;
                     refresh();
-                }), PREV_SLOT % GuiLayouts.COLUMNS, PREV_SLOT / GuiLayouts.COLUMNS);
-            }
-            if (page < pager.maxPages() - 1) {
-                chrome.addItem(clickable(GuiTheme.arrow(true, page + 1, pager.maxPages()), (p, e) -> {
+                })
+                .action(7, GuiTheme.named(Material.LIME_DYE, GuiTheme.GREEN + "<bold>", "Apply Enchants",
+                        message("gui.enchant-apply-hint")), (p, e) -> {
                     SoundManager.playClick(p);
-                    page++;
-                    refresh();
-                }), NEXT_SLOT % GuiLayouts.COLUMNS, NEXT_SLOT / GuiLayouts.COLUMNS);
-            }
-            chrome.addItem(clickable(GuiTheme.pageItem(page, pager.maxPages()), (p, e) -> {
-                SoundManager.playClick(p);
-                page = (page + 1) % pager.maxPages();
-                refresh();
-            }), PAGE_SLOT % GuiLayouts.COLUMNS, PAGE_SLOT / GuiLayouts.COLUMNS);
-        }
-
-        chrome.addItem(clickable(GuiTheme.named(Material.LIME_DYE, GuiTheme.GREEN + "<bold>", "Apply Enchants",
-                message("gui.enchant-apply-hint")), (p, e) -> {
-            SoundManager.playClick(p);
-            apply(p);
-        }), APPLY_SLOT % GuiLayouts.COLUMNS, APPLY_SLOT / GuiLayouts.COLUMNS);
-
-        chrome.addItem(clickable(GuiTheme.dangerTool(Material.BARRIER, "Cancel",
-                message("gui.enchant-cancel-hint"), "Click", "revert"), (p, e) -> {
-            SoundManager.playClick(p);
-            cancel(p);
-        }), CANCEL_SLOT % GuiLayouts.COLUMNS, CANCEL_SLOT / GuiLayouts.COLUMNS);
+                    apply(p);
+                })
+                .action(8, GuiTheme.dangerTool(Material.BARRIER, "Cancel",
+                        message("gui.enchant-cancel-hint"), "Click", "revert"), (p, e) -> {
+                    SoundManager.playClick(p);
+                    cancel(p);
+                })
+                .applyTo(chrome);
     }
 
     // ------------------------------------------------------------------ editing

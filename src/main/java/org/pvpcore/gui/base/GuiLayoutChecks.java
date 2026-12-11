@@ -43,12 +43,13 @@ public final class GuiLayoutChecks {
         assertEqual("COSMETIC_HUB_ROWS", GuiLayouts.COSMETIC_HUB_ROWS, 3);
         assertEqual("COSMETIC_HUB_SIZE", GuiLayouts.COSMETIC_HUB_SIZE,
                 GuiLayouts.COSMETIC_HUB_ROWS * GuiLayouts.COLUMNS);
-        assertEqual("COSMETIC_BROWSER_ROWS", GuiLayouts.COSMETIC_BROWSER_ROWS, 3);
+        assertEqual("COSMETIC_BROWSER_ROWS", GuiLayouts.COSMETIC_BROWSER_ROWS, 6);
         assertEqual("COSMETIC_BROWSER_SIZE", GuiLayouts.COSMETIC_BROWSER_SIZE,
                 GuiLayouts.COSMETIC_BROWSER_ROWS * GuiLayouts.COLUMNS);
         assertEqual("COSMETIC_BROWSER_ENTRIES_PER_PAGE",
-                GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE, 18);
-        assertEqual("COSMETIC_BROWSER_ENTRY_FIRST", GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST, 0);
+                GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE, 27);
+        assertEqual("COSMETIC_BROWSER_ENTRY_FIRST", GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST,
+                GuiLayouts.BORDER_CONTENT_START * GuiLayouts.COLUMNS);
         assertEqual("COSMETIC_BROWSER_ENTRY_LAST", GuiLayouts.COSMETIC_BROWSER_ENTRY_LAST,
                 GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST
                         + GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE - 1);
@@ -61,21 +62,24 @@ public final class GuiLayoutChecks {
     }
 
     /**
-     * Three-row cosmetic screens. Package-private so tests can feed corrupt arrays and card
-     * slots through the exact code {@link #verify()} delegates to, without mutable statics.
-     * Legacy six-row customize slots overlap these numbers and are deliberately not compared.
+     * Cosmetic hub (three rows) and bordered browsers (six rows). Package-private so tests can
+     * feed corrupt arrays and card slots through the exact code {@link #verify()} delegates to,
+     * without mutable statics. Legacy six-row customize slots overlap these numbers and are
+     * deliberately not compared.
      */
     static void checkCosmeticLayouts(int[] hub, int[] enchantNav, int[] trimNav,
-                                     int entriesPerPage, int size,
+                                     int entriesPerPage, int hubSize, int browserSize,
                                      int preview, int state, int hint) {
         // Guard inputs first: a corrupt array must name the broken invariant, never NPE/AIOOBE.
         requireCosmeticArray("customise hub", hub, 9);
-        requireCosmeticArray("enchant nav", enchantNav, GuiLayouts.COLUMNS - 3);
-        requireCosmeticArray("trim nav", trimNav, GuiLayouts.COLUMNS - 3);
+        requireCosmeticArray("enchant nav", enchantNav, 4);
+        requireCosmeticArray("trim nav", trimNav, 4);
 
-        assertEqual("COSMETIC_BROWSER_ENTRIES_PER_PAGE", entriesPerPage, 18);
-        assertEqual("COSMETIC_BROWSER_SIZE", size, 27);
-        assertEqual("COSMETIC_HUB_SIZE", size, 27);
+        assertEqual("COSMETIC_BROWSER_ENTRIES_PER_PAGE", entriesPerPage, 27);
+        assertEqual("COSMETIC_HUB_SIZE", hubSize, 27);
+        assertEqual("COSMETIC_BROWSER_SIZE", browserSize, 54);
+        assertEqual("COSMETIC_BROWSER_ENTRY_FIRST", GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST,
+                GuiLayouts.BORDER_CONTENT_START * GuiLayouts.COLUMNS);
 
         // Hub cards and actions are pinned, not merely distinct.
         assertEqual("COSMETIC_HUB_INFO_SLOT", hub[0], 0);
@@ -88,22 +92,33 @@ public final class GuiLayoutChecks {
         assertEqual("COSMETIC_HUB_CANCEL_SLOT", hub[7], hub[6] + 2);
         assertEqual("COSMETIC_HUB_HINT_SLOT", hub[8], 21);
 
-        int entryLast = entriesPerPage - 1;
+        int entryLast = GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST + entriesPerPage - 1;
         if (entryLast >= preview) {
             throw new IllegalStateException("Cosmetic browser entries overlap the preview slot");
         }
+        assertEqual("browser preview slot", preview, entryLast + 1);
         assertEqual("browser state slot", state, preview + 1);
         assertEqual("browser hint slot", hint, state + 1);
 
-        assertCosmeticSlots("customise hub", hub, size);
+        assertCosmeticSlots("customise hub", hub, hubSize);
         assertCosmeticSlots("enchant browser",
-                cosmeticBrowserSlots(enchantNav, entriesPerPage, preview, state, hint), size);
+                cosmeticBrowserSlots(enchantNav, entriesPerPage, preview, state, hint), browserSize);
         assertCosmeticSlots("trim browser",
-                cosmeticBrowserSlots(trimNav, entriesPerPage, preview, state, hint), size);
+                cosmeticBrowserSlots(trimNav, entriesPerPage, preview, state, hint), browserSize);
 
-        // Both nav rows must start immediately after the injected hint slot.
-        assertEqual("cosmetic enchant nav first", enchantNav[0], hint + 1);
-        assertEqual("cosmetic trim nav first", trimNav[0], hint + 1);
+        // Browser nav lives in the dock row (last row), painted over the bottom frame.
+        assertNavInDockRow("cosmetic enchant nav", enchantNav);
+        assertNavInDockRow("cosmetic trim nav", trimNav);
+    }
+
+    private static void assertNavInDockRow(String name, int[] nav) {
+        int dockRow = GuiLayouts.COSMETIC_BROWSER_ROWS - 1;
+        for (int slot : nav) {
+            if (slot / GuiLayouts.COLUMNS != dockRow) {
+                throw new IllegalStateException(
+                        name + " slot " + slot + " is outside the dock row " + dockRow);
+            }
+        }
     }
 
     private static void requireCosmeticArray(String name, int[] slots, int expectedLength) {
@@ -121,7 +136,8 @@ public final class GuiLayoutChecks {
                                               int preview, int state, int hint) {
         int[] slots = new int[entriesPerPage + 3 + nav.length];
         int index = 0;
-        for (int slot = 0; slot < entriesPerPage; slot++) {
+        for (int slot = GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST;
+             slot < GuiLayouts.COSMETIC_BROWSER_ENTRY_FIRST + entriesPerPage; slot++) {
             slots[index++] = slot;
         }
         slots[index++] = preview;
@@ -166,16 +182,15 @@ public final class GuiLayoutChecks {
                         GuiLayouts.COSMETIC_HUB_HINT_SLOT
                 },
                 new int[]{
-                        GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT, GuiLayouts.COSMETIC_ENCHANT_PREV_SLOT,
-                        GuiLayouts.COSMETIC_ENCHANT_NEXT_SLOT, GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT,
-                        GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT, GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT
+                        GuiLayouts.COSMETIC_ENCHANT_BACK_SLOT, GuiLayouts.COSMETIC_ENCHANT_PAGE_SLOT,
+                        GuiLayouts.COSMETIC_ENCHANT_APPLY_SLOT, GuiLayouts.COSMETIC_ENCHANT_CANCEL_SLOT
                 },
                 new int[]{
-                        GuiLayouts.COSMETIC_TRIM_MODE_SLOT, GuiLayouts.COSMETIC_TRIM_PREV_SLOT,
-                        GuiLayouts.COSMETIC_TRIM_NEXT_SLOT, GuiLayouts.COSMETIC_TRIM_PAGE_SLOT,
+                        GuiLayouts.COSMETIC_TRIM_MODE_SLOT, GuiLayouts.COSMETIC_TRIM_PAGE_SLOT,
                         GuiLayouts.COSMETIC_TRIM_REMOVE_SLOT, GuiLayouts.COSMETIC_TRIM_BACK_SLOT
                 },
                 GuiLayouts.COSMETIC_BROWSER_ENTRIES_PER_PAGE,
+                GuiLayouts.COSMETIC_HUB_SIZE,
                 GuiLayouts.COSMETIC_BROWSER_SIZE,
                 GuiLayouts.COSMETIC_BROWSER_PREVIEW_SLOT,
                 GuiLayouts.COSMETIC_BROWSER_STATE_SLOT,
