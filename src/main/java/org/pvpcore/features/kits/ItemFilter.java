@@ -244,14 +244,10 @@ public class ItemFilter {
         ItemMeta meta = item.getItemMeta();
         if (meta instanceof EnchantmentStorageMeta book
                 && !allowedEnchants(item, book.getStoredEnchants(), caps, allowOver, allowIncompatible, true)) return false;
-        if (settings.enabled() && meta instanceof PotionMeta potion && rule.checksPotions()) {
-            for (PotionEffect effect : PotionEffectsCompat.baseEffects(potion)) if (!allowedEffect(effect, rule)) return false;
-            for (PotionEffect effect : potion.getCustomEffects()) if (!allowedEffect(effect, rule)) return false;
-        }
         return true;
     }
 
-    /** Non-enchant kit-room checks only; {@code true} when the item-filter is disabled, or item is null/air. */
+    /** Non-enchant checks plus potion rules (potion failures null items in {@link #filter}, unlike enchant-only failures which sanitize); {@code true} when the item-filter is disabled, or item is null/air. */
     public boolean allowedIgnoringEnchants(ItemStack item) {
         if (!settings.enabled() || item == null || item.getType().isAir()) return true;
         if (settings.kitRoomOnly() && !whitelist.contains(item.getType().name())) return false;
@@ -262,6 +258,10 @@ public class ItemFilter {
             if (!rule.unbreakable() && meta.isUnbreakable()) return false;
             if (!rule.attributes() && meta.hasAttributeModifiers()) return false;
             if (!rule.flags() && !meta.getItemFlags().isEmpty()) return false;
+        }
+        if (meta instanceof PotionMeta potion && rule.checksPotions()) {
+            for (PotionEffect effect : PotionEffectsCompat.baseEffects(potion)) if (!allowedEffect(effect, rule)) return false;
+            for (PotionEffect effect : potion.getCustomEffects()) if (!allowedEffect(effect, rule)) return false;
         }
         return true;
     }

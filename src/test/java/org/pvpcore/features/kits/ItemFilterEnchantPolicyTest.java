@@ -17,6 +17,9 @@ import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.inventory.ItemType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -389,6 +392,38 @@ class ItemFilterEnchantPolicyTest {
 
         assertEquals(ItemFilter.UNBOUNDED_ENCHANT_LEVEL, looseFilter.effectiveMaxLevel(book, Enchantment.SHARPNESS));
         assertTrue(looseFilter.allowed(bookWithStored(book, beyond)));
+    }
+
+    @Test
+    void potionViolationFailsIgnoringEnchantsAndFilterNullsInEnabledMode() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("item-filter.enabled", true);
+        config.set("item-filter.potions.max-level", 1);
+        ItemFilter filter = new ItemFilter(ItemFilterRules.parse(config), null);
+        ItemStack potion = overLevelPotion();
+
+        assertFalse(filter.allowed(potion));
+        assertFalse(filter.allowedIgnoringEnchants(potion));
+        assertNull(filter.filterItemStack(new ItemStack[]{potion})[0],
+                "potion failures keep pre-split whole-item nulling in enabled mode");
+    }
+
+    @Test
+    void potionViolationIgnoredWhenFilterDisabled() {
+        ItemStack potion = overLevelPotion();
+        ItemFilter filter = new ItemFilter(disabledSettings(), null);
+
+        assertTrue(filter.allowed(potion), "potion dimension stays off when filter disabled and item is enchant-clean");
+        assertTrue(filter.allowedIgnoringEnchants(potion));
+        assertEquals(Material.POTION, filter.filterItemStack(new ItemStack[]{potion})[0].getType());
+    }
+
+    private static ItemStack overLevelPotion() {
+        ItemStack potion = new ItemStack(Material.POTION);
+        PotionMeta meta = (PotionMeta) potion.getItemMeta();
+        meta.addCustomEffect(new PotionEffect(PotionEffectType.SPEED, 100, 1), true); // level 2 > cap 1
+        potion.setItemMeta(meta);
+        return potion;
     }
 
     private static ItemStack enchanted(ItemStack source, int level) {
