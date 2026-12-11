@@ -26,7 +26,7 @@ dependencies {
     // Compile against the oldest supported Paper API so the jar stays binary-compatible with
     // every server from 1.21.11 up to 26.4. APIs added after 1.21.11 are reached through
     // reflection; org.pvpcore.util.VersionSupport reports and compares the running version.
-    compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
     // PacketEvents 2.15.0 supports every Minecraft version this plugin targets (1.21.11-26.4).
     // Optional at runtime: Faster Crystals and Shield Fixes need it.
     compileOnly("com.github.retrooper:packetevents-spigot:2.15.0")
@@ -50,7 +50,7 @@ dependencies {
     // floor. Both test artifacts are JVM-25 only, so request their JVM 25 variants per
     // dependency; the configuration stays at Java 21, which keeps CommandAPI resolving its
     // plain (non-shadowed) jar. Packet/GUI behaviour still needs a real server.
-    testImplementation("io.papermc.paper:paper-api:26.3.build.200-stable") {
+    testImplementation("io.papermc.paper:paper-api:26.3.build.273-stable") {
         attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
     }
     testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.124.0") {
