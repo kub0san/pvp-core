@@ -6,8 +6,8 @@ pvp-core bundles the mechanics that used to live in separate plugins into a sing
 
 [![CI](https://github.com/kub0san/pvp-core/actions/workflows/ci.yml/badge.svg)](https://github.com/kub0san/pvp-core/actions/workflows/ci.yml)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Java](https://img.shields.io/badge/Java-21%2B%20runtime%20%2F%20JDK%2025%20to%20build-orange.svg)]()
-[![Paper](https://img.shields.io/badge/Paper-1.21.11%E2%80%9326.4-lightgrey.svg)]()
+![Java](https://img.shields.io/badge/Java-21%2B%20runtime%20%2F%20JDK%2025%20to%20build-orange.svg)
+![Paper](https://img.shields.io/badge/Paper-1.21.11%E2%80%9326.4-lightgrey.svg)
 
 ## Overview
 
