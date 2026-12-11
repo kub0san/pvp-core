@@ -55,7 +55,7 @@ class CustomizeServiceTest {
         server = MockBukkit.mock();
         player = server.addPlayer();
         rules = new CustomizeRules(true, false, false,
-                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of());
+                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of(), false, false);
         original = kit();
         session = new CustomizeSession(original);
         session.selectTarget(36);
@@ -149,7 +149,7 @@ class CustomizeServiceTest {
     @Test
     void disabledCosmeticsRejectContent() {
         rules = new CustomizeRules(false, false, false, 256,
-                java.util.Set.of(), java.util.Set.of());
+                java.util.Set.of(), java.util.Set.of(), false, false);
 
         assertEquals(ApplyResult.INVALID_CONTENT, service().commit(player, 1, session));
         assertEquals(0, saves.get());

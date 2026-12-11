@@ -19,7 +19,9 @@ public record CustomizeRules(
         boolean allowHoverEvents,
         int maxNameLength,
         Set<String> allowedTrimPatterns,
-        Set<String> allowedTrimMaterials) {
+        Set<String> allowedTrimMaterials,
+        boolean allowOverLevelledEnchants,
+        boolean allowIncompatibleEnchants) {
 
     public static final int DEFAULT_MAX_NAME_LENGTH = 256;
 
@@ -39,9 +41,26 @@ public record CustomizeRules(
         if (section == null) return defaults();
 
         Set<String> known = Set.of("enabled", "allow-click-events", "allow-hover-events",
-                "max-name-length", "allowed-trim-patterns", "allowed-trim-materials");
+                "max-name-length", "allowed-trim-patterns", "allowed-trim-materials", "enchantments");
         for (String key : section.getKeys(false)) {
             if (!known.contains(key)) warn.accept("customize." + key + ": unknown setting (ignored)");
+        }
+
+        boolean allowOver = false;
+        boolean allowIncompatible = false;
+        if (section.contains("enchantments")) {
+            ConfigurationSection enchants = section.getConfigurationSection("enchantments");
+            if (enchants == null) {
+                warn.accept("customize.enchantments: expected a section, using defaults");
+            } else {
+                for (String key : enchants.getKeys(false)) {
+                    if (!key.equals("allow-over-levelled") && !key.equals("allow-incompatible")) {
+                        warn.accept("customize.enchantments." + key + ": unknown setting (ignored)");
+                    }
+                }
+                allowOver = bool(enchants, "allow-over-levelled", false, warn, "customize.enchantments.");
+                allowIncompatible = bool(enchants, "allow-incompatible", false, warn, "customize.enchantments.");
+            }
         }
 
         return new CustomizeRules(
@@ -50,7 +69,9 @@ public record CustomizeRules(
                 bool(section, "allow-hover-events", false, warn),
                 clamped(section, "max-name-length", DEFAULT_MAX_NAME_LENGTH, 1, 1024, warn),
                 keys(section, "allowed-trim-patterns", warn),
-                keys(section, "allowed-trim-materials", warn));
+                keys(section, "allowed-trim-materials", warn),
+                allowOver,
+                allowIncompatible);
     }
 
     public boolean allowsTrimPattern(String id) { return allows(allowedTrimPatterns, id); }
@@ -59,7 +80,7 @@ public record CustomizeRules(
 
     private static CustomizeRules defaults() {
         return new CustomizeRules(false, false, false, DEFAULT_MAX_NAME_LENGTH,
-                Set.of(), Set.of());
+                Set.of(), Set.of(), false, false);
     }
 
     private static boolean allows(Set<String> allowed, String id) {
@@ -80,10 +101,14 @@ public record CustomizeRules(
     }
 
     private static boolean bool(ConfigurationSection section, String key, boolean fallback, Consumer<String> warn) {
+        return bool(section, key, fallback, warn, "customize.");
+    }
+
+    private static boolean bool(ConfigurationSection section, String key, boolean fallback, Consumer<String> warn, String prefix) {
         if (!section.contains(key)) return fallback;
         Object raw = section.get(key);
         if (!(raw instanceof Boolean value)) {
-            warn.accept("customize." + key + ": expected true or false, using " + fallback);
+            warn.accept(prefix + key + ": expected true or false, using " + fallback);
             return fallback;
         }
         return value;

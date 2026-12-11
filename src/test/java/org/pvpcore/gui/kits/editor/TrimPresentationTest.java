@@ -239,7 +239,7 @@ class TrimPresentationTest {
     void emptyCatalogShowsAnEmptyCardAndHidesThePager() throws Exception {
         CustomizeRules denyAll = new CustomizeRules(true, false, false,
                 CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of("minecraft:__none__"),
-                Set.of("minecraft:__none__"));
+                Set.of("minecraft:__none__"), false, false);
         CosmeticCatalog empty = CosmeticCatalog.fromRegistries(denyAll);
         TrimEditorPage page = new TrimEditorPage(gui, viewer, session(Material.DIAMOND_CHESTPLATE, 4),
                 4, 3, empty);
@@ -271,7 +271,7 @@ class TrimPresentationTest {
 
     private static CosmeticApplier applier() {
         CustomizeRules rules = new CustomizeRules(true, false, false,
-                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of());
+                CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of(), false, false);
         return new CosmeticApplier(rules, new CosmeticValidator(rules));
     }
 
@@ -287,7 +287,7 @@ class TrimPresentationTest {
                 List.of(new CosmeticCatalog.Entry(materialKey, materialLabel,
                         new ItemStack(Material.DIAMOND))),
                 new CustomizeRules(true, false, false,
-                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of()));
+                        CustomizeRules.DEFAULT_MAX_NAME_LENGTH, Set.of(), Set.of(), false, false));
     }
 
     private static ArmorTrim trim(ItemStack item) {
