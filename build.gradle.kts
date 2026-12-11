@@ -53,7 +53,7 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:26.3.build.200-stable") {
         attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
     }
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.124.0") {
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.133.0") {
         attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
     }
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
