@@ -63,11 +63,11 @@ public final class PracticeMainGui extends GuiScreen {
 
         place(content, 4, 1, button(Material.CHEST, GuiTheme.AQUA + "<bold>Edit bot inventory</bold>",
                         GuiTheme.hint("Click", "edit")),
-                (p, e) -> module.messages().notReady(p));
+                (p, e) -> BotInventoryEditorGui.open(module, p));
 
         place(content, 6, 1, button(Material.BOOK, GuiTheme.AQUA + "<bold>Load kit</bold>",
                         GuiTheme.hint("Click", "browse")),
-                (p, e) -> module.messages().notReady(p));
+                (p, e) -> BotKitSelectorGui.open(module, p));
 
         if (settings != null) {
             place(content, 1, 3, button(Material.FEATHER, GuiTheme.TEXT + "<bold>Ping</bold>",

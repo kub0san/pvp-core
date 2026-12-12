@@ -1,0 +1,151 @@
+package org.pvpcore.features.practice.gui;
+
+import com.github.stefvanschie.inventoryframework.gui.type.ChestGui;
+import com.github.stefvanschie.inventoryframework.pane.StaticPane;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.pvpcore.features.practice.PracticeModule;
+import org.pvpcore.features.practice.model.PracticeSession;
+import org.pvpcore.features.practice.model.BotSettings;
+import org.pvpcore.gui.base.GuiDock;
+import org.pvpcore.gui.base.GuiFrame;
+import org.pvpcore.gui.base.GuiGuard;
+import org.pvpcore.gui.base.GuiScreen;
+import org.pvpcore.gui.base.GuiSession;
+import org.pvpcore.gui.base.GuiTheme;
+import org.pvpcore.util.kits.SoundManager;
+
+/**
+ * 54-slot bot inventory template editor. Items dragged in from the player's
+ * inventory are cloned into the template; nothing ever moves between the
+ * template and the real inventory. Closing without Save discards the copy.
+ */
+public final class BotInventoryEditorGui extends GuiScreen {
+
+    private static final int COPY_SLOT = 45;
+    private static final int SAVE_SLOT = 49;
+    private static final int CLEAR_SLOT = 53;
+
+    private final PracticeModule module;
+    private final BotSettings settings;
+    private final ItemStack[] template;
+
+    public BotInventoryEditorGui(GuiSession session, Player player, PracticeModule module,
+                                 BotSettings settings) {
+        super(session, player, 6, GuiFrame.Density.BORDER, "pvpcore.practice.use", null);
+        this.module = module;
+        this.settings = settings;
+        this.template = settings.kitContents();
+    }
+
+    public static void open(PracticeModule module, Player player) {
+        PracticeSession session = module.manager() == null ? null
+                : module.manager().session(player.getUniqueId());
+        if (session == null) {
+            module.messages().notReady(player);
+            return;
+        }
+        new BotInventoryEditorGui(GuiSession.ofPlugin(module.plugin()), player,
+                module, session.settings()).show();
+    }
+
+    @Override
+    protected String title() {
+        return "Bot inventory";
+    }
+
+    @Override
+    protected void renderContent(StaticPane content) {
+        content.addItem(GuiScreen.wrap(session.plugin(), GuiTheme.named(Material.CHEST,
+                        GuiTheme.AQUA + "<bold>Copy my inventory</bold>",
+                        GuiTheme.hint("Click", "copy")),
+                (p, e) -> {
+                    SoundManager.playClick(p);
+                    ItemStack[] own = BotInventoryMapping.fromPlayerInventory(p.getInventory());
+                    System.arraycopy(own, 0, template, 0, template.length);
+                    refresh();
+                }, player), 0, 5);
+
+        content.addItem(GuiScreen.wrap(session.plugin(), GuiTheme.named(Material.LIME_DYE,
+                        GuiTheme.GREEN + "<bold>Save & back</bold>",
+                        GuiTheme.hint("Click", "save")),
+                (p, e) -> {
+                    SoundManager.playClick(p);
+                    settings.setKitContents(template, "custom");
+                    PracticeSession session = module.manager().session(p.getUniqueId());
+                    if (session != null && session.bot() != null && session.bot().bukkit() != null) {
+                        BotInventoryMapping.applyKit(session.bot().bukkit().getInventory(),
+                                template);
+                    }
+                    PracticeMainGui.open(module, p);
+                }, player), 4, 5);
+
+        content.addItem(GuiScreen.wrap(session.plugin(), GuiTheme.named(Material.BARRIER,
+                        GuiTheme.RED + "<bold>Clear</bold>",
+                        GuiTheme.hint("Click", "clear")),
+                (p, e) -> {
+                    SoundManager.playClick(p);
+                    java.util.Arrays.fill(template, null);
+                    refresh();
+                }, player), 8, 5);
+    }
+
+    @Override
+    protected void renderChrome(StaticPane chrome) {
+        GuiDock.of(this).back((p, e) -> {
+            SoundManager.playClick(p);
+            PracticeMainGui.open(module, p);
+        }).applyTo(chrome);
+    }
+
+    @Override
+    protected void afterInventory(Inventory inventory, boolean refresh) {
+        for (int slot = 0; slot < BotSettings.KIT_SLOTS; slot++) {
+            inventory.setItem(slot, BotInventoryMapping.cloneOrNull(template[slot]));
+        }
+    }
+
+    @Override
+    protected void protect(ChestGui chest) {
+        GuiGuard.editable(chest, "pvpcore.practice.use", null,
+                raw -> raw >= 0 && raw < BotSettings.KIT_SLOTS, topSize(),
+                this::onTopClick, null);
+        chest.setOnGlobalDrag(event -> {
+            ItemStack cursor = event.getCursor();
+            boolean touchedTemplate = false;
+            for (int raw : event.getRawSlots()) {
+                if (raw >= 0 && raw < BotSettings.KIT_SLOTS) {
+                    touchedTemplate = true;
+                    template[raw] = BotInventoryMapping.cloneOrNull(cursor);
+                }
+            }
+            if (touchedTemplate) {
+                event.setCancelled(true);
+                refresh();
+            }
+        });
+    }
+
+    private void onTopClick(InventoryClickEvent event) {
+        int raw = event.getRawSlot();
+        if (raw < 0 || raw >= BotSettings.KIT_SLOTS) {
+            return;
+        }
+        if (event.getAction() == org.bukkit.event.inventory.InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+            event.setCancelled(true);
+            return;
+        }
+        ItemStack cursor = event.getCursor();
+        if (cursor != null && !cursor.getType().isAir()) {
+            template[raw] = BotInventoryMapping.cloneOrNull(cursor);
+            event.setCancelled(true);
+            refresh();
+        } else if (template[raw] != null) {
+            // Never pull a template item into the player's inventory.
+            event.setCancelled(true);
+        }
+    }
+}
