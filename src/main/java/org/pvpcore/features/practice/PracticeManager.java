@@ -189,7 +189,33 @@ public final class PracticeManager {
 
     /** Opens the main GUI; replaced by the real screen in Task 5. */
     public void openGui(Player owner) {
-        messages(owner, "session-started");
+        if (plugin instanceof PvPCorePlugin pvp && pvp.practice() != null
+                && pvp.practice().manager() != null) {
+            org.pvpcore.features.practice.gui.PracticeMainGui.open(pvp.practice(), owner);
+        } else {
+            messages(owner, "session-started");
+        }
+    }
+
+    /** Summons the session bot. The NMS bridge is wired in Task 7. */
+    public void summon(Player owner) {
+        PracticeSession session = sessions.get(owner.getUniqueId());
+        if (session == null || session.bot() != null) {
+            return;
+        }
+        messages(owner, "not-ready");
+    }
+
+    /** Removes only the session bot. */
+    public void despawn(Player owner) {
+        PracticeSession session = sessions.get(owner.getUniqueId());
+        if (session == null || session.bot() == null) {
+            return;
+        }
+        unregisterBot(session.bot());
+        session.bot().destroy();
+        session.setBot(null);
+        messages(owner, "bot-despawned");
     }
 
     private void messages(Player player, String key, String... pairs) {

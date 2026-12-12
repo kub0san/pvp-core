@@ -102,6 +102,10 @@ public final class PracticeModule implements PvPCoreModule {
         return messages;
     }
 
+    public PvPCorePlugin plugin() {
+        return plugin;
+    }
+
     public PracticeManager manager() {
         return manager;
     }
