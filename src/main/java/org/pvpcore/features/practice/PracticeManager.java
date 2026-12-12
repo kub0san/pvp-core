@@ -214,6 +214,15 @@ public final class PracticeManager {
         return bots.containsKey(id);
     }
 
+    public PracticeSession sessionOfBot(UUID botId) {
+        for (PracticeSession session : sessions.values()) {
+            if (session.bot() != null && session.bot().uuid().equals(botId)) {
+                return session;
+            }
+        }
+        return null;
+    }
+
     /** Re-creates a dead bot once; a burst of lethal events collapses into one respawn. */
     public void respawnBot(UUID botId) {
         PracticeBot old = bots.get(botId);

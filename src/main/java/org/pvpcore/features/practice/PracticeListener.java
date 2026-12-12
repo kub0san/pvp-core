@@ -77,6 +77,51 @@ public final class PracticeListener implements Listener {
         manager.respawnBot(event.getEntity().getUniqueId());
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onBotDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player victim)
+                || !manager.isBot(victim.getUniqueId())) {
+            return;
+        }
+        PracticeSession session = manager.sessionOfBot(victim.getUniqueId());
+        if (session == null || event.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.VOID) {
+            return;
+        }
+        org.bukkit.entity.Entity damager = event.getDamager();
+        boolean owner = damager instanceof Player attacker
+                && attacker.getUniqueId().equals(session.ownerId());
+        if (!owner) {
+            event.setCancelled(true);
+            return;
+        }
+        org.pvpcore.features.practice.bot.PracticeBot bot = session.bot();
+        if (bot == null) {
+            return;
+        }
+        bot.onDamaged();
+        if (victim.isBlocking() && damager instanceof Player attacker
+                && org.bukkit.Tag.ITEMS_AXES.isTagged(
+                        attacker.getInventory().getItemInMainHand().getType())) {
+            bot.onShieldStunned();
+            int ticks = (int) Math.round(session.settings().getShieldCooldownSeconds() * 20);
+            org.bukkit.Bukkit.getScheduler().runTask(manager.plugin(), () -> {
+                if (bot.bukkit() != null && bot.bukkit().isValid()) {
+                    bot.bukkit().setCooldown(org.bukkit.Material.SHIELD, ticks);
+                }
+            });
+        }
+    }
+
+    @EventHandler
+    public void onBotResurrect(org.bukkit.event.entity.EntityResurrectEvent event) {
+        if (event.getEntity() instanceof Player player && manager.isBot(player.getUniqueId())) {
+            PracticeSession session = manager.sessionOfBot(player.getUniqueId());
+            if (session != null && session.bot() != null) {
+                session.bot().onTotemPop();
+            }
+        }
+    }
+
     @EventHandler
     public void onTeleport(PlayerTeleportEvent event) {
         PracticeSession session = manager.session(event.getPlayer().getUniqueId());

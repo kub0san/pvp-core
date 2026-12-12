@@ -64,6 +64,11 @@ public final class PracticeModule implements PvPCoreModule {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
             botTickTask = plugin.getServer().getScheduler().runTaskTimer(plugin,
                     () -> manager.tickBots(), 1L, 1L);
+            var combatManager = plugin.combat() == null ? null
+                    : plugin.combat().getCombatManager();
+            if (combatManager != null) {
+                combatManager.setTagVeto((a, b) -> manager.isBot(a) || manager.isBot(b));
+            }
         }
         plugin.getLogger().info("practice: " + (available() ? "enabled" : "disabled in config") + ".");
     }
@@ -85,6 +90,10 @@ public final class PracticeModule implements PvPCoreModule {
         if (dimension != null) {
             dimension.shutdown();
             dimension = null;
+        }
+        var combatManager = plugin.combat() == null ? null : plugin.combat().getCombatManager();
+        if (combatManager != null) {
+            combatManager.setTagVeto(null);
         }
     }
 
