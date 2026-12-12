@@ -36,6 +36,7 @@ import org.pvpcore.mechanic.legacyknockback.LegacyKnockbackMechanic;
 import org.pvpcore.mechanic.custompearlvelocity.CustomPearlVelocityMechanic;
 import org.pvpcore.features.teleport.TeleportModule;
 import org.pvpcore.features.combat.CombatTagFeature;
+import org.pvpcore.features.practice.PracticeModule;
 import org.pvpcore.module.ModuleLifecycle;
 import org.pvpcore.module.PvPCoreModule;
 import org.pvpcore.util.ConfigUpdater;
@@ -47,6 +48,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
     private final TeleportModule teleportation = new TeleportModule(this);
     private final Kits kits = new Kits();
     private final CombatTagFeature combat = new CombatTagFeature(this);
+    private final PracticeModule practice = new PracticeModule(this);
 
     private CoreConfig coreConfig;
     private Messages messages;
@@ -194,7 +196,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
     }
 
     private List<PvPCoreModule> featureModules() {
-        return List.of(generation, teleportation, kits, combat);
+        return List.of(generation, teleportation, kits, combat, practice);
     }
 
     private List<PvPCoreModule> featureModulesInEnableOrder() {
@@ -211,6 +213,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
             case "teleport" -> "Teleportation module failed to enable";
             case "kits" -> "Kits module failed to enable";
             case "combat" -> "Combat tag feature failed to enable";
+            case "practice" -> "Practice module failed to enable";
             default -> module.name() + " module failed to enable";
         };
     }
@@ -221,6 +224,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
             case "teleport" -> "Teleportation module";
             case "kits" -> "Kits module";
             case "combat" -> "Combat tag feature";
+            case "practice" -> "Practice module";
             default -> module.name() + " module";
         };
     }
@@ -266,6 +270,10 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
 
     public Kits kits() {
         return kits;
+    }
+
+    public PracticeModule practice() {
+        return practice;
     }
 
     public org.pvpcore.features.kits.KitsContext kitsContext() {

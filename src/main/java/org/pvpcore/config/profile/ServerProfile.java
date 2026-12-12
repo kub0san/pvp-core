@@ -17,21 +17,21 @@ public enum ServerProfile {
             mechanics("clumps", "consistentdurability"),
             false, true, true, false, true, "drop",
             true, true, true,
-            true, 15, true, 5, 5, true),
+            true, 15, true, 5, 5, true, false),
     PRACTICE(
             mechanics("fastercrystals", "shieldfixes", "shieldstun", "shieldsync",
                     "antitotemghost", "consistentipc", "legacypearls", "nospread",
                     "legacyprojectiles", "consistentdurability", "clumps"),
             true, true, true, true, true, "none",
             true, false, false,
-            false, 0, false, 0, 0, true),
+            false, 0, false, 0, 0, true, true),
     CRYSTAL(
             mechanics("fastercrystals", "shieldfixes", "shieldstun", "shieldsync",
                     "antitotemghost", "consistentipc", "legacypearls",
                     "consistentdurability", "clumps"),
             true, true, true, true, true, "drop",
             true, true, true,
-            false, 5, true, 3, 5, true);
+            false, 5, true, 3, 5, true, true);
 
     private final Map<String, Boolean> mechanics;
     private final boolean kitsEnabled;
@@ -49,6 +49,7 @@ public enum ServerProfile {
     private final int regearCommandCooldownSeconds;
     private final int regearDamageCooldownSeconds;
     private final boolean worldgenEnabled;
+    private final boolean practiceEnabled;
 
     ServerProfile(
             Map<String, Boolean> mechanics,
@@ -66,7 +67,8 @@ public enum ServerProfile {
             boolean kitOverflowDrop,
             int regearCommandCooldownSeconds,
             int regearDamageCooldownSeconds,
-            boolean worldgenEnabled) {
+            boolean worldgenEnabled,
+            boolean practiceEnabled) {
         this.mechanics = mechanics;
         this.kitsEnabled = kitsEnabled;
         this.teleportEnabled = teleportEnabled;
@@ -83,6 +85,7 @@ public enum ServerProfile {
         this.regearCommandCooldownSeconds = regearCommandCooldownSeconds;
         this.regearDamageCooldownSeconds = regearDamageCooldownSeconds;
         this.worldgenEnabled = worldgenEnabled;
+        this.practiceEnabled = practiceEnabled;
     }
 
     /** Every mechanic id mapped to on/off; ids not listed as on are off. */
@@ -148,6 +151,10 @@ public enum ServerProfile {
 
     public boolean worldgenEnabled() {
         return worldgenEnabled;
+    }
+
+    public boolean practiceEnabled() {
+        return practiceEnabled;
     }
 
     public static Optional<ServerProfile> parse(String name) {

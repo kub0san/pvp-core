@@ -20,7 +20,8 @@ public final class ConfigUpdater {
             new ConfigSpec("teleport/rtp.yml", List.of()),
             new ConfigSpec("rtp-gui.yml", List.of()),
             new ConfigSpec("worldgen/config.yml", List.of()),
-            new ConfigSpec("combat/config.yml", List.of())
+            new ConfigSpec("combat/config.yml", List.of()),
+            new ConfigSpec("practice/config.yml", List.of())
     );
 
     private ConfigUpdater() {

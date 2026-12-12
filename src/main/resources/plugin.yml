@@ -52,6 +52,11 @@ commands:
     usage: /rtpq [region|leave]
     permission: pvpcore.teleportation.rtpq
 
+  practice:
+    description: Practice against a configurable bot
+    usage: /practice [local|void|reset|leave]
+    permission: pvpcore.practice.use
+
 
   perplayerkit:
     usage: /<command>
@@ -249,6 +254,13 @@ permissions:
   pvpcore.combat.bypass:
     description: Exempt from combat-tag teleport and kit-action blocking
     default: false
+
+  pvpcore.practice.use:
+    description: Use /practice
+    default: true
+  pvpcore.practice.admin:
+    description: Administer practice sessions and arenas
+    default: op
 
   pvpcore.teleportation.*:
     description: All teleportation commands and bypasses

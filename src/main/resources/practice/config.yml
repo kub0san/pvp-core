@@ -1,0 +1,40 @@
+# Practice bot (/practice) configuration.
+enabled: true
+
+void-world:
+  # Enter the void arena by default when /practice is used without a mode.
+  default-enabled: true
+  world-name: pvpcore_practice
+  grid-spacing: 2048
+  platform-y: 100
+  platform-radius: 7
+  platform-material: STONE
+  arena-build-radius: 24
+  allow-block-changes: true
+  # Players below this Y in the arena are teleported back to the platform.
+  void-fall-y: 60
+
+local-spawn:
+  enabled: true
+  # The bot despawns when its owner is further than this (blocks).
+  max-distance: 32
+  # When false, explosion block damage near a practice bot is cleared.
+  allow-explosions: false
+
+# Refuse /practice while combat-tagged unless the player has pvpcore.combat.bypass.
+block-when-combat-tagged: true
+
+bot-defaults:
+  name: PracticeBot
+  ping-ms: 0
+  auto-totem: true
+  auto-shield: true
+  shield-cooldown-seconds: 5
+  regear-mode: "on-death"
+  regear-health-threshold: 6.0
+  knockback: true
+  natural-regen: true
+
+limits:
+  # This iteration supports exactly one bot per player; higher values are clamped to 1.
+  max-bots-per-player: 1

@@ -23,6 +23,7 @@ public final class CombatManager {
 
     private CombatConfig config; // main-thread only; replaced by reload()
     private final Map<UUID, CombatSession> sessions = new HashMap<>();
+    private java.util.function.BiPredicate<UUID, UUID> tagVeto = (attacker, victim) -> false;
 
     public CombatManager(CombatConfig config) {
         if (config == null) {
@@ -39,6 +40,14 @@ public final class CombatManager {
     /** Package-private config access for feature wiring and listeners. */
     CombatConfig config() {
         return config;
+    }
+
+    /**
+     * Optional pair predicate consulted before tagging (attacker, victim; either may be null).
+     * A true result means "never tag this pair" - used by practice bots.
+     */
+    public void setTagVeto(java.util.function.BiPredicate<UUID, UUID> veto) {
+        this.tagVeto = veto == null ? (attacker, victim) -> false : veto;
     }
 
     /** Swaps in a new validated config (e.g. after {@code /pvp-core reload}). Main thread only. */
@@ -88,6 +97,9 @@ public final class CombatManager {
         if (!config.enabled()) {
             return;
         }
+        if (tagVeto.test(playerId, opponentId)) {
+            return;
+        }
         long expiresAtNanos = saturatedAdd(System.nanoTime(), config.tagDurationNanos());
         sessions.put(playerId, new CombatSession(playerId, opponentId, cause, expiresAtNanos));
         sessions.put(opponentId, new CombatSession(opponentId, playerId, cause, expiresAtNanos));
@@ -107,6 +119,9 @@ public final class CombatManager {
             return;
         }
         UUID opponent = getSession(playerId).map(CombatSession::opponentId).orElse(null);
+        if (opponent != null && tagVeto.test(playerId, opponent)) {
+            return;
+        }
         long expiresAtNanos = saturatedAdd(System.nanoTime(), config.tagDurationNanos());
         sessions.put(playerId, new CombatSession(playerId, opponent, cause, expiresAtNanos));
     }
@@ -127,6 +142,9 @@ public final class CombatManager {
         UUID attackerId = context.attackerId();
         UUID victimId = context.victimId();
         if (victimId == null || attackerId.equals(victimId)) {
+            return;
+        }
+        if (tagVeto.test(attackerId, victimId)) {
             return;
         }
         long expiresAtNanos = saturatedAdd(System.nanoTime(), config.tagDurationNanos());
