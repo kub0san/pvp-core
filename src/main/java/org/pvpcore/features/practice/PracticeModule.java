@@ -6,6 +6,7 @@ import org.bukkit.event.HandlerList;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.config.Messages;
 import org.pvpcore.features.practice.bot.BotNmsBridge;
+import org.pvpcore.features.practice.bot.BotPingPacketListener;
 import org.pvpcore.features.practice.bot.NmsClassResolver;
 import org.pvpcore.features.practice.config.PracticeConfig;
 import org.pvpcore.features.practice.world.PocketDimensionManager;
@@ -25,6 +26,7 @@ public final class PracticeModule implements PvPCoreModule {
     private PracticeManager manager;
     private PracticeListener listener;
     private org.bukkit.scheduler.BukkitTask botTickTask;
+    private Object pingListener;
 
     public PracticeModule(PvPCorePlugin plugin) {
         this.plugin = plugin;
@@ -69,12 +71,29 @@ public final class PracticeModule implements PvPCoreModule {
             if (combatManager != null) {
                 combatManager.setTagVeto((a, b) -> manager.isBot(a) || manager.isBot(b));
             }
+            if (plugin.getServer().getPluginManager().isPluginEnabled("PacketEvents")) {
+                try {
+                    pingListener = BotPingPacketListener.start(manager);
+                    manager.setSessionEndHook(ownerId -> {
+                        if (pingListener instanceof BotPingPacketListener ping) {
+                            ping.clearOwner(ownerId);
+                        }
+                    });
+                } catch (Throwable failure) {
+                    plugin.getLogger().warning("practice: packet-delay listener unavailable: "
+                            + failure.getMessage());
+                }
+            }
         }
         plugin.getLogger().info("practice: " + (available() ? "enabled" : "disabled in config") + ".");
     }
 
     @Override
     public void disable() {
+        if (pingListener != null) {
+            BotPingPacketListener.stop(pingListener);
+            pingListener = null;
+        }
         if (botTickTask != null) {
             botTickTask.cancel();
             botTickTask = null;

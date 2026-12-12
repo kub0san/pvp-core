@@ -34,6 +34,7 @@ public final class PracticeManager {
     private final Map<UUID, PracticeBot> bots = new HashMap<>();
     private final Set<UUID> returning = new HashSet<>();
     private BotNmsBridge bridge;
+    private java.util.function.Consumer<UUID> sessionEndHook = id -> { };
 
     public PracticeManager(Plugin plugin, PracticeConfig config, PocketDimensionManager dimension) {
         this.plugin = plugin;
@@ -55,6 +56,10 @@ public final class PracticeManager {
 
     public void setBridge(BotNmsBridge bridge) {
         this.bridge = bridge;
+    }
+
+    public void setSessionEndHook(java.util.function.Consumer<UUID> hook) {
+        this.sessionEndHook = hook == null ? id -> { } : hook;
     }
 
     public PocketDimensionManager dimension() {
@@ -128,6 +133,7 @@ public final class PracticeManager {
         if (session == null) {
             return;
         }
+        sessionEndHook.accept(ownerId);
         if (session.bot() != null) {
             PracticeBot bot = session.bot();
             if (bridge != null) {

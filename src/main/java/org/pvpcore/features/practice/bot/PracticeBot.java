@@ -138,7 +138,7 @@ public final class PracticeBot {
         if (settings == null || !settings.isAutoTotem()) {
             return;
         }
-        int delay = (int) Math.ceil(settings.getPingMs() / 50.0);
+        int delay = (int) BotReactionScheduler.delayTicks(settings.getPingMs());
         if (delay <= 0) {
             refillTotem();
             return;
