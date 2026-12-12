@@ -68,6 +68,7 @@ public final class BotNmsBridge {
     private MethodHandle getId;
     private MethodHandle connectionSend;
     private MethodHandle playerInfoListed;
+    private MethodHandle configureInMemoryPipeline;
     private Object serverboundFlow;
     private Object mainHand;
     private Object offHand;
@@ -117,6 +118,8 @@ public final class BotNmsBridge {
                     UUID.class, boolean.class);
             mainHand = enumValue(interactionHandClass, "MAIN_HAND");
             offHand = enumValue(interactionHandClass, "OFF_HAND");
+            // Optional: gives other plugins the vanilla pipeline handler names they expect.
+            configureInMemoryPipeline = optionalConfigurePipelineHandle();
 
             available = true;
             unavailableReason = null;
@@ -143,6 +146,17 @@ public final class BotNmsBridge {
     private static String describe(Throwable failure) {
         String message = failure.getMessage();
         return failure.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+    }
+
+    /** Optional enhancement: absent on some versions, so never fails the whole bridge. */
+    private MethodHandle optionalConfigurePipelineHandle() {
+        try {
+            Class<?> pipelineClass = resolver.resolve("io.netty.channel.ChannelPipeline");
+            return staticMethod(connectionClass, "configureInMemoryPipeline",
+                    pipelineClass, packetFlowClass);
+        } catch (Throwable absent) {
+            return null;
+        }
     }
 
     public boolean isAvailable() {
@@ -225,7 +239,9 @@ public final class BotNmsBridge {
 
             Object connection = connectionCtor.invoke(serverboundFlow);
             Field channelField = connectionClass.getField("channel");
-            channelField.set(connection, newEmbeddedChannel());
+            Object channel = FakeChannel.create();
+            channelField.set(connection, channel);
+            FakeChannel.configure(channel, configureInMemoryPipeline, serverboundFlow);
             Object cookie = cookieCreateInitial.invoke(profile, false);
             Object playerList = server.getClass().getMethod("getPlayerList").invoke(server);
             placeNewPlayer.invoke(playerList, connection, handle, cookie);
@@ -361,18 +377,38 @@ public final class BotNmsBridge {
         }
     }
 
-    /** A channel whose outbound tail releases every message so fake packets never accumulate. */
-    private static Object newEmbeddedChannel() {
-        return new io.netty.channel.embedded.EmbeddedChannel(new ReleasingOutboundHandler());
-    }
+    /**
+     * Every io.netty reference lives in this nested class, which loads only when a
+     * bot is actually spawned. Unit tests (no netty on the test classpath) never
+     * touch it.
+     */
+    private static final class FakeChannel {
 
-    private static final class ReleasingOutboundHandler
-            extends io.netty.channel.ChannelOutboundHandlerAdapter {
-        @Override
-        public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg,
-                          io.netty.channel.ChannelPromise promise) {
-            io.netty.util.ReferenceCountUtil.release(msg);
-            promise.setSuccess();
+        static Object create() {
+            return new io.netty.channel.embedded.EmbeddedChannel();
+        }
+
+        static void configure(Object channel, MethodHandle configurePipeline, Object flow)
+                throws Throwable {
+            io.netty.channel.Channel netty = (io.netty.channel.Channel) channel;
+            if (configurePipeline != null) {
+                try {
+                    configurePipeline.invoke(netty.pipeline(), flow);
+                } catch (Throwable ignored) {
+                    // Isolation still works with the bare channel.
+                }
+            }
+            netty.pipeline().addLast(new ReleasingOutboundHandler());
+        }
+
+        private static final class ReleasingOutboundHandler
+                extends io.netty.channel.ChannelOutboundHandlerAdapter {
+            @Override
+            public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg,
+                              io.netty.channel.ChannelPromise promise) {
+                io.netty.util.ReferenceCountUtil.release(msg);
+                promise.setSuccess();
+            }
         }
     }
 

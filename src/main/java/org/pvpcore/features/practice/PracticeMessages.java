@@ -14,7 +14,8 @@ public final class PracticeMessages {
 
     private void send(CommandSender sender, String key, String... pairs) {
         if (messages != null) {
-            messages.send(sender, key, pairs);
+            // The full messages.yml is loaded; practice keys live under its section.
+            messages.send(sender, "practice." + key, pairs);
         }
     }
 
