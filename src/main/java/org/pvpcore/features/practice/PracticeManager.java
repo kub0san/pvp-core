@@ -214,6 +214,36 @@ public final class PracticeManager {
         return bots.containsKey(id);
     }
 
+    /** Re-creates a dead bot once; a burst of lethal events collapses into one respawn. */
+    public void respawnBot(UUID botId) {
+        PracticeBot old = bots.get(botId);
+        if (old == null || !old.beginRespawn()) {
+            return;
+        }
+        PracticeSession session = null;
+        for (PracticeSession candidate : sessions.values()) {
+            if (candidate.bot() == old) {
+                session = candidate;
+                break;
+            }
+        }
+        if (session == null || bridge == null) {
+            old.finishRespawn();
+            return;
+        }
+        PracticeSession target = session;
+        bridge.remove(old);
+        target.setBot(null);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            PracticeBot fresh = bridge.spawn(target);
+            if (fresh != null) {
+                fresh.finishRespawn();
+            } else {
+                old.finishRespawn();
+            }
+        });
+    }
+
     public Collection<PracticeBot> bots() {
         return List.copyOf(bots.values());
     }

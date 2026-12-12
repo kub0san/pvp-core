@@ -67,6 +67,17 @@ public final class PracticeListener implements Listener {
     }
 
     @EventHandler
+    public void onBotDeath(org.bukkit.event.entity.PlayerDeathEvent event) {
+        if (!manager.isBot(event.getEntity().getUniqueId())) {
+            return;
+        }
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        event.deathMessage(null);
+        manager.respawnBot(event.getEntity().getUniqueId());
+    }
+
+    @EventHandler
     public void onTeleport(PlayerTeleportEvent event) {
         PracticeSession session = manager.session(event.getPlayer().getUniqueId());
         if (session == null) {

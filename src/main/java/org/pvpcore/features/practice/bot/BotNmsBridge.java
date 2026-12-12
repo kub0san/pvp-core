@@ -219,6 +219,7 @@ public final class BotNmsBridge {
             bot.setBridge(this);
             bot.setSettings(session.settings());
             bot.setOwnerId(session.ownerId());
+            bot.setPlugin(manager.plugin());
             // Registry before join: listeners can recognise the bot from the first event.
             manager.registerBot(bot);
 
@@ -230,6 +231,8 @@ public final class BotNmsBridge {
             placeNewPlayer.invoke(playerList, connection, handle, cookie);
 
             isolate(bot, session);
+            org.pvpcore.features.practice.gui.BotInventoryMapping.applyKit(
+                    bukkit.getInventory(), session.settings().kitContents());
             session.setBot(bot);
             return bot;
         } catch (Throwable failure) {
