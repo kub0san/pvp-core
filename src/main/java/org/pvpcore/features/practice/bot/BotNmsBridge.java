@@ -6,6 +6,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.pvpcore.features.practice.PracticeManager;
+import org.pvpcore.features.practice.PracticeModule;
 import org.pvpcore.features.practice.model.PracticeSession;
 import org.pvpcore.util.VersionSupport;
 
@@ -227,6 +228,8 @@ public final class BotNmsBridge {
             setPos.invoke(handle, anchor.getX(), anchor.getY(), anchor.getZ());
 
             Player bukkit = (Player) getBukkitEntity.invoke(handle);
+            bukkit.setMetadata(PracticeModule.BOT_METADATA,
+                    new org.bukkit.metadata.FixedMetadataValue(manager.plugin(), true));
             int entityId = (int) getId.invoke(handle);
             PracticeBot bot = new PracticeBot(uuid, entityId, bukkit, anchor);
             bot.setHandle(handle);

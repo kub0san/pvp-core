@@ -18,6 +18,13 @@ import java.util.Set;
 /** Practice bot feature: sessions, void arena, fake-player bot and its GUIs. */
 public final class PracticeModule implements PvPCoreModule {
 
+    /**
+     * Bukkit metadata key set on every practice bot's player. Other plugins
+     * (e.g. an auth plugin) can check {@code player.hasMetadata(BOT_METADATA)}
+     * to skip bots without depending on pvp-core.
+     */
+    public static final String BOT_METADATA = "pvpcore_practice_bot";
+
     private final PvPCorePlugin plugin;
     private PracticeConfig config;
     private PracticeMessages messages;
