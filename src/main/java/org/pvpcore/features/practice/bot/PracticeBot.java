@@ -48,6 +48,16 @@ public final class PracticeBot {
 
     public UUID uuid() { return uuid; }
 
+    /**
+     * Stable identity for an owner's bot: the same owner/slot gets the same UUID
+     * on every spawn, so auth plugins and player-list bookkeeping see one player,
+     * not a new one each time.
+     */
+    public static UUID uuidFor(UUID ownerId, int gridSlot) {
+        String seed = "practice:" + ownerId + ":" + gridSlot;
+        return UUID.nameUUIDFromBytes(seed.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     public int entityId() { return entityId; }
 
     public Player bukkit() { return bukkit; }

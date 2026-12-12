@@ -215,7 +215,7 @@ public final class BotNmsBridge {
         if (anchor == null || anchor.getWorld() == null) {
             return null;
         }
-        UUID uuid = UUID.randomUUID();
+        UUID uuid = PracticeBot.uuidFor(session.ownerId(), session.gridSlot());
         Object handle = null;
         try {
             Object server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
