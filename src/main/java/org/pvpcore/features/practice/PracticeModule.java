@@ -24,6 +24,7 @@ public final class PracticeModule implements PvPCoreModule {
     private PocketDimensionManager dimension;
     private PracticeManager manager;
     private PracticeListener listener;
+    private org.bukkit.scheduler.BukkitTask botTickTask;
 
     public PracticeModule(PvPCorePlugin plugin) {
         this.plugin = plugin;
@@ -61,12 +62,18 @@ public final class PracticeModule implements PvPCoreModule {
             bridge.resolve();
             listener = new PracticeListener(manager, config, dimension);
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+            botTickTask = plugin.getServer().getScheduler().runTaskTimer(plugin,
+                    () -> manager.tickBots(), 1L, 1L);
         }
         plugin.getLogger().info("practice: " + (available() ? "enabled" : "disabled in config") + ".");
     }
 
     @Override
     public void disable() {
+        if (botTickTask != null) {
+            botTickTask.cancel();
+            botTickTask = null;
+        }
         if (manager != null) {
             manager.endAll(EndReason.DISABLE);
             manager = null;

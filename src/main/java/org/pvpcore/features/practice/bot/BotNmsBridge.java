@@ -216,6 +216,9 @@ public final class BotNmsBridge {
             int entityId = (int) getId.invoke(handle);
             PracticeBot bot = new PracticeBot(uuid, entityId, bukkit, anchor);
             bot.setHandle(handle);
+            bot.setBridge(this);
+            bot.setSettings(session.settings());
+            bot.setOwnerId(session.ownerId());
             // Registry before join: listeners can recognise the bot from the first event.
             manager.registerBot(bot);
 

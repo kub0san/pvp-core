@@ -193,6 +193,13 @@ public final class PracticeManager {
         bots.put(bot.uuid(), bot);
     }
 
+    /** One pass over every live bot; scheduled once per tick by the module. */
+    public void tickBots() {
+        for (PracticeBot bot : List.copyOf(bots.values())) {
+            bot.tick();
+        }
+    }
+
     public void unregisterBot(PracticeBot bot) {
         if (bot != null) {
             bots.remove(bot.uuid());
