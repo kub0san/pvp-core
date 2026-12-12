@@ -18,8 +18,12 @@ public final class PracticeMessages {
         }
     }
 
-    public void notReady(CommandSender sender) { send(sender, "not-ready"); }
-    public void noPermission(CommandSender sender) { send(sender, "no-permission"); }
+    /** Sends any practice message key, for callers that own their own key choice. */
+    public void sendMessage(CommandSender sender, String key, String... pairs) {
+        send(sender, key, pairs);
+    }
+
+    public void notReady(CommandSender sender) { send(sender, "not-ready"); }    public void noPermission(CommandSender sender) { send(sender, "no-permission"); }
     public void combatTagged(CommandSender sender) { send(sender, "combat-tagged"); }
     public void unavailable(CommandSender sender, String reason) { send(sender, "unavailable", "reason", reason); }
     public void sessionStarted(CommandSender sender) { send(sender, "session-started"); }

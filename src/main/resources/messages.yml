@@ -458,6 +458,7 @@ pvpcore: # Renamed from 'kits'
     session-started: "<prefix> <green>Practice session started.</green>"
     session-ended: "<prefix> <gray>Practice session ended.</gray>"
     arena-reset: "<prefix> <green>Arena reset.</green>"
+    arena-not-active: "<prefix> <red>You are not in a void arena.</red>"
     bot-summoned: "<prefix> <green>Practice bot summoned.</green>"
     bot-despawned: "<prefix> <gray>Practice bot despawned.</gray>"
     kit-applied: "<prefix> <green>Kit <white><kit></white> applied to the bot.</green>"

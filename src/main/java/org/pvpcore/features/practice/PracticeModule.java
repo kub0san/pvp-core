@@ -2,9 +2,11 @@ package org.pvpcore.features.practice;
 
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
+import org.bukkit.event.HandlerList;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.config.Messages;
 import org.pvpcore.features.practice.config.PracticeConfig;
+import org.pvpcore.features.practice.world.PocketDimensionManager;
 import org.pvpcore.module.PvPCoreModule;
 
 import java.io.File;
@@ -17,6 +19,9 @@ public final class PracticeModule implements PvPCoreModule {
     private PracticeConfig config;
     private PracticeMessages messages;
     private PracticeCommand command;
+    private PocketDimensionManager dimension;
+    private PracticeManager manager;
+    private PracticeListener listener;
 
     public PracticeModule(PvPCorePlugin plugin) {
         this.plugin = plugin;
@@ -45,16 +50,43 @@ public final class PracticeModule implements PvPCoreModule {
             bukkit.setExecutor(command);
             bukkit.setTabCompleter(command);
         }
+        if (config.enabled()) {
+            dimension = new PocketDimensionManager(plugin, config);
+            manager = new PracticeManager(plugin, config, dimension);
+            listener = new PracticeListener(manager, config, dimension);
+            plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+        }
         plugin.getLogger().info("practice: " + (available() ? "enabled" : "disabled in config") + ".");
     }
 
     @Override
     public void disable() {
+        if (manager != null) {
+            manager.endAll(EndReason.DISABLE);
+            manager = null;
+        }
+        if (listener != null) {
+            HandlerList.unregisterAll(listener);
+            listener = null;
+        }
+        if (dimension != null) {
+            dimension.shutdown();
+            dimension = null;
+        }
     }
 
     @Override
     public void reload() {
-        config = PracticeConfig.load(plugin);
+        PracticeConfig reloaded = PracticeConfig.load(plugin);
+        boolean wasEnabled = config != null && config.enabled();
+        config = reloaded;
+        if (wasEnabled && !reloaded.enabled() && manager != null) {
+            manager.endAll(EndReason.RELOAD);
+        }
+        if (manager != null) {
+            messages = new PracticeMessages(Messages.load(plugin,
+                    new File(plugin.getDataFolder(), "messages.yml"), "messages.yml", "practice"));
+        }
     }
 
     /** True when the feature is enabled and its dependencies resolved. */
@@ -70,14 +102,35 @@ public final class PracticeModule implements PvPCoreModule {
         return messages;
     }
 
+    public PracticeManager manager() {
+        return manager;
+    }
+
+    public PocketDimensionManager dimension() {
+        return dimension;
+    }
+
     void handle(Player player, PracticeSubcommand sub) {
         if (messages == null) {
             return;
         }
-        if (!available()) {
+        if (!available() || manager == null) {
             messages.unavailable(player, "disabled in practice/config.yml");
             return;
         }
-        messages.notReady(player);
+        switch (sub) {
+            case LOCAL -> manager.start(player, PracticeMode.LOCAL);
+            case VOID -> manager.start(player, PracticeMode.VOID);
+            case RESET -> manager.resetArena(player);
+            case LEAVE -> manager.leave(player);
+            case OPEN -> {
+                if (manager.session(player.getUniqueId()) != null) {
+                    manager.openGui(player);
+                } else {
+                    manager.start(player, config.voidDefaultEnabled()
+                            ? PracticeMode.VOID : PracticeMode.LOCAL);
+                }
+            }
+        }
     }
 }
