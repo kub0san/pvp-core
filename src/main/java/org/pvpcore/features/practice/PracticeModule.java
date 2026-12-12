@@ -5,6 +5,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.config.Messages;
+import org.pvpcore.features.practice.bot.BotNmsBridge;
+import org.pvpcore.features.practice.bot.NmsClassResolver;
 import org.pvpcore.features.practice.config.PracticeConfig;
 import org.pvpcore.features.practice.world.PocketDimensionManager;
 import org.pvpcore.module.PvPCoreModule;
@@ -53,6 +55,10 @@ public final class PracticeModule implements PvPCoreModule {
         if (config.enabled()) {
             dimension = new PocketDimensionManager(plugin, config);
             manager = new PracticeManager(plugin, config, dimension);
+            BotNmsBridge bridge = new BotNmsBridge(manager,
+                    NmsClassResolver.defaultResolver(getClass().getClassLoader()));
+            manager.setBridge(bridge);
+            bridge.resolve();
             listener = new PracticeListener(manager, config, dimension);
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         }

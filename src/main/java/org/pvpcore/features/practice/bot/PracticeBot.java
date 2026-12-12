@@ -15,6 +15,7 @@ public final class PracticeBot {
     private final int entityId;
     private final Player bukkit;
     private final Location spawnAnchor;
+    private Object handle;
 
     public PracticeBot(UUID uuid, int entityId, Player bukkit, Location spawnAnchor) {
         this.uuid = uuid;
@@ -30,6 +31,11 @@ public final class PracticeBot {
     public Player bukkit() { return bukkit; }
 
     public Location spawnAnchor() { return spawnAnchor == null ? null : spawnAnchor.clone(); }
+
+    /** The NMS {@code ServerPlayer}; typed as Object so no NMS type leaks out. */
+    public Object handle() { return handle; }
+
+    public void setHandle(Object handle) { this.handle = handle; }
 
     public void tick() {
         // Behavior is added in Task 8.

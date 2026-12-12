@@ -20,6 +20,8 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerAdvancementDoneEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -41,9 +43,27 @@ public final class PracticeListener implements Listener {
         this.dimension = dimension;
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
+        if (manager.isBot(event.getPlayer().getUniqueId())) {
+            event.quitMessage(null);
+            return;
+        }
         manager.endSession(event.getPlayer().getUniqueId(), EndReason.QUIT);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent event) {
+        if (manager.isBot(event.getPlayer().getUniqueId())) {
+            event.joinMessage(null);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onAdvancement(PlayerAdvancementDoneEvent event) {
+        if (manager.isBot(event.getPlayer().getUniqueId())) {
+            event.message(null);
+        }
     }
 
     @EventHandler

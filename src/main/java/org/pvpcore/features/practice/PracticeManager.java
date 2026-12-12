@@ -7,6 +7,8 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.features.combat.CombatTagFeature;
+import org.pvpcore.features.practice.bot.BotNmsBridge;
+import org.pvpcore.features.practice.bot.NmsClassResolver;
 import org.pvpcore.features.practice.bot.PracticeBot;
 import org.pvpcore.features.practice.config.PracticeConfig;
 import org.pvpcore.features.practice.model.BotSettings;
@@ -31,6 +33,7 @@ public final class PracticeManager {
     private final Map<UUID, PracticeSession> sessions = new HashMap<>();
     private final Map<UUID, PracticeBot> bots = new HashMap<>();
     private final Set<UUID> returning = new HashSet<>();
+    private BotNmsBridge bridge;
 
     public PracticeManager(Plugin plugin, PracticeConfig config, PocketDimensionManager dimension) {
         this.plugin = plugin;
@@ -40,6 +43,18 @@ public final class PracticeManager {
 
     public PracticeConfig config() {
         return config;
+    }
+
+    public Plugin plugin() {
+        return plugin;
+    }
+
+    public BotNmsBridge bridge() {
+        return bridge;
+    }
+
+    public void setBridge(BotNmsBridge bridge) {
+        this.bridge = bridge;
     }
 
     public PocketDimensionManager dimension() {
@@ -114,7 +129,12 @@ public final class PracticeManager {
             return;
         }
         if (session.bot() != null) {
-            unregisterBot(session.bot());
+            PracticeBot bot = session.bot();
+            if (bridge != null) {
+                bridge.remove(bot);
+            } else {
+                unregisterBot(bot);
+            }
             session.setBot(null);
         }
         if (session.gridSlot() >= 0) {
@@ -179,6 +199,10 @@ public final class PracticeManager {
         }
     }
 
+    public void unregisterBotByUuid(UUID uuid) {
+        bots.remove(uuid);
+    }
+
     public boolean isBot(UUID id) {
         return bots.containsKey(id);
     }
@@ -197,13 +221,21 @@ public final class PracticeManager {
         }
     }
 
-    /** Summons the session bot. The NMS bridge is wired in Task 7. */
+    /** Summons the session bot through the NMS bridge. */
     public void summon(Player owner) {
         PracticeSession session = sessions.get(owner.getUniqueId());
         if (session == null || session.bot() != null) {
             return;
         }
-        messages(owner, "not-ready");
+        if (bridge == null || !bridge.isAvailable()) {
+            messages(owner, "unavailable", bridge == null ? "bot bridge not loaded"
+                    : bridge.unavailableReason());
+            return;
+        }
+        PracticeBot bot = bridge.spawn(session);
+        if (bot != null) {
+            messages(owner, "bot-summoned");
+        }
     }
 
     /** Removes only the session bot. */
@@ -212,8 +244,12 @@ public final class PracticeManager {
         if (session == null || session.bot() == null) {
             return;
         }
-        unregisterBot(session.bot());
-        session.bot().destroy();
+        PracticeBot bot = session.bot();
+        if (bridge != null) {
+            bridge.remove(bot);
+        } else {
+            unregisterBot(bot);
+        }
         session.setBot(null);
         messages(owner, "bot-despawned");
     }
