@@ -101,6 +101,9 @@ final class ProfileFeatureCommands {
             yaml.set("enabled", chosen.worldgenEnabled());
         }, failures);
 
+        writeYaml(plugin, "practice/config.yml", "practice", yaml -> yaml.set(
+                "enabled", chosen.practiceEnabled()), failures);
+
         CoreCommands.handleReload(plugin, sender);
         Component line = Component.text("Profile '" + chosen.name().toLowerCase(Locale.ROOT) + "' applied"
                 + (failures.isEmpty() ? "." : " with failures writing: " + String.join(", ", failures) + ".")

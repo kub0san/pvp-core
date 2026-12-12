@@ -69,6 +69,13 @@ class ServerProfileTest {
     }
 
     @Test
+    void practiceTogglePerProfile() {
+        assertTrue(ServerProfile.PRACTICE.practiceEnabled());
+        assertTrue(ServerProfile.CRYSTAL.practiceEnabled());
+        assertFalse(ServerProfile.SURVIVAL.practiceEnabled());
+    }
+
+    @Test
     void parseIsCaseInsensitiveAndRejectsUnknown() {
         assertEquals(ServerProfile.SURVIVAL, ServerProfile.parse("Survival").orElseThrow());
         assertTrue(ServerProfile.parse("nope").isEmpty());
