@@ -43,7 +43,7 @@ dependencies {
     // runtime/shaded classpath provided it, so every kits storage connection failed at enable.
     // The default artifact bundles natives for ~17 OS/arch combinations (11 MB of the jar);
     // shadowJar below keeps only the x86_64 binaries for Linux and Windows.
-    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
+    implementation("org.xerial:sqlite-jdbc:3.55.0.0")
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.21")
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
 
@@ -61,7 +61,7 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:26.3.build.273-stable") {
         attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
     }
-    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.0") {
+    testImplementation("org.mockbukkit.mockbukkit:mockbukkit-v26.3:4.134.1") {
         attributes { attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25) }
     }
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
