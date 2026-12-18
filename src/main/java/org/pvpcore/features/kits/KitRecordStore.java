@@ -2,6 +2,7 @@ package org.pvpcore.features.kits;
 
 import org.pvpcore.config.ConfigFiles;
 import org.pvpcore.storage.StorageWorkQueue;
+import org.pvpcore.storage.kits.KitStorageException;
 import org.pvpcore.storage.kits.StorageManager;
 import org.pvpcore.storage.kits.sql.SQLite;
 import org.pvpcore.util.kits.IDUtil;
@@ -22,6 +23,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
+
+import static org.pvpcore.storage.kits.KitStorageException.Operation.READ;
 
 /**
  * Persistence mechanics for kits: DB encode/decode, storage work queue, failed writes and retry.
@@ -88,9 +91,29 @@ final class KitRecordStore {
         return kit;
     }
 
+    /** A read outside the worker waits at most this long for its ordered turn. */
+    private static final long READ_TIMEOUT_SECONDS = 30;
+
     String readStoredData(String id) {
         String pending = failedWrites.get(id);
-        return pending != null ? pending : storageManager().getKitDataByID(id);
+        if (pending != null) {
+            return pending;
+        }
+        if (storageWork.isWorkerThread()) {
+            // Reentrant: already inside the ordering boundary, a queued task would wait for itself.
+            return storageManager().getKitDataByID(id);
+        }
+        // Every storage read is ordered on the single storage worker so it cannot interleave
+        // with a write or a transaction running there.
+        try {
+            return storageWork.supply(() -> storageManager().getKitDataByID(id))
+                    .get(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new KitStorageException(READ, id, e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new KitStorageException(READ, id, e);
+        }
     }
 
     void writeStoredData(String key, String data) {

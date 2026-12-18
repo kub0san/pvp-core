@@ -129,6 +129,19 @@ class StorageWorkQueueTest {
         assertEquals(1, recovered.get());
     }
 
+    /** DB2-5: reentrant storage reads must recognise the worker and never queue behind themselves. */
+    @Test
+    void workerThreadIsIdentifiableForReentrantWork() throws Exception {
+        StorageWorkQueue queue = new StorageWorkQueue(Logger.getLogger("test"));
+        try {
+            assertFalse(queue.isWorkerThread(), "the caller is not the storage worker");
+            assertTrue(queue.supply(queue::isWorkerThread).get(5, java.util.concurrent.TimeUnit.SECONDS),
+                    "work runs on the storage worker");
+        } finally {
+            queue.close();
+        }
+    }
+
     @Test
     void submissionAfterShutdownIsARejectedFailedFutureAndRunsTheDiscardHandler() {
         StorageWorkQueue queue = new StorageWorkQueue(Logger.getLogger("test"));
