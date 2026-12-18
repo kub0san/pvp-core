@@ -69,7 +69,7 @@ final class SafeZoneListener implements Listener {
             return;
         }
         SafeZoneAccess.Zone to = zoneAt(event.getTo(), player);
-        if (SafeZoneAccess.blocksEntry(from, to)) {
+        if (SafeZoneAccess.blocksEntry(from, to, bypasses(player))) {
             event.setCancelled(true);
             deny(player);
         }
@@ -89,10 +89,15 @@ final class SafeZoneListener implements Listener {
         if (from == SafeZoneAccess.Zone.SAFE) {
             return;
         }
-        if (SafeZoneAccess.blocksEntry(from, zoneAt(event.getTo(), player))) {
+        if (SafeZoneAccess.blocksEntry(from, zoneAt(event.getTo(), player), bypasses(player))) {
             event.setCancelled(true);
             deny(player);
         }
+    }
+
+    /** The combat bypass permission exempts a player from the safe-zone wall (#88). */
+    private static boolean bypasses(Player player) {
+        return player.hasPermission("pvpcore.combat.bypass");
     }
 
     /** Drops the per-player deny cooldown state when a player leaves. */
