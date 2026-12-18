@@ -13,11 +13,12 @@ public final class Serializer {
     private static final int MAX_ITEM_BYTES = 10 * 1024 * 1024; // 10MB per item is plenty for NBT
     private static final long MAX_TOTAL_BYTES = 64 * 1024 * 1024; // 64MB total
 
-    // Allowlist for the legacy Java-serialization fallback: only ItemStack and plain
-    // java.base/java.util types may be decoded, with depth/reference/byte ceilings.
+    // Allowlist for the legacy Java-serialization fallback: the Bukkit serialization graph
+    // (ItemStack, Material, the meta implementations) plus plain java.base/java.util types,
+    // with depth/reference/byte ceilings. A narrower list rejects every real ItemStack stream.
     private static final ObjectInputFilter LEGACY_FILTER = ObjectInputFilter.Config.createFilter(
             "maxbytes=" + MAX_TOTAL_BYTES + ";maxdepth=30;maxrefs=5000;"
-                    + "org.bukkit.inventory.ItemStack;java.base/*;java.util.*;!*");
+                    + "org.bukkit.*;org.bukkit.**;java.base/*;java.util.*;!*");
 
     private Serializer() {}
 
@@ -80,53 +81,58 @@ public final class Serializer {
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes))) {
             int length = input.readInt();
 
-            // Validate length to prevent OOM attacks
-            if (length < 0 || length > MAX_ITEMS) {
-                return new ItemStack[0];
-            }
+            // Java's BukkitObjectInputStream header (0xACED0005) is negative: the first
+            // int of a legacy blob is the stream magic, not an array length. Fall back.
+            if (length < 0) {
+                legacyFormat = true;
+            } else {
+                // Validate length to prevent OOM attacks
+                if (length > MAX_ITEMS) {
+                    return new ItemStack[0];
+                }
 
-            ItemStack[] items = new ItemStack[length];
-            long totalBytes = 0;
+                ItemStack[] items = new ItemStack[length];
+                long totalBytes = 0;
 
-            for (int i = 0; i < length; i++) {
-                int itemLength;
-                try {
-                    itemLength = input.readInt();
-                } catch (IOException truncated) {
+                for (int i = 0; i < length; i++) {
+                    int itemLength;
+                    try {
+                        itemLength = input.readInt();
+                    } catch (IOException truncated) {
+                        return items;
+                    }
+
+                    // A negative per-item length is the legacy header seen mid-stream.
+                    if (itemLength < 0) {
+                        legacyFormat = true;
+                        break;
+                    }
+
+                    // Invalid lengths or truncated payloads mean no further item can be located;
+                    // keep what was already decoded instead of losing the whole array.
+                    if (itemLength > MAX_ITEM_BYTES || totalBytes + itemLength > MAX_TOTAL_BYTES) {
+                        return items;
+                    }
+
+                    byte[] itemBytes = new byte[itemLength];
+                    try {
+                        input.readFully(itemBytes);
+                    } catch (IOException truncated) {
+                        return items;
+                    }
+                    totalBytes += itemLength;
+
+                    try {
+                        items[i] = sanitize(ItemStack.deserializeBytes(itemBytes));
+                    } catch (Exception ex) {
+                        // If a single item fails to deserialize (e.g., modded NBT),
+                        // set it to null instead of crashing the whole kit.
+                        items[i] = null;
+                    }
+                }
+                if (!legacyFormat) {
                     return items;
                 }
-
-                // Java's BukkitObjectInputStream uses a header (0xACED0005) which is negative.
-                // If we see a negative number, this is the OLD format. Abort and fall back.
-                if (itemLength < 0) {
-                    legacyFormat = true;
-                    break;
-                }
-
-                // Invalid lengths or truncated payloads mean no further item can be located;
-                // keep what was already decoded instead of losing the whole array.
-                if (itemLength > MAX_ITEM_BYTES || totalBytes + itemLength > MAX_TOTAL_BYTES) {
-                    return items;
-                }
-
-                byte[] itemBytes = new byte[itemLength];
-                try {
-                    input.readFully(itemBytes);
-                } catch (IOException truncated) {
-                    return items;
-                }
-                totalBytes += itemLength;
-
-                try {
-                    items[i] = sanitize(ItemStack.deserializeBytes(itemBytes));
-                } catch (Exception ex) {
-                    // If a single item fails to deserialize (e.g., modded NBT),
-                    // set it to null instead of crashing the whole kit.
-                    items[i] = null;
-                }
-            }
-            if (!legacyFormat) {
-                return items;
             }
 
         } catch (IOException e) {
