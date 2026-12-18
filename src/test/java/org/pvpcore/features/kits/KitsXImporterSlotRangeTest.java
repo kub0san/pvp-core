@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,6 +65,7 @@ class KitsXImporterSlotRangeTest {
 
     @AfterEach
     void tearDown() {
+        org.pvpcore.features.kits.data.KitRoomDataManager.shutdown();
         Kits.context = previousContext;
         if (context != null && context.storageWork() != null) {
             context.storageWork().close();
@@ -77,6 +79,18 @@ class KitsXImporterSlotRangeTest {
 
         assertTrue(manager.savedSlots.contains(1), "in-range kit should be imported");
         assertFalse(manager.savedSlots.contains(95), "kit beyond max-slots must not be persisted");
+    }
+
+    /** Issue #117: a scalar/list categories entry must not NPE and abort the whole import. */
+    @Test
+    void malformedKitroomCategoriesDoesNotAbortTheImport() throws IOException {
+        Files.writeString(plugin.getDataFolder().toPath().resolve("data").resolve("kitroom.yml"),
+                "categories: []\n", StandardCharsets.UTF_8);
+        context.setKitRoomDataManager(new org.pvpcore.features.kits.data.KitRoomDataManager(context));
+
+        assertDoesNotThrow(() -> new KitsXImporter(plugin, server.getConsoleSender()).importFiles());
+
+        assertTrue(manager.savedSlots.contains(1), "kits must still import after a malformed kitroom.yml");
     }
 
     private static final class RecordingKitManager extends KitManager {
