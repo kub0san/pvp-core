@@ -142,8 +142,15 @@ public final class PvPCoreCommandBridge implements Listener {
 
     private static String stripNamespace(String token) {
         int colon = token.indexOf(':');
-        String name = colon >= 0 ? token.substring(colon + 1) : token;
-        return name.toLowerCase(Locale.ROOT);
+        if (colon > 0) {
+            String namespace = token.substring(0, colon).toLowerCase(Locale.ROOT);
+            // Only this plugin's own namespace: other plugins' commands must not be hijacked.
+            if (namespace.equals("pvp-core") || namespace.equals("pvpcore")) {
+                return token.substring(colon + 1).toLowerCase(Locale.ROOT);
+            }
+            return token.toLowerCase(Locale.ROOT);
+        }
+        return token.toLowerCase(Locale.ROOT);
     }
 
     private static String[] tail(String[] parsed) {
