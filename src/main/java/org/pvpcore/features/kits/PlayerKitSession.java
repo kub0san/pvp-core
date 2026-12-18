@@ -67,6 +67,22 @@ final class PlayerKitSession {
         store.queueWrite(KitSelection.kitKey(uuid), KitSelection.encode(reference));
     }
 
+    /**
+     * Drops a remembered selection whose contents were deleted, so a later kit saved in the
+     * same slot cannot silently inherit the old "last kit" meaning.
+     */
+    void forgetKit(UUID uuid, KitManager.KitReference reference) {
+        if (!lastKitUsedByPlayer.remove(uuid, reference)) return;
+        store.queueWrite(KitSelection.kitKey(uuid), KitRecordStore.DELETED);
+    }
+
+    void forgetPublicKit(String id) {
+        for (UUID uuid : lastKitUsedByPlayer.keySet()) {
+            KitManager.KitReference ref = lastKitUsedByPlayer.get(uuid);
+            if (ref != null && id.equals(ref.publicId())) forgetKit(uuid, ref);
+        }
+    }
+
     void rememberEnderchest(UUID uuid, int slot) {
         lastEnderchest.put(uuid, slot);
         store.queueWrite(KitSelection.enderchestKey(uuid), Integer.toString(slot));

@@ -479,6 +479,7 @@ public class KitManager {
     }
 
     public void deletePublicKit(String id) {
+        sessions.forgetPublicKit(id);
         String key = IDUtil.getPublicKitId(id);
         if (!deleteCached(key, KitContents.INVENTORY_SIZE,
                 () -> cache.markPublicState(id, PublicKitState.MISSING))) {
@@ -488,6 +489,7 @@ public class KitManager {
     }
 
     public boolean deleteKit(UUID uuid, int slot) {
+        sessions.forgetKit(uuid, new KitReference(slot, null));
         return deleteCached(IDUtil.getPlayerKitId(uuid, slot), KitContents.INVENTORY_SIZE, () -> { });
     }
 

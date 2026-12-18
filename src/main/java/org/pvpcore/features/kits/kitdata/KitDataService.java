@@ -154,7 +154,7 @@ public class KitDataService {
         String stored = DELETED_MARKER.equals(data) ? null : data;
         if (room && id.startsWith(KITROOM_PREFIX)) {
             Integer page = parseIndex(id.substring(KITROOM_PREFIX.length()));
-            if (page != null && page < KitDataFile.KIT_ROOM_PAGES) {
+            if (page != null && page >= 0 && page < KitDataFile.KIT_ROOM_PAGES) {
                 if (isPresent(stored)) snapshot.getKitRoomPages().put(page, stored);
                 else snapshot.getKitRoomPages().remove(page);
             }
@@ -162,6 +162,7 @@ public class KitDataService {
         }
         if (publicKits && id.startsWith(PUBLIC_PREFIX)) {
             String kitId = id.substring(PUBLIC_PREFIX.length());
+            if (kitId.isEmpty()) return; // "public" alone is not a kit id
             PublicKitEntry existing = snapshot.getPublicKits().get(kitId);
             if (existing != null) {
                 snapshot.getPublicKits().put(kitId, new PublicKitEntry(existing.id(), existing.name(),

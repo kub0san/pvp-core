@@ -52,7 +52,6 @@ public class KitRoomDataManager {
     private final Plugin plugin;
     private final org.pvpcore.features.kits.KitsContext context;
     private static KitRoomDataManager instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
-    private final java.util.Set<Integer> storedPages = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
      * Per-page edit counter. An older DB read must not overwrite a newer edit, but an edit of
      * one page must not discard the other pages that were loaded successfully.
@@ -229,7 +228,6 @@ public class KitRoomDataManager {
         if (targets.stream().anyMatch(page -> page < 0 || page >= MAX_PAGE_COUNT))
             throw new IllegalArgumentException("Invalid kit room page");
         targets.forEach(page -> pageGenerations[page]++);
-        storedPages.addAll(targets);
         for (int page : targets) {
             String output = Serializer.itemStackArrayToBase64(KitContents.copy(kitroomData.get(page)));
             kitManager().queueWrite(IDUtil.getKitRoomId(page), output);
@@ -283,7 +281,6 @@ public class KitRoomDataManager {
         // The page that fell off the end still has a row in the database. Delete it, otherwise its old
         // items would come back the next time a page is added or the server restarts.
         kitManager().queueWrite(IDUtil.getKitRoomId(pageCount), "!delete");
-        storedPages.remove(pageCount);
         saveMeta();
 
         // Save all pages to overwrite the shifted data in the DB
@@ -380,10 +377,8 @@ public class KitRoomDataManager {
             }
             if (staging[i] == null) {
                 kitroomData.set(i, new ItemStack[KitContents.ROOM_SIZE]);
-                storedPages.remove(i);
             } else {
                 kitroomData.set(i, staging[i]);
-                storedPages.add(i);
             }
         }
         ItemFilter filter = itemFilter();
