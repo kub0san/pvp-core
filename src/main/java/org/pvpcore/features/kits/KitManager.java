@@ -174,6 +174,12 @@ public class KitManager {
 
     public StorageWorkQueue storageWork() { return store.storageWork(); }
 
+    /** Combat + cooldown gate for loud kit deliveries (loads, share copies). Package-private. */
+    boolean loudLoadBlocked(Player player) { return loader.loudLoadBlocked(player); }
+
+    /** Starts the loud-load cooldown after a share-code delivery. Package-private. */
+    void markLoudLoad(Player player) { loader.markLoudLoad(player); }
+
     /** In-memory writes that have not reached storage yet; the export overlays them. */
     public Map<String, String> pendingWritesSnapshot() { return store.pendingWritesSnapshot(); }
 
