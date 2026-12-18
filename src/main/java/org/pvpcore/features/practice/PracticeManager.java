@@ -35,6 +35,8 @@ public final class PracticeManager {
     private final Map<Integer, PracticeSession> bySlot = new ConcurrentHashMap<>();
     private final Map<UUID, PracticeBot> bots = new ConcurrentHashMap<>();
     private final Set<UUID> returning = new HashSet<>();
+    /** Return targets captured when a player dies in practice; applied on respawn or rejoin. */
+    private final Map<UUID, Location> pendingReturns = new ConcurrentHashMap<>();
     private PracticeBotBridge bridge;
     private HurtFlashSink hurtFlashSink;
     private java.util.function.Consumer<UUID> sessionEndHook = id -> { };
@@ -243,8 +245,14 @@ public final class PracticeManager {
     private void returnOwner(PracticeSession session, EndReason reason) {
         UUID ownerId = session.ownerId();
         Player player = Bukkit.getPlayer(ownerId);
+        if (reason == EndReason.DEATH && session.returnLocation() != null) {
+            // Teleporting inside PlayerDeathEvent is unreliable: hand the target to
+            // the respawn listener (or the join recovery if the player quits dead).
+            pendingReturns.put(ownerId, session.returnLocation());
+        }
         boolean returnOwner = player != null && player.isOnline()
                 && reason != EndReason.QUIT && reason != EndReason.TELEPORT && reason != EndReason.SWITCH
+                && reason != EndReason.DEATH
                 && session.returnLocation() != null;
         if (returnOwner) {
             returning.add(ownerId);
@@ -276,6 +284,20 @@ public final class PracticeManager {
 
     public boolean isReturning(UUID ownerId) {
         return returning.contains(ownerId);
+    }
+
+    /** True while at least one return teleport is still in flight (reload defers world unload). */
+    public boolean hasPendingReturns() {
+        return !returning.isEmpty();
+    }
+
+    /** Consumes the return target captured on death; null when there is none. */
+    public Location takePendingReturn(UUID ownerId) {
+        return pendingReturns.remove(ownerId);
+    }
+
+    public void clearPendingReturn(UUID ownerId) {
+        pendingReturns.remove(ownerId);
     }
 
     public void resetArena(Player owner) {

@@ -65,11 +65,13 @@ public final class PracticeListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         manager.endSession(event.getPlayer().getUniqueId(), EndReason.QUIT);
+        manager.clearPendingReturn(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         Player joiner = event.getPlayer();
+        recoverSessionlessJoin(joiner);
         if (manager.bridge() != null) {
             for (org.pvpcore.features.practice.bot.PracticeBot bot : manager.bots()) {
                 PracticeSession owner = manager.sessionOfBot(bot.uuid());
@@ -79,6 +81,42 @@ public final class PracticeListener implements Listener {
                     manager.bridge().hideBotFrom(bot, joiner);
                 }
             }
+        }
+    }
+
+    /**
+     * A player who quit or restarted inside the practice world has no session on
+     * rejoin; without this they would land in the ephemeral void and fall.
+     */
+    private void recoverSessionlessJoin(Player joiner) {
+        if (dimension == null || manager.session(joiner.getUniqueId()) != null) {
+            return;
+        }
+        World practice = dimension.world();
+        if (practice == null || joiner.getWorld() != practice) {
+            return;
+        }
+        Location target = manager.takePendingReturn(joiner.getUniqueId());
+        if (target == null || target.getWorld() == null) {
+            target = Bukkit.getWorlds().isEmpty()
+                    ? practice.getSpawnLocation()
+                    : Bukkit.getWorlds().get(0).getSpawnLocation();
+        }
+        joiner.teleportAsync(target);
+    }
+
+    /** Applies a death return target at respawn, where the location is actually honoured. */
+    @EventHandler
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Location target = manager.takePendingReturn(event.getPlayer().getUniqueId());
+        if (target == null) {
+            return;
+        }
+        if (target.getWorld() == null) {
+            target = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0).getSpawnLocation();
+        }
+        if (target != null) {
+            event.setRespawnLocation(target);
         }
     }
 
@@ -268,7 +306,7 @@ public final class PracticeListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         PracticeSession session = manager.session(event.getPlayer().getUniqueId());
         if (session == null) {

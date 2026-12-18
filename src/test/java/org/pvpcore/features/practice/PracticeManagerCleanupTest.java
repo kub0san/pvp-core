@@ -102,6 +102,21 @@ class PracticeManagerCleanupTest {
         }
     }
 
+    @Test void deathHandsTheReturnTargetToRespawnInsteadOfTeleportingInDeath() {
+        Player player = server.addPlayer();
+        giveUse(player);
+        Location target = player.getLocation().clone().add(5, 0, 5);
+        player.teleport(target);
+        assertTrue(manager.start(player, PracticeMode.LOCAL));
+        manager.endSession(player.getUniqueId(), EndReason.DEATH);
+        Location pending = manager.takePendingReturn(player.getUniqueId());
+        assertEquals(target.getWorld(), pending.getWorld());
+        assertEquals(target.getBlockX(), pending.getBlockX());
+        assertEquals(target.getBlockY(), pending.getBlockY());
+        assertEquals(target.getBlockZ(), pending.getBlockZ());
+        assertNull(manager.takePendingReturn(player.getUniqueId()), "pending return is consumed once");
+    }
+
     private void giveUse(Player player) {
         player.addAttachment(plugin, "pvpcore.practice.use", true);
     }
