@@ -7,8 +7,11 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.pvpcore.features.practice.config.PracticeConfig;
 import org.pvpcore.features.practice.model.PracticeSession;
@@ -16,8 +19,10 @@ import org.pvpcore.features.practice.model.PracticeSession;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -233,7 +238,19 @@ public final class PocketDimensionManager {
         if (world == null || session == null) {
             return;
         }
+        // Contents of containers built in the arena are not part of the block journal:
+        // take them out before the block is restored, or they are destroyed with it.
+        List<ItemStack> salvaged = new ArrayList<>();
         for (Map.Entry<Long, BlockState> entry : session.originalBlocks().entrySet()) {
+            Block block = entry.getValue().getLocation().getBlock();
+            if (block.getState() instanceof Container container) {
+                for (ItemStack item : container.getInventory().getContents()) {
+                    if (item != null) {
+                        salvaged.add(item.clone());
+                    }
+                }
+                container.getInventory().clear();
+            }
             if (!entry.getValue().update(true, false)) {
                 plugin.getLogger().warning("practice: could not restore journaled block at "
                         + entry.getValue().getLocation());
@@ -247,12 +264,39 @@ public final class PocketDimensionManager {
             for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
                 if (!(entity instanceof Player)
                         && (botEntityUuid == null || !botEntityUuid.equals(entity.getUniqueId()))) {
+                    // Item drops (from broken containers etc.) are contents too: keep them.
+                    if (entity instanceof Item item) {
+                        salvaged.add(item.getItemStack().clone());
+                    }
                     entity.remove();
                 }
             }
         }
         if (session.gridSlot() >= 0) {
             buildPlatform(session.gridSlot());
+        }
+        deliverSalvaged(session, salvaged);
+    }
+
+    /** Returns salvaged items to the owner, or drops them outside the arena when offline. */
+    private void deliverSalvaged(PracticeSession session, List<ItemStack> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        Player owner = Bukkit.getPlayer(session.ownerId());
+        if (owner != null && owner.isOnline()) {
+            for (ItemStack leftover : owner.getInventory().addItem(
+                    items.toArray(new ItemStack[0])).values()) {
+                owner.getWorld().dropItemNaturally(owner.getLocation(), leftover);
+            }
+            return;
+        }
+        Location target = session.returnLocation();
+        World dropWorld = target != null && target.getWorld() != null ? target.getWorld() : world;
+        Location dropAt = target != null && target.getWorld() != null
+                ? target : dropWorld.getSpawnLocation();
+        for (ItemStack item : items) {
+            dropWorld.dropItemNaturally(dropAt, item);
         }
     }
 
