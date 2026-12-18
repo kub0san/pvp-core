@@ -460,6 +460,8 @@ pvpcore: # Renamed from 'kits'
     session-started: "<prefix> <green>Practice session started.</green>"
     session-ended: "<prefix> <gray>Practice session ended.</gray>"
     arena-reset: "<prefix> <green>Arena reset.</green>"
+    arena-reset-incomplete: "<prefix> <yellow>Arena reset, but the journal was full: some later block changes could not be restored.</yellow>"
+    journal-full: "<prefix> <red>The arena block journal is full; further block changes are blocked or will not be restored. Reset the arena.</red>"
     arena-not-active: "<prefix> <red>You are not in a void arena.</red>"
     bot-summoned: "<prefix> <green>Practice bot summoned.</green>"
     bot-despawned: "<prefix> <gray>Practice bot despawned.</gray>"

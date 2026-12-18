@@ -81,10 +81,14 @@ class PracticeConfigTest {
     void invalidWorldNameFallsBackAndJournalCapClamps() {
         var yaml = new YamlConfiguration();
         yaml.set("void-world.world-name", "../evil world!");
-        yaml.set("void-world.max-journaled-blocks", 0);
+        yaml.set("void-world.max-journaled-blocks", -5);
         PracticeConfig cfg = PracticeConfig.from(yaml);
         assertEquals("pvpcore_practice", cfg.worldName());
-        assertEquals(1, cfg.maxJournaledBlocks());
+        assertEquals(0, cfg.maxJournaledBlocks(), "negative caps clamp to 0 (unlimited)");
+
+        var zero = new YamlConfiguration();
+        zero.set("void-world.max-journaled-blocks", 0);
+        assertEquals(0, PracticeConfig.from(zero).maxJournaledBlocks(), "0 means unlimited");
     }
 
     @Test
