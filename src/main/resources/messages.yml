@@ -49,6 +49,7 @@ teleportation:
   rtp-setup-invalid-name: "<prefix> <red>Invalid region name! Use only letters and numbers.</red>"
   rtp-setting-updated: "<prefix> <green>Setting updated to <white><value></white>.</green>"
   rtp-setup-invalid-number: "<prefix> <red>Please enter a valid number.</red>"
+  rtp-save-failed: "<prefix> <red>Could not save the RTP settings. Check the console for details.</red>"
 
   # Teleportation
   warmup-started: "<prefix> <gray>Teleporting in <white><seconds>s</white>. Do not move or take damage.</gray>"

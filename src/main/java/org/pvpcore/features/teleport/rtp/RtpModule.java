@@ -129,12 +129,12 @@ public final class RtpModule {
                 + (settings.poolEnabled() ? settings.poolSize() + " per region" : "off") + ").");
     }
 
-    public void updateSetting(String path, int value) {
-        applyEdit(yaml -> yaml.set(path, value));
+    public boolean updateSetting(String path, int value) {
+        return applyEdit(yaml -> yaml.set(path, value));
     }
 
-    public void createRegion(String regionId, String worldName) {
-        applyEdit(yaml -> {
+    public boolean createRegion(String regionId, String worldName) {
+        return applyEdit(yaml -> {
             String path = "regions." + regionId;
             yaml.set(path + ".world", worldName);
             yaml.set(path + ".shape", "circle");
@@ -145,21 +145,23 @@ public final class RtpModule {
         });
     }
 
-    public void updateRegionSetting(String regionId, String key, int value) {
-        applyEdit(yaml -> yaml.set("regions." + regionId + "." + key, value));
+    public boolean updateRegionSetting(String regionId, String key, int value) {
+        return applyEdit(yaml -> yaml.set("regions." + regionId + "." + key, value));
     }
 
-    public void deleteRegion(String regionId) {
-        applyEdit(yaml -> yaml.set("regions." + regionId, null));
+    public boolean deleteRegion(String regionId) {
+        return applyEdit(yaml -> yaml.set("regions." + regionId, null));
     }
 
-    /** Strict edit: a corrupt rtp.yml is reported and left untouched. */
-    private void applyEdit(java.util.function.Consumer<org.bukkit.configuration.file.YamlConfiguration> edit) {
+    /** Strict edit: a corrupt rtp.yml is reported and left untouched. Returns false if nothing was saved. */
+    private boolean applyEdit(java.util.function.Consumer<org.bukkit.configuration.file.YamlConfiguration> edit) {
         try {
             org.pvpcore.config.store.SafeYaml.update(file.toPath(), edit);
             reload();
+            return true;
         } catch (java.io.IOException e) {
             plugin.getLogger().severe("RTP settings were NOT changed: " + e.getMessage());
+            return false;
         }
     }
 }
