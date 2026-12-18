@@ -56,6 +56,13 @@ public final class WorldGenConfigCodec implements ConfigCodec<WorldGenConfigCode
             maxRadius = 16;
         }
         int border = Math.max(1, intValue(root, "world-border-diameter", "world-border-diameter", 20000, d));
+        // Outside max-radius-blocks is void, so a wider border would let players walk into it.
+        if (border > maxRadius * 2L) {
+            int clamped = (int) Math.min(Integer.MAX_VALUE, maxRadius * 2L);
+            d.warn("world-border-diameter", border + " is wider than 2 * max-radius-blocks=" + maxRadius
+                    + "; the area beyond the generated square is void, using " + clamped);
+            border = clamped;
+        }
 
         boolean mobSpawning = ConfigValues.bool(root, "allow-mob-spawning", false, d);
         boolean weatherCycle = ConfigValues.bool(root, "allow-weather-cycle", false, d);

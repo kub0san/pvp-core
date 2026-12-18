@@ -128,6 +128,27 @@ class WorldGenConfigCodecTest {
     }
 
     @Test
+    void borderWiderThanGeneratedSquareIsClampedWithWarning() throws IOException {
+        ConfigDiagnostics d = new ConfigDiagnostics();
+        WorldGenSettings.Snapshot s = decode("max-radius-blocks: 100\nworld-border-diameter: 500\n", d).snapshot();
+        assertEquals(100, s.maxRadiusBlocks());
+        assertEquals(200, s.worldBorderDiameter(),
+                "an over-wide border leaves reachable void, so it is clamped to the generated square");
+        assertTrue(d.warnings().stream().anyMatch(w -> w.startsWith("world-border-diameter")),
+                d.warnings().toString());
+    }
+
+    @Test
+    void borderNarrowerThanGeneratedSquareIsLeftAlone() throws IOException {
+        ConfigDiagnostics d = new ConfigDiagnostics();
+        WorldGenSettings.Snapshot s = decode("max-radius-blocks: 500\nworld-border-diameter: 200\n", d).snapshot();
+        assertEquals(500, s.maxRadiusBlocks());
+        assertEquals(200, s.worldBorderDiameter(),
+                "generation beyond the border is harmless and stays as configured");
+        assertTrue(d.warnings().isEmpty(), d.warnings().toString());
+    }
+
+    @Test
     void nonStringExpectedWorldsAreSkippedWithWarning() throws IOException {
         ConfigDiagnostics d = new ConfigDiagnostics();
         assertEquals(java.util.Set.of("arena-a"),
