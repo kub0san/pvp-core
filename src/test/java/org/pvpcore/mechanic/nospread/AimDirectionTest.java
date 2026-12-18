@@ -42,6 +42,19 @@ class AimDirectionTest {
     }
 
     @Test
+    void yawAndPitchFollowBukkitSigns() {
+        // Yaw: 0 = south (+Z), 90 = west (-X), -90 = east (+X), +/-180 = north (-Z).
+        assertEquals(0.0, AimDirection.yaw(new Vector(0, 0, 1)), 1.0E-4);
+        assertEquals(90.0, AimDirection.yaw(new Vector(-1, 0, 0)), 1.0E-4);
+        assertEquals(-90.0, AimDirection.yaw(new Vector(1, 0, 0)), 1.0E-4);
+        assertEquals(180.0, Math.abs(AimDirection.yaw(new Vector(0, 0, -1))), 1.0E-4);
+        // Pitch is positive when looking down.
+        assertEquals(90.0, AimDirection.pitch(new Vector(0, -1, 0)), 1.0E-4);
+        assertEquals(-90.0, AimDirection.pitch(new Vector(0, 1, 0)), 1.0E-4);
+        assertEquals(0.0, AimDirection.pitch(new Vector(0, 0, 1)), 1.0E-4);
+    }
+
+    @Test
     void spreadJitterWithinToleranceStillSnaps() {
         Vector look = new Vector(0, 0, -1);
         Vector jittered = look.clone().rotateAroundY(Math.toRadians(1.7));
