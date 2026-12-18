@@ -15,11 +15,14 @@ repositories {
     maven("https://repo.codemc.io/repository/maven-releases/")
     // Multiverse-Core: optional at runtime, used for world lifecycle work.
     maven("https://repo.onarandombox.com/content/groups/public/")
-    maven("https://oss.sonatype.org/content/groups/public/")
-    maven("https://nexus.lucko.me/repository/maven-releases/")
     maven("https://jitpack.io")
     maven("https://maven.enginehub.org/repo/")
-    maven("https://repo.extendedclip.com/releases/")
+}
+
+// Lock the shipped runtime classpath so the shaded jar's dependencies are reproducible.
+// Test-only configurations stay unlocked: paper-api snapshots change over time.
+configurations.named("runtimeClasspath") {
+    resolutionStrategy.activateDependencyLocking()
 }
 
 dependencies {
