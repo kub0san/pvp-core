@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.pvpcore.features.practice.PracticeModule;
@@ -23,13 +24,15 @@ import org.pvpcore.util.kits.SoundManager;
 /**
  * 54-slot bot inventory template editor. Items dragged in from the player's
  * inventory are cloned into the template; nothing ever moves between the
- * template and the real inventory. Closing without Save discards the copy.
+ * template and the real inventory. The template is saved back when the editor
+ * closes, so Back/ESC never discards edits silently.
  */
 public final class BotInventoryEditorGui extends GuiScreen {
 
-    private static final int COPY_SLOT = 45;
-    private static final int SAVE_SLOT = 49;
-    private static final int CLEAR_SLOT = 53;
+    private static final int ARMOR_SLOT_START = BotSettings.ARMOR_OFFSET;
+    private static final int ARMOR_SLOT_END = BotSettings.ARMOR_OFFSET + 4; // exclusive
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
 
     private final PracticeModule module;
     private final BotSettings settings;
@@ -37,7 +40,7 @@ public final class BotInventoryEditorGui extends GuiScreen {
 
     public BotInventoryEditorGui(GuiSession session, Player player, PracticeModule module,
                                  BotSettings settings) {
-        super(session, player, 6, GuiFrame.Density.BORDER, "pvpcore.practice.use", null);
+        super(session, player, 6, GuiFrame.Density.EDITOR_ARMOR, "pvpcore.practice.use", null);
         this.module = module;
         this.settings = settings;
         this.template = settings.kitContents();
@@ -71,15 +74,21 @@ public final class BotInventoryEditorGui extends GuiScreen {
                     refresh();
                 }, player), 0, 5);
 
+        content.addItem(GuiScreen.wrap(session.plugin(), GuiTheme.named(Material.BOOK,
+                        GuiTheme.AQUA + "<bold>Slot guide</bold>",
+                        GuiTheme.dim("0-35 inventory"),
+                        GuiTheme.dim("36 boots · 37 leggings · 38 chest · 39 helmet · 40 offhand")),
+                (p, e) -> { }, player), 2, 5);
+
         content.addItem(GuiScreen.wrap(session.plugin(), GuiTheme.named(Material.LIME_DYE,
                         GuiTheme.GREEN + "<bold>Save & back</bold>",
                         GuiTheme.hint("Click", "save")),
                 (p, e) -> {
                     SoundManager.playClick(p);
-                    settings.setKitContents(template, "custom");
+                    saveToCurrentSettings(p);
                     PracticeSession session = module.manager().session(p.getUniqueId());
                     if (session != null && session.bot() != null && session.bot().entity() != null) {
-                        session.bot().applyKit(template);
+                        session.bot().applyKit(session.settings().kitContents());
                     }
                     PracticeMainGui.open(module, p);
                 }, player), 4, 5);
@@ -100,6 +109,25 @@ public final class BotInventoryEditorGui extends GuiScreen {
             SoundManager.playClick(p);
             PracticeMainGui.open(module, p);
         }).applyTo(chrome);
+    }
+
+    /** Autosave on any close (Back, ESC, session end) into the session's current settings. */
+    @Override
+    protected void configure(ChestGui chest) {
+        chest.setOnClose(event -> {
+            if (event.getPlayer() instanceof Player closer) {
+                saveToCurrentSettings(closer);
+            }
+        });
+    }
+
+    /** Re-resolves the session at save time: the settings object may have been replaced while open. */
+    private void saveToCurrentSettings(Player p) {
+        PracticeSession session = module.manager() == null ? null
+                : module.manager().session(p.getUniqueId());
+        if (session != null) {
+            session.settings().setKitContents(template, "custom");
+        }
     }
 
     @Override
@@ -126,6 +154,11 @@ public final class BotInventoryEditorGui extends GuiScreen {
             boolean touchedTemplate = false;
             for (int raw : event.getRawSlots()) {
                 if (raw >= 0 && raw < BotSettings.KIT_SLOTS) {
+                    if (!acceptsArmor(raw, cursor)) {
+                        event.setCancelled(true);
+                        module.messages().sendMessage(player, "invalid-armor-slot");
+                        return;
+                    }
                     touchedTemplate = true;
                     template[raw] = BotInventoryMapping.cloneOrNull(cursor);
                 }
@@ -135,6 +168,17 @@ public final class BotInventoryEditorGui extends GuiScreen {
                 refresh();
             }
         });
+    }
+
+    /** Armor template slots only accept an item made for that equipment slot; empty always clears. */
+    static boolean acceptsArmor(int rawSlot, ItemStack item) {
+        if (rawSlot < ARMOR_SLOT_START || rawSlot >= ARMOR_SLOT_END) {
+            return true;
+        }
+        if (item == null || item.getType().isAir()) {
+            return true;
+        }
+        return item.getType().getEquipmentSlot() == ARMOR_SLOTS[rawSlot - ARMOR_SLOT_START];
     }
 
     static boolean isForbiddenTemplateAction(InventoryAction action, ClickType click) {
@@ -156,6 +200,11 @@ public final class BotInventoryEditorGui extends GuiScreen {
         }
         ItemStack cursor = event.getCursor();
         if (cursor != null && !cursor.getType().isAir()) {
+            if (!acceptsArmor(raw, cursor)) {
+                event.setCancelled(true);
+                module.messages().sendMessage(player, "invalid-armor-slot");
+                return;
+            }
             template[raw] = BotInventoryMapping.cloneOrNull(cursor);
             event.setCancelled(true);
             refresh();

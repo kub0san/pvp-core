@@ -164,6 +164,15 @@ public final class PracticeMainGui extends GuiScreen {
                             refresh();
                         });
             }
+            if (session != null) {
+                // LOCAL sessions have no arena, but they still need a way out.
+                place(content, 8, 5, button(Material.OAK_DOOR, GuiTheme.RED + "<bold>Leave practice</bold>",
+                                GuiTheme.hint("Click", "leave")),
+                        (p, e) -> {
+                            manager.leave(p);
+                            p.closeInventory();
+                        });
+            }
         }
     }
 
@@ -188,7 +197,10 @@ public final class PracticeMainGui extends GuiScreen {
     }
 
     private void place(StaticPane pane, int col, int row, ItemStack item, GuiClick click) {
-        pane.addItem(GuiScreen.wrap(session.plugin(), item, click, player), col, row);
+        pane.addItem(GuiScreen.wrap(session.plugin(), item, (p, e) -> {
+            SoundManager.playClick(p);
+            click.on(p, e);
+        }, player), col, row);
     }
 
     private static int next(int[] steps, int current) {

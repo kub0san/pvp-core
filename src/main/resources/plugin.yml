@@ -258,9 +258,6 @@ permissions:
   pvpcore.practice.use:
     description: Use /practice
     default: true
-  pvpcore.practice.admin:
-    description: Administer practice sessions and arenas
-    default: op
 
   pvpcore.teleportation.*:
     description: All teleportation commands and bypasses

@@ -463,7 +463,11 @@ public final class PracticeManager {
     /** Summons the session bot through the mannequin bridge. */
     public void summon(Player owner) {
         PracticeSession session = sessions.get(owner.getUniqueId());
-        if (session == null || session.bot() != null) {
+        if (session == null) {
+            messages(owner, "no-session");
+            return;
+        }
+        if (session.bot() != null) {
             return;
         }
         if (bridge == null) {
