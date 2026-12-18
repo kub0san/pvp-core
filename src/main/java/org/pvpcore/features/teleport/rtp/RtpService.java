@@ -32,6 +32,8 @@ public final class RtpService {
     private final Map<String, ArrayDeque<RtpSpot>> pools = new HashMap<>();
     private final Map<String, Integer> pending = new HashMap<>();
     private final Map<String, Integer> failures = new HashMap<>();
+    /** Region id -> earliest time (epoch millis) a background refill may run again. */
+    private final Map<String, Long> backoffUntil = new HashMap<>();
 
     private RtpSettings settings;
     private RtpValidator validator;
@@ -56,6 +58,7 @@ public final class RtpService {
         pools.clear();
         pending.clear();
         failures.clear();
+        backoffUntil.clear();
         lastDebugBounds.clear();
         searching.clear();
         activeSearches = 0;
@@ -88,6 +91,7 @@ public final class RtpService {
         pools.clear();
         pending.clear();
         failures.clear();
+        backoffUntil.clear();
         searching.clear();
         activeSearches = 0;
     }
@@ -218,6 +222,10 @@ public final class RtpService {
         if (Bukkit.getWorld(region.worldName()) == null) {
             return;
         }
+        Long backoff = backoffUntil.get(region.id());
+        if (backoff != null && backoff > System.currentTimeMillis()) {
+            return; // recent searches found nothing; do not keep generating chunks for this region
+        }
         int missing = settings.poolSize() - pool(region).size() - pending.getOrDefault(region.id(), 0);
         while (missing-- > 0 && activeSearches < settings.maxConcurrentSearches()) {
             startRefill(region);
@@ -237,9 +245,12 @@ public final class RtpService {
             pending.merge(id, -1, Integer::sum);
             if (error != null || spot == null) {
                 noteFailure(id);
+                backoffUntil.put(id, System.currentTimeMillis()
+                        + backoffMillis(failures.getOrDefault(id, 1)));
                 return;
             }
             failures.remove(id);
+            backoffUntil.remove(id);
             pool(region).addLast(spot);
             topUp(region);
         });
@@ -291,5 +302,11 @@ public final class RtpService {
             plugin.getLogger().warning("rtp: no safe location found for region '" + id + "' (" + count
                     + " failed background searches in a row). Check its radius, biomes and world border.");
         }
+    }
+
+    /** Exponential refill backoff: 10s, 20s, 40s ... capped at 5 minutes. */
+    static long backoffMillis(int consecutiveFailures) {
+        int exponent = Math.max(0, Math.min(consecutiveFailures - 1, 5));
+        return Math.min(300_000L, 10_000L << exponent);
     }
 }
