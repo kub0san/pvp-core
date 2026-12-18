@@ -211,9 +211,11 @@ public class ItemPurgeService {
         }
     }
 
-    private <T> T runOrdered(Supplier<T> work) {
+    <T> T runOrdered(Supplier<T> work) {
         StorageWorkQueue queue = kitManager == null ? null : kitManager.storageWork();
-        if (queue == null) {
+        if (queue == null || queue.isWorkerThread()) {
+            // Reentrant: purgeEntry already runs inside the ordering boundary, so queueing
+            // its read/write would wait for the task that is waiting for them.
             return work.get();
         }
         try {
