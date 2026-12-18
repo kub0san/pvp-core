@@ -23,7 +23,7 @@ public class KitShareManager {
     private static KitShareManager instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
     private final Plugin plugin;
     private final KitsContext context;
-    private final Map<String, ShareRequest> shareRequestsById = new HashMap<>();
+    private final Map<String, ShareRequest> shareRequestsById = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final SecureRandom SHARE_CODE_RANDOM = new SecureRandom(); // why: static RNG retained for share-code generation utility behavior.
     private static final char[] SHARE_CODE_ALPHABET =
@@ -310,14 +310,12 @@ public class KitShareManager {
     }
 
     private void registerAndAnnounce(ShareRequest request, Player sender, Player target, String receivedMessageKey) {
-        Iterator<ShareRequest> iterator = shareRequestsById.values().iterator();
-        while (iterator.hasNext()) {
-            ShareRequest existing = iterator.next();
+        for (ShareRequest existing : shareRequestsById.values()) {
             if (existing.getSenderId().equals(request.getSenderId())
                     && existing.getTargetId().equals(request.getTargetId())
                     && existing.getType() == request.getType()) {
                 existing.cancelExpiryTask();
-                iterator.remove();
+                shareRequestsById.remove(existing.getId(), existing);
             }
         }
 
