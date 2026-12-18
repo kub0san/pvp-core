@@ -222,7 +222,7 @@ public final class PremadePage extends GuiScreen {
     private void newKit(Player p) {
         SoundManager.playClick(p);
         String inCategory = category;
-        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new kit:", text -> {
+        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new kit:", STAFF, text -> {
             String name = PremadeStore.cleanName(text);
             if (name == null) {
                 PremadePage.open(gui, p, inCategory);
@@ -243,7 +243,7 @@ public final class PremadePage extends GuiScreen {
 
     private void newCategory(Player p) {
         SoundManager.playClick(p);
-        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new category:", text -> {
+        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new category:", STAFF, text -> {
             String name = PremadeStore.cleanName(text);
             if (name == null) {
                 PremadePage.open(gui, p, category);

@@ -285,7 +285,8 @@ public final class GuiSettingsSupport {
 
     private static void askExactNumber(GuiScreen screen, Player player, GuiSettingsSchema.Def def) {
         Return back = returnOf(screen);
-        GuiChatPrompt.ask(guiOf(screen).plugin(), player, "Exact value for " + def.label() + ":", text -> {
+        GuiChatPrompt.ask(guiOf(screen).plugin(), player, "Exact value for " + def.label() + ":",
+                screen.permission(), text -> {
             String value = text.trim();
             try {
                 int number = Integer.parseInt(value);
@@ -304,7 +305,8 @@ public final class GuiSettingsSupport {
 
     private static void askText(GuiScreen screen, Player player, GuiSettingsSchema.Def def) {
         Return back = returnOf(screen);
-        GuiChatPrompt.ask(guiOf(screen).plugin(), player, "New value for " + def.label() + ":", text -> {
+        GuiChatPrompt.ask(guiOf(screen).plugin(), player, "New value for " + def.label() + ":",
+                screen.permission(), text -> {
             String value = text.trim();
             String problem = value.isEmpty() ? def.label() + " cannot be empty. Nothing was changed."
                     : textProblem(def, value);

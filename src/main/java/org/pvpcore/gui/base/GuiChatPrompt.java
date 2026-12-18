@@ -76,15 +76,18 @@ public final class GuiChatPrompt implements Listener {
         final AtomicBoolean consumed = new AtomicBoolean();
         final Consumer<String> onInput;
         final Runnable onCancel;
+        /** Rechecked when the answer arrives; null skips the check. */
+        final String permission;
         volatile BukkitTask timeout;
 
         Pending(GuiChatPrompt engine, Plugin owner, UUID operationId,
-                Consumer<String> onInput, Runnable onCancel) {
+                Consumer<String> onInput, Runnable onCancel, String permission) {
             this.engine = engine;
             this.owner = owner;
             this.operationId = operationId;
             this.onInput = onInput;
             this.onCancel = onCancel;
+            this.permission = permission;
         }
     }
 
@@ -98,7 +101,16 @@ public final class GuiChatPrompt implements Listener {
      */
     public static void ask(Plugin owner, Player player, String instruction,
                            Consumer<String> onInput, Runnable onCancel) {
-        askInternal(owner, player, instruction, true, onInput, onCancel);
+        askInternal(owner, player, instruction, true, null, onInput, onCancel);
+    }
+
+    /**
+     * Same as {@link #ask}, but the answer is only applied while the player still holds
+     * {@code permission}; otherwise the prompt is treated as cancelled (issues #83/#103).
+     */
+    public static void ask(Plugin owner, Player player, String instruction, String permission,
+                           Consumer<String> onInput, Runnable onCancel) {
+        askInternal(owner, player, instruction, true, permission, onInput, onCancel);
     }
 
     /**
@@ -107,11 +119,11 @@ public final class GuiChatPrompt implements Listener {
      */
     public static void askRename(Plugin owner, Player player,
                                  Consumer<String> onInput, Runnable onCancel) {
-        askInternal(owner, player, RENAME_INSTRUCTION, false, onInput, onCancel);
+        askInternal(owner, player, RENAME_INSTRUCTION, false, null, onInput, onCancel);
     }
 
     private static void askInternal(Plugin owner, Player player, String instruction,
-                                    boolean showCancelHint,
+                                    boolean showCancelHint, String permission,
                                     Consumer<String> onInput, Runnable onCancel) {
         if (owner == null || player == null || onInput == null || onCancel == null) {
             return;
@@ -120,7 +132,7 @@ public final class GuiChatPrompt implements Listener {
         cancelPrevious(id);
         GuiChatPrompt engine = ensureListeners(owner);
 
-        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel);
+        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel, permission);
         // Register before closing: a chat line arriving in that window must be intercepted,
         // not broadcast, and the timeout task needs the entry to exist.
         PENDING.put(id, pending);
@@ -316,7 +328,16 @@ public final class GuiChatPrompt implements Listener {
                     if (promptOwner == null || !promptOwner.isEnabled()) {
                         return;
                     }
+                    Player answerer = Bukkit.getPlayer(id);
                     if ("cancel".equalsIgnoreCase(answer)) {
+                        pending.onCancel.run();
+                    } else if (pending.permission != null
+                            && (answerer == null || !answerer.hasPermission(pending.permission))) {
+                        // Permission was revoked while the prompt was open: drop the held
+                        // operation instead of applying it.
+                        if (answerer != null) {
+                            say(answerer, GuiTheme.warn("You no longer have permission; nothing was changed."));
+                        }
                         pending.onCancel.run();
                     } else {
                         pending.onInput.accept(answer);

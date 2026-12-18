@@ -87,6 +87,11 @@ public abstract class GuiScreen {
         return player;
     }
 
+    /** Permission this screen was opened with, so async prompt callbacks can recheck it. */
+    public final String permission() {
+        return permission;
+    }
+
     public final int rows() {
         return rows;
     }

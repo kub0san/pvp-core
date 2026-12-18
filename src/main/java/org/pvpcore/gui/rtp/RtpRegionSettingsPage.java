@@ -115,7 +115,8 @@ public final class RtpRegionSettingsPage extends GuiScreen {
         return wrap(GuiTheme.named(material, GuiTheme.TEXT + "<bold>", name,
                 GuiTheme.value("Now", current), GuiTheme.dim(about), GuiTheme.hint("Click", "change")), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt, value -> {
+            GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt,
+                    "pvpcore.teleportation.rtp.admin", value -> {
                 try {
                     int parsed = Integer.parseInt(value.trim());
                     apply.accept(parsed);
@@ -130,7 +131,8 @@ public final class RtpRegionSettingsPage extends GuiScreen {
 
     private void promptText(Player p, String prompt, int maxLength, Consumer<String> action) {
         SoundManager.playClick(p);
-        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt, value -> {
+        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt,
+                "pvpcore.teleportation.rtp.admin", value -> {
             action.accept(value.length() > maxLength ? value.substring(0, maxLength) : value);
             SoundManager.playSuccess(p);
             nav.openRegionSettings(p, regionId);
