@@ -8,6 +8,8 @@ import org.bukkit.generator.ChunkGenerator.ChunkData;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.generator.WorldInfo;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -150,15 +152,18 @@ final class PlainsTerrain implements TerrainProfile {
                          int chunkX, int chunkZ, LimitedRegion region) {
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
+        // One decoration pass asks for the same columns repeatedly (patch attempts, tree
+        // neighbours); memoize so a column's ~12 fbm calls run at most once per chunk.
+        Map<Long, Integer> heights = new HashMap<>();
 
         if (random.nextDouble() < OAK_CHANCE_PER_CHUNK) {
-            placeVanillaOak(snapshot, info, random, region,
+            placeVanillaOak(snapshot, info, random, region, heights,
                     baseX + random.nextInt(16), baseZ + random.nextInt(16));
         }
 
-        placePumpkinPatch(snapshot, info, random, region, baseX, baseZ);
-        placeGrassPatches(snapshot, info, random, region, baseX, baseZ);
-        placeFlowerPatch(snapshot, info, random, region, baseX, baseZ);
+        placePumpkinPatch(snapshot, info, random, region, heights, baseX, baseZ);
+        placeGrassPatches(snapshot, info, random, region, heights, baseX, baseZ);
+        placeFlowerPatch(snapshot, info, random, region, heights, baseX, baseZ);
     }
 
     // =========================================================================
@@ -236,10 +241,10 @@ final class PlainsTerrain implements TerrainProfile {
     // =========================================================================
 
     private boolean placeVanillaOak(WorldGenSettings.Snapshot snapshot, WorldInfo info, Random random,
-                                    LimitedRegion region, int x, int z) {
+                                    LimitedRegion region, Map<Long, Integer> heights, int x, int z) {
         int minY = info.getMinHeight();
         int maxY = info.getMaxHeight();
-        int surface = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x, z, minY, maxY);
+        int surface = surface(snapshot, info, heights, x, z);
         if (surface + 14 >= maxY || surface - 1 < minY
                 || !region.isInRegion(x, surface + 1, z)
                 || region.getType(x, surface, z) != Material.GRASS_BLOCK
@@ -249,8 +254,7 @@ final class PlainsTerrain implements TerrainProfile {
 
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                int neighbourY = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x + dx, z + dz,
-                        minY, maxY);
+                int neighbourY = surface(snapshot, info, heights, x + dx, z + dz);
                 if (Math.abs(neighbourY - surface) > 5) {
                     return false;
                 }
@@ -262,7 +266,7 @@ final class PlainsTerrain implements TerrainProfile {
     }
 
     private void placeGrassPatches(WorldGenSettings.Snapshot snapshot, WorldInfo info, Random random,
-                                   LimitedRegion region, int baseX, int baseZ) {
+                                   LimitedRegion region, Map<Long, Integer> heights, int baseX, int baseZ) {
         long seed = info.getSeed();
         for (int patch = 0; patch < GRASS_PATCHES_PER_CHUNK; patch++) {
             int centreX = baseX + random.nextInt(16);
@@ -277,14 +281,14 @@ final class PlainsTerrain implements TerrainProfile {
                 double density = 0.65 + 0.7 * NoiseHelper.valueNoise(
                         x * 0.075, z * 0.075, seed + 0x6A55L);
                 if (random.nextDouble() < chance * density) {
-                    placeGrass(snapshot, info, random, region, x, z);
+                    placeGrass(snapshot, info, random, region, heights, x, z);
                 }
             }
         }
     }
 
     private void placeFlowerPatch(WorldGenSettings.Snapshot snapshot, WorldInfo info, Random random,
-                                  LimitedRegion region, int baseX, int baseZ) {
+                                  LimitedRegion region, Map<Long, Integer> heights, int baseX, int baseZ) {
         if (random.nextDouble() >= FLOWER_PATCH_CHANCE_PER_CHUNK) {
             return;
         }
@@ -309,12 +313,12 @@ final class PlainsTerrain implements TerrainProfile {
             }
             double mix = NoiseHelper.fbm(x * 0.11, z * 0.11, seed + 0x5EEDL, 1);
             Material flower = mix > FLOWER_MIX_THRESHOLD ? secondary : primary;
-            placeGroundPlant(snapshot, info, region, x, z, flower);
+            placeGroundPlant(snapshot, info, region, heights, x, z, flower);
         }
     }
 
     private void placePumpkinPatch(WorldGenSettings.Snapshot snapshot, WorldInfo info, Random random,
-                                   LimitedRegion region, int baseX, int baseZ) {
+                                   LimitedRegion region, Map<Long, Integer> heights, int baseX, int baseZ) {
         if (random.nextDouble() >= PUMPKIN_PATCH_CHANCE_PER_CHUNK) {
             return;
         }
@@ -330,8 +334,7 @@ final class PlainsTerrain implements TerrainProfile {
             if (random.nextDouble() >= chance) {
                 continue;
             }
-            int surface = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x, z,
-                    info.getMinHeight(), info.getMaxHeight());
+            int surface = surface(snapshot, info, heights, x, z);
             if (!region.isInRegion(x, surface + 1, z)
                     || region.getType(x, surface, z) != Material.GRASS_BLOCK
                     || !region.getType(x, surface + 1, z).isAir()) {
@@ -343,9 +346,8 @@ final class PlainsTerrain implements TerrainProfile {
     }
 
     private void placeGrass(WorldGenSettings.Snapshot snapshot, WorldInfo info, Random random,
-                            LimitedRegion region, int x, int z) {
-        int surface = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x, z,
-                info.getMinHeight(), info.getMaxHeight());
+                            LimitedRegion region, Map<Long, Integer> heights, int x, int z) {
+        int surface = surface(snapshot, info, heights, x, z);
         if (!region.isInRegion(x, surface + 1, z)
                 || region.getType(x, surface, z) != Material.GRASS_BLOCK
                 || !region.getType(x, surface + 1, z).isAir()) {
@@ -367,14 +369,32 @@ final class PlainsTerrain implements TerrainProfile {
     }
 
     private void placeGroundPlant(WorldGenSettings.Snapshot snapshot, WorldInfo info, LimitedRegion region,
-                                  int x, int z, Material plant) {
-        int surface = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x, z,
-                info.getMinHeight(), info.getMaxHeight());
+                                  Map<Long, Integer> heights, int x, int z, Material plant) {
+        int surface = surface(snapshot, info, heights, x, z);
         if (region.isInRegion(x, surface + 1, z)
                 && region.getType(x, surface, z) == Material.GRASS_BLOCK
                 && region.getType(x, surface + 1, z).isAir()) {
             region.setType(x, surface + 1, z, plant);
         }
+    }
+
+    /**
+     * Height of one column, memoized for the duration of a decoration pass. The pass is
+     * single-threaded and the snapshot/seed/world bounds are fixed, so a column's height is
+     * stable and may be reused by every patch attempt or tree-neighbour check that needs it.
+     * Package-private for tests.
+     */
+    static int surface(WorldGenSettings.Snapshot snapshot, WorldInfo info,
+                       Map<Long, Integer> heights, int x, int z) {
+        long key = ((long) x << 32) ^ (z & 0xffffffffL);
+        Integer known = heights.get(key);
+        if (known != null) {
+            return known;
+        }
+        int height = WorldGenSettings.surfaceAt(snapshot, ArenaBiome.PLAINS, info.getSeed(), x, z,
+                info.getMinHeight(), info.getMaxHeight());
+        heights.put(key, height);
+        return height;
     }
 
     /**

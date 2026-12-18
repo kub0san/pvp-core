@@ -108,9 +108,4 @@ final class WorldGenSettings {
         int maxZ = minZ + 15;
         return !(maxX < -radius || minX > radius || maxZ < -radius || minZ > radius);
     }
-
-    // Phase 2 accessors (stubs; not yet read from config).
-    int pregenChunksPerTick()         { return 2; }
-    long autoResetIntervalHours()     { return 24L; }
-    int autoResetDestroyedThreshold() { return 5000; }
 }
