@@ -7,6 +7,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.pvpcore.commands.kits.core.ActionGuards;
 import org.pvpcore.util.kits.LocationFeature;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 
@@ -37,7 +40,26 @@ import java.util.function.IntPredicate;
  * right read-only guard, not a bug.</p>
  */
 public final class GuiGuard {
+    /*
+     * A denied click still reaches the GuiItem handler (IF dispatch order, see the class
+     * doc), so the denial is recorded on the event itself and GuiScreen.wrap refuses to
+     * invoke button code for it. Weak keys: events are short-lived and identity-based.
+     */
+    private static final Set<InventoryClickEvent> DENIED =
+            Collections.newSetFromMap(new WeakHashMap<>());
+
     private GuiGuard() {
+    }
+
+    /** Whether the permission guard already denied this click. */
+    public static boolean denied(InventoryClickEvent event) {
+        return event != null && DENIED.contains(event);
+    }
+
+    static void deny(InventoryClickEvent event, Player clicker) {
+        event.setCancelled(true);
+        DENIED.add(event);
+        clicker.closeInventory();
     }
 
     public static void readOnly(ChestGui chest, String permission, LocationFeature feature, int rows) {
@@ -49,8 +71,7 @@ public final class GuiGuard {
                 return;
             }
             if (permission != null && !ActionGuards.allowed(clicker, permission, feature)) {
-                event.setCancelled(true);
-                clicker.closeInventory();
+                deny(event, clicker);
                 return;
             }
             // Shift-clicks from the player's inventory and double-click "collect to cursor"
@@ -110,8 +131,7 @@ public final class GuiGuard {
                 return;
             }
             if (!ActionGuards.allowed(clicker, permission, feature)) {
-                event.setCancelled(true);
-                clicker.closeInventory();
+                deny(event, clicker);
                 return;
             }
             InventoryAction action = event.getAction();
@@ -192,8 +212,7 @@ public final class GuiGuard {
                 return;
             }
             if (!ActionGuards.allowed(clicker, permission, feature)) {
-                event.setCancelled(true);
-                clicker.closeInventory();
+                deny(event, clicker);
                 return;
             }
             InventoryAction action = event.getAction();
