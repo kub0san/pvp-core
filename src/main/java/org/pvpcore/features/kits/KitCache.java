@@ -148,6 +148,9 @@ final class KitCache {
     }
 
     void registerPublicKit(PublicKit kit) {
+        // One entry per id: a re-registration (reload, import, admin save) replaces the
+        // old descriptor instead of leaving a duplicate that find/remove cannot reach.
+        publicKits.removeIf(existing -> existing.id.equals(kit.id));
         publicKits.add(kit);
     }
 

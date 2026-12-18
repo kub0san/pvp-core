@@ -58,6 +58,16 @@ class KitCachePublicStateTest {
     }
 
     @Test
+    void registeringTheSameIdTwiceKeepsOneEntry() {
+        KitCache cache = new KitCache();
+        cache.registerPublicKit(new PublicKit("x", "X", org.bukkit.Material.CHEST));
+        cache.registerPublicKit(new PublicKit("x", "X renamed", org.bukkit.Material.CHEST));
+
+        assertEquals(1, cache.getPublicKitList().size());
+        assertEquals("X renamed", cache.findPublicKit("x").name);
+    }
+
+    @Test
     void unknownIdIsUnloaded() {
         assertEquals(PublicKitState.UNLOADED, new KitCache().publicState("never"));
     }
