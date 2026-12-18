@@ -19,9 +19,11 @@ public final class StorageWorkQueue implements AutoCloseable {
         void onDiscard();
     }
 
+    private volatile Thread workerThread;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "Kits-storage");
         thread.setDaemon(true);
+        workerThread = thread;
         return thread;
     });
     private final Logger logger;
@@ -31,6 +33,11 @@ public final class StorageWorkQueue implements AutoCloseable {
 
     public StorageWorkQueue(Logger logger) {
         this(logger, 30);
+    }
+
+    /** True on the storage worker itself; lets reentrant work run directly instead of deadlocking. */
+    public boolean isWorkerThread() {
+        return Thread.currentThread() == workerThread;
     }
 
     StorageWorkQueue(Logger logger, long drainTimeoutSeconds) {
