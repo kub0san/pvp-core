@@ -261,21 +261,25 @@ class GuiChatPromptTest {
     void secondAskInvalidatesTheFirst() {
         PluginMock plugin = MockBukkit.createMockPlugin();
         PlayerMock player = server.addPlayer();
-        AtomicInteger first = new AtomicInteger();
-        AtomicInteger second = new AtomicInteger();
+        AtomicInteger firstInput = new AtomicInteger();
+        AtomicInteger firstCancel = new AtomicInteger();
+        AtomicInteger secondInput = new AtomicInteger();
+        AtomicInteger secondCancel = new AtomicInteger();
         GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
-                text -> first.incrementAndGet(), first::incrementAndGet);
+                text -> firstInput.incrementAndGet(), firstCancel::incrementAndGet);
         drain(player);
         GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
-                text -> second.incrementAndGet(), second::incrementAndGet);
+                text -> secondInput.incrementAndGet(), secondCancel::incrementAndGet);
         drain(player);
         assertTrue(GuiChatPrompt.isWaiting(player.getUniqueId()), "second prompt must be pending");
 
         new ChatGateway(player, SENTINEL, Set.of()).dispatch();
         server.getScheduler().performTicks(2);
 
-        assertEquals(0, first.get(), "a replaced prompt must never call back");
-        assertEquals(1, second.get());
+        assertEquals(0, firstInput.get(), "a replaced prompt must never receive the answer");
+        assertEquals(1, firstCancel.get(), "a replaced prompt must run its cancel path (#91)");
+        assertEquals(1, secondInput.get());
+        assertEquals(0, secondCancel.get());
     }
 
     @Test

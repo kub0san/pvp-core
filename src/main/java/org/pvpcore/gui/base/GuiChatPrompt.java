@@ -117,7 +117,7 @@ public final class GuiChatPrompt implements Listener {
             return;
         }
         UUID id = player.getUniqueId();
-        discard(id);
+        cancelPrevious(id);
         GuiChatPrompt engine = ensureListeners(owner);
 
         Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel);
@@ -220,6 +220,29 @@ public final class GuiChatPrompt implements Listener {
         Pending old = PENDING.remove(id);
         if (old != null && old.timeout != null) {
             old.timeout.cancel();
+        }
+    }
+
+    /**
+     * Replacing a waiting prompt must run its cancel path, not silently drop the held
+     * operation. Main thread only: onCancel may reopen a screen.
+     */
+    private static void cancelPrevious(UUID id) {
+        Pending old = PENDING.remove(id);
+        if (old == null) {
+            return;
+        }
+        if (old.timeout != null) {
+            old.timeout.cancel();
+        }
+        if (!old.consumed.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            old.onCancel.run();
+        } catch (Throwable failure) {
+            old.owner.getLogger().log(Level.WARNING,
+                    "Chat prompt onCancel failed while replacing the prompt", failure);
         }
     }
 
