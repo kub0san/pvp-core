@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PracticeConfigTest {
@@ -36,6 +37,8 @@ class PracticeConfigTest {
         assertEquals(BotHand.AUTO, cfg.defaultTotemHand());
         assertEquals(BotHand.AUTO, cfg.defaultShieldHand());
         assertEquals(false, cfg.defaultDoubleTotem());
+        assertTrue(cfg.defaultGravity());
+        assertFalse(cfg.defaultInvulnerable());
     }
 
     @Test
@@ -58,6 +61,15 @@ class PracticeConfigTest {
                 PracticeConfig.from(yamlWith("bot-defaults.bot-backend", "mannequin")).defaultBotBackend());
         assertEquals(BotBackend.AUTO,
                 PracticeConfig.from(yamlWith("bot-defaults.bot-backend", "nonsense")).defaultBotBackend());
+    }
+
+    @Test
+    void gravityAndInvulnerableDefaultsParse() {
+        var empty = PracticeConfig.from(new YamlConfiguration());
+        assertTrue(empty.defaultGravity());
+        assertFalse(empty.defaultInvulnerable());
+        assertFalse(PracticeConfig.from(yamlWith("bot-defaults.gravity", false)).defaultGravity());
+        assertTrue(PracticeConfig.from(yamlWith("bot-defaults.invulnerable", true)).defaultInvulnerable());
     }
 
     private static YamlConfiguration yamlWith(String path, Object value) {

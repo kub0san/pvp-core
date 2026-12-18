@@ -75,6 +75,16 @@ public final class PracticeMainGui extends GuiScreen {
                 (p, e) -> BotKitSelectorGui.open(module, p));
 
         if (settings != null) {
+            place(content, 2, 2, toggle("Gravity", Material.ELYTRA, settings.isGravityEnabled()),
+                    (p, e) -> {
+                        settings.setGravityEnabled(!settings.isGravityEnabled());
+                        refresh();
+                    });
+            place(content, 4, 2, toggle("Invulnerable", Material.NETHERITE_CHESTPLATE, settings.isInvulnerable()),
+                    (p, e) -> {
+                        settings.setInvulnerable(!settings.isInvulnerable());
+                        refresh();
+                    });
             place(content, 1, 3, button(Material.FEATHER, GuiTheme.TEXT + "<bold>Ping</bold>",
                             GuiTheme.value("Now", settings.getPingMs() + " ms"),
                             GuiTheme.hint("Click", "next value")),
