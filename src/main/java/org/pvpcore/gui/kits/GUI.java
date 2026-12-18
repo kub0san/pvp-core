@@ -31,9 +31,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -52,10 +49,10 @@ public class GUI implements GuiSession {
     private static volatile GUI instance;
     private final Plugin plugin;
     private final KitsContext kits;
-    private static final Set<UUID> kitDeletionFlag = new HashSet<>();
-    private static final Set<UUID> clearedEditors = new HashSet<>();
+    private static final Set<UUID> kitDeletionFlag = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> clearedEditors = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, EditorContext> editorContexts = new ConcurrentHashMap<>();
-    private static final Map<UUID, Integer> lastMainMenuPage = new HashMap<>();
+    private static final Map<UUID, Integer> lastMainMenuPage = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, org.pvpcore.gui.base.GuiSettingsSupport.Staged>> stagedSettings = new ConcurrentHashMap<>();
     // Instance state, per ADR 0008: pending rename/chat operations and reload invalidation.
     private final Map<UUID, PendingCustomize> pendingCustomize = new ConcurrentHashMap<>();
