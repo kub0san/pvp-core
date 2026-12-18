@@ -16,6 +16,7 @@ void-world:
   # Players below this Y in the arena are teleported back to the platform.
   void-fall-y: 60
   # Cap on journaled block states per session (arena reset restores these).
+  # 0 = unlimited. At the cap further changes are blocked or reported to the owner.
   max-journaled-blocks: 65536
 
 local-spawn:

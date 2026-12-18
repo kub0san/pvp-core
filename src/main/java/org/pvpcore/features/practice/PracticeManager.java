@@ -316,8 +316,20 @@ public final class PracticeManager {
             messages(owner, "arena-not-active");
             return;
         }
+        boolean overflowed = session.journalOverflowed();
         dimension.resetArena(session);
-        messages(owner, "arena-reset");
+        messages(owner, overflowed ? "arena-reset-incomplete" : "arena-reset");
+    }
+
+    /** Messages the session owner if they are online (used by journaling failures). */
+    public void messageOwner(PracticeSession session, String key) {
+        if (session == null) {
+            return;
+        }
+        Player owner = Bukkit.getPlayer(session.ownerId());
+        if (owner != null && owner.isOnline()) {
+            messages(owner, key);
+        }
     }
 
     public void leave(Player owner) {

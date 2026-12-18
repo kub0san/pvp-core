@@ -347,15 +347,28 @@ public final class PracticeListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlaceGuard(BlockPlaceEvent event) {
-        if (!config.allowBlockChanges() && isArenaBlock(event.getBlock())) {
-            event.setCancelled(true);
-        }
+        guardChange(event.getBlock(), () -> event.setCancelled(true));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreakGuard(BlockBreakEvent event) {
-        if (!config.allowBlockChanges() && isArenaBlock(event.getBlock())) {
-            event.setCancelled(true);
+        guardChange(event.getBlock(), () -> event.setCancelled(true));
+    }
+
+    /** Blocks the change when changes are disabled or the journal cannot restore it any more. */
+    private void guardChange(Block block, Runnable cancel) {
+        PracticeSession session = sessionAt(block.getLocation());
+        if (session == null) {
+            return;
+        }
+        if (!config.allowBlockChanges()) {
+            cancel.run();
+            return;
+        }
+        if (!session.hasJournalCapacity(block)) {
+            // Never accept a change that reset could not restore.
+            cancel.run();
+            journalFull(session);
         }
     }
 
@@ -502,9 +515,15 @@ public final class PracticeListener implements Listener {
             return;
         }
         PracticeSession session = sessionAt(block.getLocation());
-        if (session != null) {
-            record(session, block, block.getState(true));
+        if (session == null) {
+            return;
         }
+        // Capacity first: getState(true) is a full NBT snapshot, wasted at the cap.
+        if (!session.hasJournalCapacity(block)) {
+            journalFull(session);
+            return;
+        }
+        record(session, block, block.getState(true));
     }
 
     /** Place events already carry the replaced state; no extra snapshot needed. */
@@ -513,21 +532,34 @@ public final class PracticeListener implements Listener {
             return;
         }
         PracticeSession session = sessionAt(block.getLocation());
-        if (session != null) {
-            record(session, block, replaced);
+        if (session == null) {
+            return;
         }
+        if (!session.hasJournalCapacity(block)) {
+            journalFull(session);
+            return;
+        }
+        record(session, block, replaced);
     }
 
     private void record(PracticeSession session, Block block, BlockState previous) {
-        if (!session.recordOriginalBlock(block, previous) && !session.journalFullWarned()) {
-            session.setJournalFullWarned(true);
-            manager.plugin().getLogger().warning("practice: block journal cap reached for session of "
-                    + session.ownerId() + "; further block changes will not be restored");
+        if (!session.recordOriginalBlock(block, previous)) {
+            journalFull(session);
         }
     }
 
-    private boolean isArenaBlock(Block block) {
-        return sessionAt(block.getLocation()) != null;
+    /** Marks the session unrestorable, warns once and tells the owner. */
+    private void journalFull(PracticeSession session) {
+        session.setJournalOverflowed(true);
+        if (session.journalFullWarned()) {
+            return;
+        }
+        session.setJournalFullWarned(true);
+        if (manager.plugin() != null) {
+            manager.plugin().getLogger().warning("practice: block journal cap reached for session of "
+                    + session.ownerId() + "; further block changes will not be restored");
+        }
+        manager.messageOwner(session, "journal-full");
     }
 
     private PracticeSession sessionAt(Location location) {
