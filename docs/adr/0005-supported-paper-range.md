@@ -8,7 +8,7 @@
 This is already settled in the project docs; the remaining-work plan listed it as
 an ADR candidate so the spec can reference it rather than re-argue it.
 
-- `AGENTS.md`: Paper **1.21.11 through 26.4.x**; not Spigot, not Folia.
+- `AGENTS.md`: Paper **1.21.11 through 26.4.1**; not Spigot, not Folia.
 - `build.gradle.kts`: `compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")`,
   `options.release = 21`, newer APIs reached through reflection.
 - `plugin.yml`: `api-version: '1.21.11'`, with a comment: do not bump it when only

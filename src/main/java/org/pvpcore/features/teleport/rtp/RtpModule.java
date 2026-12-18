@@ -8,6 +8,7 @@ import org.pvpcore.features.teleport.TeleportService;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Lifecycle and wiring for random teleport. Owned by TeleportModule: it is enabled, reloaded
@@ -27,6 +28,15 @@ public final class RtpModule {
     private RtpqCommand rtpqCommand;
     private RtpMatchmaker matchmaker;
     private RtpQueueListener rtpqListener;
+
+    /** Denies every candidate; used when region avoidance is on but WorldGuard cannot be linked. */
+    private static final LocationVerifier DENY_ALL = location -> false;
+
+    /** Creates a location verifier; a seam for the WorldGuard linkage-failure branch. */
+    @FunctionalInterface
+    interface VerifierFactory {
+        LocationVerifier create() throws LinkageError;
+    }
 
     public RtpModule(JavaPlugin plugin, TeleportModule teleport, TeleportService teleportService, File folder) {
         this.plugin = plugin;
@@ -112,13 +122,27 @@ public final class RtpModule {
     }
 
     private List<LocationVerifier> buildVerifiers(RtpSettings loaded) {
+        return buildVerifiers(loaded,
+                plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard"),
+                plugin.getLogger(),
+                WorldGuardRegionVerifier::new);
+    }
+
+    /**
+     * Builds the verifier list for {@code loaded}. When region avoidance is on and WorldGuard is
+     * enabled, a linkage failure while creating the verifier installs a deny-all verifier so RTP
+     * still fails closed instead of dropping players into unchecked regions (issue #144).
+     */
+    static List<LocationVerifier> buildVerifiers(RtpSettings loaded, boolean worldGuardEnabled,
+                                                 Logger logger, VerifierFactory factory) {
         List<LocationVerifier> verifiers = new ArrayList<>();
-        if (loaded.avoidWorldGuardRegions() && plugin.getServer().getPluginManager().isPluginEnabled("WorldGuard")) {
+        if (loaded.avoidWorldGuardRegions() && worldGuardEnabled) {
             try {
-                verifiers.add(new WorldGuardRegionVerifier());
+                verifiers.add(factory.create());
             } catch (LinkageError e) {
-                plugin.getLogger().warning("rtp: WorldGuard is installed but its API could not be used; "
-                        + "region avoidance is off: " + e);
+                logger.warning("rtp: WorldGuard is installed but its API could not be used; "
+                        + "denying all RTP candidates while region avoidance is on: " + e);
+                verifiers.add(DENY_ALL);
             }
         }
         return verifiers;

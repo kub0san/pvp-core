@@ -232,7 +232,7 @@ final class RtpLocator {
             CompletableFuture<Chunk> future;
             try {
                 future = world.getChunkAtAsync(chunkX, chunkZ, true);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError e) {
                 plugin.getLogger().log(Level.WARNING, "rtp: could not request chunk " + chunkX + "," + chunkZ, e);
                 stats.countChunkLoadError();
                 stats.countReject(RtpSearchStats.Reject.NO_SURFACE);
@@ -273,7 +273,7 @@ final class RtpLocator {
                     result.complete(new RtpSpot(world.getUID(), x, feet, z, System.currentTimeMillis()));
                     return;
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError e) {
                 plugin.getLogger().log(Level.WARNING, "rtp: error while checking chunk for region '" + region.id() + "'", e);
             }
             rememberBadChunk(region.id(), key, System.currentTimeMillis());

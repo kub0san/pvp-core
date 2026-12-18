@@ -12,6 +12,7 @@ This file tracks notable changes to **pvp-core** (formerly PvPCore). This projec
 
 ### Changed
 
+- Supported Paper range now includes **26.4** and **26.4.1** (`VersionSupport.MAXIMUM` and the practice bot ServerPlayer gate); README, descriptors and docs follow.
 - Combat logout penalty default is now `drop` (was `none`); a missing `penalty.mode` is written into the file as `drop`.
 - The worldgen legacy desert fallback was removed; the migration owns those keys now.
 - `/pvpcore profile` applies every file in one all-or-nothing transaction, and keeps comments in the root, combat, teleport and worldgen files.
@@ -19,6 +20,7 @@ This file tracks notable changes to **pvp-core** (formerly PvPCore). This projec
 
 ### Fixed
 
+- RTP fails closed on WorldGuard linkage errors (issue #144): a broken or incompatible WorldGuard API now denies candidate spots instead of turning region avoidance off, and a linkage error from a location verifier no longer hangs the search until timeout.
 - Knockback Sync's stored-toggle fallback reads the mechanic's registry default instead of a hardcoded `false`.
 - A failed config write is now reported instead of silently losing the change; a mechanic toggle that cannot be saved says it will revert on restart.
 
