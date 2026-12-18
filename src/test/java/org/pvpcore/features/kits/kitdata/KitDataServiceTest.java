@@ -201,6 +201,25 @@ class KitDataServiceTest {
         }
     }
 
+    /** A record whose id only partly matches a kit-room id must not enter the snapshot. */
+    @Test
+    void exportIgnoresOutOfRangeKitRoomIds() {
+        SQLite storage = new SQLite(plugin);
+        assertDoesNotThrow(storage::connect);
+        assertDoesNotThrow(storage::init);
+        try {
+            storage.saveKitDataByID(IDUtil.getKitRoomId(-1), "negative-page");
+            storage.saveKitDataByID(IDUtil.getKitRoomId(0), "room");
+
+            KitDataSnapshot snapshot = new KitDataService(storage, null).buildSnapshot(KitDataService.Scope.KITROOM);
+
+            assertFalse(snapshot.getKitRoomPages().containsKey(-1));
+            assertEquals("room", snapshot.getKitRoomPages().get(0));
+        } finally {
+            assertDoesNotThrow(storage::close);
+        }
+    }
+
     /** Counts storage traversals without changing behaviour. */
     private static final class CountingSQLite extends SQLite {
         private int traversals;
