@@ -13,8 +13,14 @@ import java.util.logging.Level;
 public final class ConfigUpdater {
 
     private static final List<ConfigSpec> BUNDLED_CONFIGS = List.of(
-            new ConfigSpec("messages.yml", List.of()),
-            new ConfigSpec("teleport/rtp.yml", List.of()),
+            new ConfigSpec("messages.yml", List.of(
+                    "teleportation.rtp-setup-prompt",
+                    "teleportation.rtp-setup-cancelled",
+                    "teleportation.rtp-region-added",
+                    "teleportation.rtp-setup-invalid-name",
+                    "teleportation.teleport-busy",
+                    "teleportation.rtp-no-region")),
+            new ConfigSpec("teleport/rtp.yml", List.of("default-region")),
             new ConfigSpec("rtp-gui.yml", List.of()),
             new ConfigSpec("practice/config.yml", List.of())
     );

@@ -56,6 +56,7 @@ public final class CoreConfigLoader {
         for (String key : removedKeys) {
             if (config.contains(key)) {
                 config.set(key, null);
+                plugin.getLogger().info("Removed obsolete config key '" + key + "' from " + relativePath);
                 changed = true;
             }
         }
