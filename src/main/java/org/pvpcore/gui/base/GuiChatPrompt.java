@@ -155,6 +155,11 @@ public final class GuiChatPrompt implements Listener {
             if (promptOwner == null || !promptOwner.isEnabled()) {
                 return;
             }
+            // The quit handler normally cancels this timeout; if it was missed, never
+            // message a stale player or reopen a screen for someone who is offline.
+            if (!player.isOnline()) {
+                return;
+            }
             say(player, GuiTheme.warn("Timed out, nothing was changed."));
             pending.onCancel.run();
         }, TIMEOUT_TICKS);

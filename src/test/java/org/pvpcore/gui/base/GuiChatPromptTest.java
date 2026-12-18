@@ -255,6 +255,29 @@ class GuiChatPromptTest {
         assertEquals(1, cancels.get(), "a fired timeout must not fire again");
     }
 
+    /**
+     * GUI2-3: the quit handler normally cancels the timeout, but if it was missed the
+     * timeout must not message an offline player or run its cancel callback.
+     */
+    @Test
+    void timeoutForAnOfflinePlayerRunsNoCallback() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        AtomicInteger cancels = new AtomicInteger();
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION, text -> {}, cancels::incrementAndGet);
+        drain(player);
+
+        // Simulate a quit that never reached the prompt's cleanup.
+        HandlerList.unregisterAll(plugin);
+        player.disconnect();
+        assertFalse(player.isOnline());
+
+        server.getScheduler().performTicks(GuiChatPrompt.TIMEOUT_TICKS + 2);
+
+        assertEquals(0, cancels.get(), "an offline player must not get the timeout cancel callback");
+        assertFalse(GuiChatPrompt.isWaiting(player.getUniqueId()));
+    }
+
     @Test
     void clearUnregistersListenersAndInvalidatesTheOldOwner() {
         PluginMock plugin = MockBukkit.createMockPlugin();
