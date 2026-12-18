@@ -28,7 +28,10 @@ import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
@@ -53,6 +56,9 @@ public final class PracticeListener implements Listener {
     private final PracticeManager manager;
     private final PracticeConfig config;
     private final PocketDimensionManager dimension;
+    /** Crystal entity id to the player who placed it; TNT is attributed from its primed source. */
+    private final java.util.Map<java.util.UUID, java.util.UUID> explosiveOwners =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private boolean hurtFlashFailureLogged;
 
     public PracticeListener(PracticeManager manager, PracticeConfig config,
@@ -222,13 +228,15 @@ public final class PracticeListener implements Listener {
                 && projectile.getShooter() instanceof Player shooter) {
             attributedPlayerId = shooter.getUniqueId();
         }
-        boolean explosiveInBounds = (damager instanceof EnderCrystal || damager instanceof TNTPrimed)
+        java.util.UUID explosiveOwnerId = damager instanceof EnderCrystal || damager instanceof TNTPrimed
+                ? explosiveOwner(damager) : null;
+        boolean explosiveInBounds = explosiveOwnerId != null
                 && inBounds(session, damager.getLocation(), victim.getLocation());
         Location blockExplosionLocation = damageLocation != null ? damageLocation : victim.getLocation();
         boolean blockExplosionInBounds = cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
                 && inBounds(session, blockExplosionLocation, victim.getLocation());
         if (!PracticeDamageAuth.isDamageAllowed(session.ownerId(), attributedPlayerId,
-                explosiveInBounds, blockExplosionInBounds)) {
+                explosiveOwnerId, explosiveInBounds, blockExplosionInBounds)) {
             return false;
         }
         bot.onDamaged();
@@ -429,6 +437,85 @@ public final class PracticeListener implements Listener {
         }
     }
 
+    /** Remembers who placed a crystal, so only that player's explosives count inside their session. */
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityPlace(EntityPlaceEvent event) {
+        if (event.getEntity() instanceof EnderCrystal && event.getPlayer() != null) {
+            explosiveOwners.put(event.getEntity().getUniqueId(), event.getPlayer().getUniqueId());
+        }
+    }
+
+    @EventHandler
+    public void onEntityRemove(EntityRemoveEvent event) {
+        explosiveOwners.remove(event.getEntity().getUniqueId());
+    }
+
+    /**
+     * Containment when LOCAL explosions are disabled: a session player's explosive may still
+     * affect that player and their own bot, but never bystanders or another player's bot.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExplosionDamage(EntityDamageEvent event) {
+        if (config.localAllowExplosions()) {
+            return;
+        }
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                && event.getCause() != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) {
+            return;
+        }
+        Location center = explosionCenter(event);
+        if (center == null || !nearLocalBot(center)) {
+            return;
+        }
+        java.util.UUID explosiveOwnerId = explosionOwner(event);
+        PracticeSession ownerSession = explosiveOwnerId != null ? manager.session(explosiveOwnerId) : null;
+        if (ownerSession != null) {
+            if (!isParticipant(event.getEntity(), ownerSession)) {
+                event.setCancelled(true);
+            }
+            return;
+        }
+        // An unattributed explosive near a session must not hurt a session participant.
+        java.util.UUID victimId = event.getEntity().getUniqueId();
+        if (manager.session(victimId) != null || manager.botByEntityUuid(victimId) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static boolean isParticipant(org.bukkit.entity.Entity victim, PracticeSession session) {
+        if (victim.getUniqueId().equals(session.ownerId())) {
+            return true;
+        }
+        PracticeBot bot = session.bot();
+        return bot != null && victim.getUniqueId().equals(bot.uuid());
+    }
+
+    private java.util.UUID explosionOwner(EntityDamageEvent event) {
+        if (event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent byEntity
+                && byEntity.getDamager() != null) {
+            return explosiveOwner(byEntity.getDamager());
+        }
+        return null;
+    }
+
+    private static Location explosionCenter(EntityDamageEvent event) {
+        Location location = event.getDamageSource() != null
+                ? event.getDamageSource().getDamageLocation() : null;
+        if (location == null && event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent byEntity
+                && byEntity.getDamager() != null) {
+            location = byEntity.getDamager().getLocation();
+        }
+        return location != null ? location : event.getEntity().getLocation();
+    }
+
+    /** Player credited with an explosive: TNT keeps its primed source; crystals are tracked on placement. */
+    private java.util.UUID explosiveOwner(org.bukkit.entity.Entity explosive) {
+        if (explosive instanceof TNTPrimed tnt && tnt.getSource() instanceof Player source) {
+            return source.getUniqueId();
+        }
+        return explosiveOwners.get(explosive.getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
         for (Block block : event.blockList()) {
@@ -450,7 +537,9 @@ public final class PracticeListener implements Listener {
                 continue;
             }
             Location bot = session.bot().entity().getLocation();
-            if (bot.getWorld() == center.getWorld() && bot.distanceSquared(center) <= 64) {
+            double maxDistance = config.localMaxDistance();
+            if (bot.getWorld() == center.getWorld()
+                    && bot.distanceSquared(center) <= maxDistance * maxDistance) {
                 return true;
             }
         }
