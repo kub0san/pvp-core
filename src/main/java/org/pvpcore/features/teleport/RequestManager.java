@@ -54,10 +54,14 @@ public final class RequestManager {
         return request;
     }
 
-    /** Returns the sender's pending request if it is still live. */
+    /** Returns the sender's pending request if it is still live, dropping it once expired. */
     public Optional<Request> pendingFrom(UUID sender, long now) {
         Request request = bySender.get(sender);
-        if (request == null || request.isExpired(now)) {
+        if (request == null) {
+            return Optional.empty();
+        }
+        if (request.isExpired(now)) {
+            bySender.remove(sender);
             return Optional.empty();
         }
         return Optional.of(request);

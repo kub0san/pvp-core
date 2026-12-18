@@ -117,11 +117,37 @@ class TeleportServiceLifecycleTest {
         assertEquals(0, warmupCount(), "a world change must cancel the pending warmup");
     }
 
+    @Test
+    void settingACooldownPrunesExpiredEntries() {
+        World world = server.createWorld(new WorldCreator("cooldown-prune"));
+        player.teleport(new Location(world, 1, 64, 1));
+        UUID stale = UUID.randomUUID();
+        cooldowns().put(stale, System.currentTimeMillis() - 1_000);
+
+        service.begin(player, () -> new Location(world, 5, 64, 5),
+                new TeleportService.Options(0, 5, "teleport-failed", "teleport-success"));
+
+        assertFalse(cooldowns().containsKey(stale),
+                "expired cooldowns must be pruned when a new one is stored");
+        assertTrue(cooldowns().containsKey(player.getUniqueId()));
+    }
+
     private int warmupCount() {
         try {
             Field field = TeleportService.class.getDeclaredField("warmups");
             field.setAccessible(true);
             return ((Map<?, ?>) field.get(service)).size();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<UUID, Long> cooldowns() {
+        try {
+            Field field = TeleportService.class.getDeclaredField("cooldownUntil");
+            field.setAccessible(true);
+            return (Map<UUID, Long>) field.get(service);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
