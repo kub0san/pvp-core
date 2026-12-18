@@ -53,9 +53,10 @@ final class GuiChatPromptPacketListener extends SimplePacketListenerAbstract {
         if (event.isCancelled() || event.getPacketType() != PacketType.Play.Client.CHAT_MESSAGE) {
             return;
         }
+        UUID id = null;
         try {
             var user = event.getUser();
-            UUID id = user == null ? null : user.getUUID();
+            id = user == null ? null : user.getUUID();
             if (id == null) {
                 return;
             }
@@ -67,8 +68,11 @@ final class GuiChatPromptPacketListener extends SimplePacketListenerAbstract {
                 event.setCancelled(true);
             }
         } catch (Throwable malformedPacket) {
-            // A bad packet must never break the network pipeline; the fallback handlers
-            // remain available for any Bukkit event that is still delivered.
+            // A bad packet must never break the network pipeline, but a waiting prompt's
+            // answer must not leak to public chat just because parsing it failed.
+            if (id != null && GuiChatPrompt.isWaiting(id)) {
+                event.setCancelled(true);
+            }
         }
     }
 }

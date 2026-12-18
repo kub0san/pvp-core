@@ -478,6 +478,7 @@ public class GUI implements GuiSession {
     public static void shutdown() {
         editorContexts.clear();
         lastMainMenuPage.clear();
+        PremadePage.forgetAll();
         kitDeletionFlag.clear();
         clearedEditors.clear();
         if (instance != null) {

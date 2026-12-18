@@ -108,6 +108,44 @@ class GuiChatPromptTest {
         assertEquals(1, answers.get(), "a prompt opened after reload must still receive chat answers");
     }
 
+    /** Issue #83: a permission revoked while the prompt is open must drop the answer. */
+    @Test
+    void revokedPermissionDropsTheAnswer() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        AtomicInteger inputs = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION, "test.node",
+                text -> inputs.incrementAndGet(), cancels::incrementAndGet);
+        drain(player);
+
+        new ChatGateway(player, SENTINEL, Set.of()).dispatch();
+        server.getScheduler().performTicks(2);
+
+        assertEquals(0, inputs.get(), "the answer must not be applied without permission");
+        assertEquals(1, cancels.get(), "the held operation is cancelled instead");
+    }
+
+    @Test
+    void grantedPermissionAppliesTheAnswer() {
+        PluginMock plugin = MockBukkit.createMockPlugin();
+        PlayerMock player = server.addPlayer();
+        player.addAttachment(plugin, "test.node", true);
+        AtomicInteger inputs = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+
+        GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION, "test.node",
+                text -> inputs.incrementAndGet(), cancels::incrementAndGet);
+        drain(player);
+
+        new ChatGateway(player, SENTINEL, Set.of()).dispatch();
+        server.getScheduler().performTicks(2);
+
+        assertEquals(1, inputs.get());
+        assertEquals(0, cancels.get());
+    }
+
     private static void askRename(Plugin plugin, Player player,
                                   Consumer<String> onInput, Runnable onCancel) throws Exception {
         Method method = GuiChatPrompt.class.getDeclaredMethod("askRename", Plugin.class, Player.class,
@@ -261,21 +299,25 @@ class GuiChatPromptTest {
     void secondAskInvalidatesTheFirst() {
         PluginMock plugin = MockBukkit.createMockPlugin();
         PlayerMock player = server.addPlayer();
-        AtomicInteger first = new AtomicInteger();
-        AtomicInteger second = new AtomicInteger();
+        AtomicInteger firstInput = new AtomicInteger();
+        AtomicInteger firstCancel = new AtomicInteger();
+        AtomicInteger secondInput = new AtomicInteger();
+        AtomicInteger secondCancel = new AtomicInteger();
         GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
-                text -> first.incrementAndGet(), first::incrementAndGet);
+                text -> firstInput.incrementAndGet(), firstCancel::incrementAndGet);
         drain(player);
         GuiChatPrompt.ask(plugin, player, GENERIC_INSTRUCTION,
-                text -> second.incrementAndGet(), second::incrementAndGet);
+                text -> secondInput.incrementAndGet(), secondCancel::incrementAndGet);
         drain(player);
         assertTrue(GuiChatPrompt.isWaiting(player.getUniqueId()), "second prompt must be pending");
 
         new ChatGateway(player, SENTINEL, Set.of()).dispatch();
         server.getScheduler().performTicks(2);
 
-        assertEquals(0, first.get(), "a replaced prompt must never call back");
-        assertEquals(1, second.get());
+        assertEquals(0, firstInput.get(), "a replaced prompt must never receive the answer");
+        assertEquals(1, firstCancel.get(), "a replaced prompt must run its cancel path (#91)");
+        assertEquals(1, secondInput.get());
+        assertEquals(0, secondCancel.get());
     }
 
     @Test

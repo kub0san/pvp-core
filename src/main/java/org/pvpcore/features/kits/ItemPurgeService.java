@@ -147,6 +147,11 @@ public class ItemPurgeService {
             } else {
                 storage.saveKitDataByID(id, intent.data());
             }
+            // The purge supersedes any failed write for this id; replaying it would resurrect
+            // the pre-purge blob.
+            if (kitManager != null) {
+                kitManager.forgetFailedWrites(Set.of(id));
+            }
             return true;
         });
         if (!Boolean.TRUE.equals(applied)) {

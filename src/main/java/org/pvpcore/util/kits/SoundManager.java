@@ -19,9 +19,7 @@ public class SoundManager {
 
         // 1. Try to get the configured sound
         if (soundName != null) {
-            // Convert something like ENTITY_PLAYER_LEVELUP to entity.player.levelup for the registry
-            String cleanName = soundName.toLowerCase().replace('_', '.');
-            Sound sound = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(cleanName));
+            Sound sound = resolve(soundName);
             if (sound != null) {
                 return sound;
             } else {
@@ -34,8 +32,7 @@ public class SoundManager {
 
         // 2. Try to get the default sound
         if (defaultName != null) {
-            String cleanDefault = defaultName.toLowerCase().replace('_', '.');
-            Sound fallback = org.bukkit.Registry.SOUNDS.get(org.bukkit.NamespacedKey.fromString(cleanDefault));
+            Sound fallback = resolve(defaultName);
             if (fallback != null) {
                 return fallback;
             }
@@ -43,6 +40,18 @@ public class SoundManager {
 
         // 3. Ultimate fallback
         return Sound.UI_BUTTON_CLICK;
+    }
+
+    /**
+     * Resolves a sound name like {@code ENTITY_PLAYER_LEVELUP} through the registry.
+     * Returns null when the name is not a valid namespaced key or the sound is unknown.
+     */
+    private static Sound resolve(String soundName) {
+        // Convert something like ENTITY_PLAYER_LEVELUP to entity.player.levelup for the registry.
+        String cleanName = soundName.toLowerCase().replace('_', '.');
+        org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.fromString(cleanName);
+        // fromString returns null for spaces or other illegal characters; Registry.get(null) NPEs.
+        return key == null ? null : org.bukkit.Registry.SOUNDS.get(key);
     }
 
     public static void playSuccess(Player player) {

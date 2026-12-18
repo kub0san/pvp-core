@@ -10,8 +10,11 @@ import org.pvpcore.features.teleport.TeleportModule;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -29,12 +32,16 @@ public final class RtpService {
     private final Map<String, ArrayDeque<RtpSpot>> pools = new HashMap<>();
     private final Map<String, Integer> pending = new HashMap<>();
     private final Map<String, Integer> failures = new HashMap<>();
+    /** Region id -> earliest time (epoch millis) a background refill may run again. */
+    private final Map<String, Long> backoffUntil = new HashMap<>();
 
     private RtpSettings settings;
     private RtpValidator validator;
     private RtpLocator locator;
     private BukkitTask refillTask;
     private int activeSearches;
+    /** Players with an on-demand search in flight; one search per player. */
+    private final Set<UUID> searching = new HashSet<>();
     /** Bumped on every reload and shutdown; searches that started under an older value are ignored. */
     private int epoch;
     private final Map<String, String> lastDebugBounds = new HashMap<>();
@@ -51,7 +58,9 @@ public final class RtpService {
         pools.clear();
         pending.clear();
         failures.clear();
+        backoffUntil.clear();
         lastDebugBounds.clear();
+        searching.clear();
         activeSearches = 0;
 
         settings = newSettings;
@@ -82,6 +91,8 @@ public final class RtpService {
         pools.clear();
         pending.clear();
         failures.clear();
+        backoffUntil.clear();
+        searching.clear();
         activeSearches = 0;
     }
 
@@ -99,19 +110,36 @@ public final class RtpService {
      */
     public CompletableFuture<Location> acquire(RtpRegion region, Player player) {
         Location pooled = takeFromPool(region);
-        topUp(region);
         if (pooled != null) {
+            topUp(region);
             return CompletableFuture.completedFuture(face(pooled, player));
         }
+
+        // On-demand searches share the same cap and guard as background refills, so spamming
+        // /rtp cannot start unbounded parallel chunk generation.
+        UUID id = player.getUniqueId();
+        if (!searching.add(id)) {
+            player.sendMessage(teleport.messages().get("teleport-pending"));
+            return CompletableFuture.completedFuture(null);
+        }
+        if (activeSearches >= settings.maxConcurrentSearches()) {
+            searching.remove(id);
+            player.sendMessage(teleport.messages().get("rtp-busy"));
+            return CompletableFuture.completedFuture(null);
+        }
+        activeSearches++;
+        topUp(region);
 
         player.sendMessage(teleport.messages().get("rtp-searching"));
         final int startedEpoch = epoch;
         CompletableFuture<Location> out = new CompletableFuture<>();
         locator.find(region).whenComplete((spot, error) -> {
             if (startedEpoch != epoch) {
-                out.complete(null); // reloaded or shut down meanwhile; result is stale
+                out.complete(null); // reloaded or shut down meanwhile; counters were reset
                 return;
             }
+            searching.remove(id);
+            activeSearches--;
             Location location = error == null && spot != null ? spot.toLocation() : null;
             out.complete(location == null ? null : face(location, player));
         });
@@ -149,10 +177,15 @@ public final class RtpService {
             if (world == null || spot.isExpired(now, maxAge)) {
                 continue;
             }
-            // Blocks may have changed since the spot was found. Re-check only when the chunk is
-            // already loaded; loading it here would put chunk I/O on the main thread.
-            if (world.isChunkLoaded(spot.x() >> 4, spot.z() >> 4)
-                    && !validator.isStandable(world, spot.x(), spot.y(), spot.z())) {
+            // The spot can age while its chunk unloads and the world changes around it. Only
+            // hand it out if the chunk is loaded (chunk I/O is not allowed here) and the spot
+            // still passes the full check: bounds, blocks, biome and external verifiers.
+            if (!world.isChunkLoaded(spot.x() >> 4, spot.z() >> 4)) {
+                continue;
+            }
+            RtpEffectiveBounds bounds = RtpEffectiveBounds.of(region, world, settings.borderMargin());
+            if (!bounds.inside(spot.x() + 0.5, spot.z() + 0.5)
+                    || !validator.isSafe(world, spot.x(), spot.y(), spot.z())) {
                 continue;
             }
             return spot.toLocation();
@@ -189,6 +222,10 @@ public final class RtpService {
         if (Bukkit.getWorld(region.worldName()) == null) {
             return;
         }
+        Long backoff = backoffUntil.get(region.id());
+        if (backoff != null && backoff > System.currentTimeMillis()) {
+            return; // recent searches found nothing; do not keep generating chunks for this region
+        }
         int missing = settings.poolSize() - pool(region).size() - pending.getOrDefault(region.id(), 0);
         while (missing-- > 0 && activeSearches < settings.maxConcurrentSearches()) {
             startRefill(region);
@@ -208,9 +245,12 @@ public final class RtpService {
             pending.merge(id, -1, Integer::sum);
             if (error != null || spot == null) {
                 noteFailure(id);
+                backoffUntil.put(id, System.currentTimeMillis()
+                        + backoffMillis(failures.getOrDefault(id, 1)));
                 return;
             }
             failures.remove(id);
+            backoffUntil.remove(id);
             pool(region).addLast(spot);
             topUp(region);
         });
@@ -262,5 +302,11 @@ public final class RtpService {
             plugin.getLogger().warning("rtp: no safe location found for region '" + id + "' (" + count
                     + " failed background searches in a row). Check its radius, biomes and world border.");
         }
+    }
+
+    /** Exponential refill backoff: 10s, 20s, 40s ... capped at 5 minutes. */
+    static long backoffMillis(int consecutiveFailures) {
+        int exponent = Math.max(0, Math.min(consecutiveFailures - 1, 5));
+        return Math.min(300_000L, 10_000L << exponent);
     }
 }

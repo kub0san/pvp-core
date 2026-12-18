@@ -79,6 +79,40 @@ class PracticeSessionTest {
         assertEquals(1, session.originalBlocks().size());
     }
 
+    @Test
+    void journalCapBoundaryAtCapMinusOneCapAndCapPlusOne() {
+        WorldMock world = server.addSimpleWorld("practice-test-boundary");
+        PracticeSession session = new PracticeSession(UUID.randomUUID(),
+                new BotSettings(PracticeConfig.from(new org.bukkit.configuration.file.YamlConfiguration())),
+                world.getSpawnLocation(), 2);
+        Block atCapMinusOne = world.getBlockAt(0, 64, 0);
+        Block atCap = world.getBlockAt(1, 64, 0);
+        Block atCapPlusOne = world.getBlockAt(2, 64, 0);
+        assertTrue(session.hasJournalCapacity(atCapMinusOne));
+        assertTrue(session.recordOriginalBlock(atCapMinusOne, atCapMinusOne.getState(true)));
+        assertTrue(session.hasJournalCapacity(atCap));
+        assertTrue(session.recordOriginalBlock(atCap, atCap.getState(true)));
+        assertFalse(session.hasJournalCapacity(atCapPlusOne), "no capacity past the cap");
+        assertFalse(session.recordOriginalBlock(atCapPlusOne, atCapPlusOne.getState(true)));
+        // An already-recorded position never needs a new slot.
+        assertTrue(session.hasJournalCapacity(atCapMinusOne));
+        assertEquals(2, session.originalBlocks().size());
+    }
+
+    @Test
+    void zeroJournalCapMeansUnlimited() {
+        WorldMock world = server.addSimpleWorld("practice-test-unlimited");
+        PracticeSession session = new PracticeSession(UUID.randomUUID(),
+                new BotSettings(PracticeConfig.from(new org.bukkit.configuration.file.YamlConfiguration())),
+                world.getSpawnLocation(), 0);
+        for (int x = 0; x < 10; x++) {
+            Block block = world.getBlockAt(x, 64, 0);
+            assertTrue(session.hasJournalCapacity(block));
+            assertTrue(session.recordOriginalBlock(block, block.getState(true)));
+        }
+        assertEquals(10, session.originalBlocks().size());
+    }
+
     // Note: a container-snapshot test (chest contents restored via BlockState.update) is not
     // possible with MockBukkit: its ChestMock does not carry inventory contents through
     // getState(true)/update, so the restore assertion fails with a null item. Needs a real

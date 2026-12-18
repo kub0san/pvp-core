@@ -240,10 +240,10 @@ public class BackupManager {
      * @param timestamp The timestamp for the backup
      */
     private void backupAdditionalFiles(String prefix, String timestamp) throws IOException {
-        // Backup config.yml
-        File configFile = new File(plugin.getDataFolder(), "config.yml");
+        // The kits module owns kits/config.yml, not the core config.yml at the data folder root.
+        File configFile = new File(plugin.getDataFolder(), "kits/config.yml");
         if (configFile.exists()) {
-            File backupFile = new File(backupDir, prefix + "config_" + timestamp + ".yml");
+            File backupFile = new File(backupDir, prefix + "kits-config_" + timestamp + ".yml");
             Files.copy(configFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }

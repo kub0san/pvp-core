@@ -107,9 +107,13 @@ public final class RtpManagementPage extends GuiScreen {
         GuiConfirm.open(p, "Remove " + appearance.displayName(region) + "?",
                 new String[]{"The Minecraft world is kept."}, true, null,
                 () -> {
-                    rtp.deleteRegion(region.id());
-                    appearance.remove(region.id());
-                    SoundManager.playSuccess(p);
+                    boolean saved = rtp.deleteRegion(region.id());
+                    saved &= appearance.remove(region.id());
+                    if (saved) {
+                        SoundManager.playSuccess(p);
+                    } else {
+                        p.sendMessage(teleport.messages().get("rtp-save-failed"));
+                    }
                     nav.openManagement(p, page);
                 },
                 () -> nav.openManagement(p, page));
@@ -135,11 +139,15 @@ public final class RtpManagementPage extends GuiScreen {
     private void promptGlobalSetting(Player p, String key, String prompt) {
         SoundManager.playClick(p);
         int page = pager.currentPage();
-        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpManagementPage.class), p, prompt, value -> {
+        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpManagementPage.class), p, prompt,
+                "pvpcore.teleportation.rtp.admin", value -> {
             try {
                 int parsed = Integer.parseInt(value.trim());
-                rtp.updateSetting(key, parsed);
-                p.sendMessage(teleport.messages().get("rtp-setting-updated", "value", String.valueOf(parsed)));
+                if (rtp.updateSetting(key, parsed)) {
+                    p.sendMessage(teleport.messages().get("rtp-setting-updated", "value", String.valueOf(parsed)));
+                } else {
+                    p.sendMessage(teleport.messages().get("rtp-save-failed"));
+                }
             } catch (NumberFormatException e) {
                 p.sendMessage(teleport.messages().get("rtp-setup-invalid-number"));
             }

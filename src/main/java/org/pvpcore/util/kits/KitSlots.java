@@ -1,7 +1,5 @@
 package org.pvpcore.util.kits;
 
-import com.google.common.primitives.Ints;
-
 /**
  * Stateless slot-number helpers. The configured slot limit is owned by
  * {@code KitsContext#maxKits()}; this class deliberately holds no configuration.
@@ -27,10 +25,11 @@ public final class KitSlots {
         if (suffix == null || suffix.isEmpty() || suffix.charAt(0) == '0') {
             return null;
         }
-        Integer slot = Ints.tryParse(suffix);
-        if (slot == null || slot < MIN_LIMIT || slot > MAX_LIMIT) {
+        try {
+            int slot = Integer.parseInt(suffix);
+            return slot < MIN_LIMIT || slot > MAX_LIMIT ? null : slot;
+        } catch (NumberFormatException notANumber) {
             return null;
         }
-        return slot;
     }
 }

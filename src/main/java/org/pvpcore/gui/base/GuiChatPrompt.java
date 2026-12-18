@@ -76,15 +76,18 @@ public final class GuiChatPrompt implements Listener {
         final AtomicBoolean consumed = new AtomicBoolean();
         final Consumer<String> onInput;
         final Runnable onCancel;
+        /** Rechecked when the answer arrives; null skips the check. */
+        final String permission;
         volatile BukkitTask timeout;
 
         Pending(GuiChatPrompt engine, Plugin owner, UUID operationId,
-                Consumer<String> onInput, Runnable onCancel) {
+                Consumer<String> onInput, Runnable onCancel, String permission) {
             this.engine = engine;
             this.owner = owner;
             this.operationId = operationId;
             this.onInput = onInput;
             this.onCancel = onCancel;
+            this.permission = permission;
         }
     }
 
@@ -98,7 +101,16 @@ public final class GuiChatPrompt implements Listener {
      */
     public static void ask(Plugin owner, Player player, String instruction,
                            Consumer<String> onInput, Runnable onCancel) {
-        askInternal(owner, player, instruction, true, onInput, onCancel);
+        askInternal(owner, player, instruction, true, null, onInput, onCancel);
+    }
+
+    /**
+     * Same as {@link #ask}, but the answer is only applied while the player still holds
+     * {@code permission}; otherwise the prompt is treated as cancelled (issues #83/#103).
+     */
+    public static void ask(Plugin owner, Player player, String instruction, String permission,
+                           Consumer<String> onInput, Runnable onCancel) {
+        askInternal(owner, player, instruction, true, permission, onInput, onCancel);
     }
 
     /**
@@ -107,18 +119,23 @@ public final class GuiChatPrompt implements Listener {
      */
     public static void askRename(Plugin owner, Player player,
                                  Consumer<String> onInput, Runnable onCancel) {
-        askInternal(owner, player, RENAME_INSTRUCTION, false, onInput, onCancel);
+        askInternal(owner, player, RENAME_INSTRUCTION, false, null, onInput, onCancel);
     }
 
     private static void askInternal(Plugin owner, Player player, String instruction,
-                                    boolean showCancelHint,
+                                    boolean showCancelHint, String permission,
                                     Consumer<String> onInput, Runnable onCancel) {
         if (owner == null || player == null || onInput == null || onCancel == null) {
             return;
         }
         UUID id = player.getUniqueId();
-        discard(id);
+        cancelPrevious(id);
         GuiChatPrompt engine = ensureListeners(owner);
+
+        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel, permission);
+        // Register before closing: a chat line arriving in that window must be intercepted,
+        // not broadcast, and the timeout task needs the entry to exist.
+        PENDING.put(id, pending);
         player.closeInventory();
 
         if (showCancelHint) {
@@ -129,7 +146,6 @@ public final class GuiChatPrompt implements Listener {
             say(player, instruction);
         }
 
-        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel);
         pending.timeout = Bukkit.getScheduler().runTaskLater(owner, () -> {
             if (PENDING.get(id) != pending || !pending.consumed.compareAndSet(false, true)) {
                 return;
@@ -142,7 +158,6 @@ public final class GuiChatPrompt implements Listener {
             say(player, GuiTheme.warn("Timed out, nothing was changed."));
             pending.onCancel.run();
         }, TIMEOUT_TICKS);
-        PENDING.put(id, pending);
     }
 
     public static void say(Player player, String miniMessage) {
@@ -220,6 +235,29 @@ public final class GuiChatPrompt implements Listener {
         }
     }
 
+    /**
+     * Replacing a waiting prompt must run its cancel path, not silently drop the held
+     * operation. Main thread only: onCancel may reopen a screen.
+     */
+    private static void cancelPrevious(UUID id) {
+        Pending old = PENDING.remove(id);
+        if (old == null) {
+            return;
+        }
+        if (old.timeout != null) {
+            old.timeout.cancel();
+        }
+        if (!old.consumed.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            old.onCancel.run();
+        } catch (Throwable failure) {
+            old.owner.getLogger().log(Level.WARNING,
+                    "Chat prompt onCancel failed while replacing the prompt", failure);
+        }
+    }
+
     private static GuiChatPrompt ensureListeners(Plugin owner) {
         GuiChatPrompt engine = listener;
         if (engine == null) {
@@ -290,7 +328,16 @@ public final class GuiChatPrompt implements Listener {
                     if (promptOwner == null || !promptOwner.isEnabled()) {
                         return;
                     }
+                    Player answerer = Bukkit.getPlayer(id);
                     if ("cancel".equalsIgnoreCase(answer)) {
+                        pending.onCancel.run();
+                    } else if (pending.permission != null
+                            && (answerer == null || !answerer.hasPermission(pending.permission))) {
+                        // Permission was revoked while the prompt was open: drop the held
+                        // operation instead of applying it.
+                        if (answerer != null) {
+                            say(answerer, GuiTheme.warn("You no longer have permission; nothing was changed."));
+                        }
                         pending.onCancel.run();
                     } else {
                         pending.onInput.accept(answer);

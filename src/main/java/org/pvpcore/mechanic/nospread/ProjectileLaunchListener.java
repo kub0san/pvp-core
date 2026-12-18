@@ -32,7 +32,10 @@ final class ProjectileLaunchListener implements Listener {
         this.mechanic = mechanic;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    // HIGH, not MONITOR: this handler mutates the launch velocity. Custom Pearl Velocity
+    // runs later at HIGHEST, so its boost always applies to the already-snapped direction,
+    // independent of mechanic toggle order.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
         Projectile projectile = event.getEntity();
         if (!(projectile.getShooter() instanceof Player shooter)) {

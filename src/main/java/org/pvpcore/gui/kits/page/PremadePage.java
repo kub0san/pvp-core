@@ -65,6 +65,11 @@ public final class PremadePage extends GuiScreen {
         LAST.remove(player);
     }
 
+    /** Drops every remembered category; called when the kits module shuts down. */
+    public static void forgetAll() {
+        LAST.clear();
+    }
+
     private List<PublicKit> kitsIn(String categoryId) {
         List<PublicKit> out = new ArrayList<>();
         for (PublicKit kit : PremadeStore.kits(kits())) {
@@ -217,7 +222,7 @@ public final class PremadePage extends GuiScreen {
     private void newKit(Player p) {
         SoundManager.playClick(p);
         String inCategory = category;
-        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new kit:", text -> {
+        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new kit:", STAFF, text -> {
             String name = PremadeStore.cleanName(text);
             if (name == null) {
                 PremadePage.open(gui, p, inCategory);
@@ -238,7 +243,7 @@ public final class PremadePage extends GuiScreen {
 
     private void newCategory(Player p) {
         SoundManager.playClick(p);
-        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new category:", text -> {
+        GuiChatPrompt.ask(gui.plugin(), p, "Name of the new category:", STAFF, text -> {
             String name = PremadeStore.cleanName(text);
             if (name == null) {
                 PremadePage.open(gui, p, category);

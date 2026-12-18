@@ -121,7 +121,8 @@ final class CrystalPlaceListener extends SimplePacketListenerAbstract {
     }
 
     private void handlePlaceUnsafe(Player player, int entityId, InteractionHand hand) {
-        if (!mechanic.isActive() || !player.isOnline()) {
+        // Re-checked inside the deferred task: the player may have died since the packet.
+        if (!mechanic.isActive() || !player.isOnline() || player.isDead()) {
             return;
         }
         if (mechanic.isDebug()) {

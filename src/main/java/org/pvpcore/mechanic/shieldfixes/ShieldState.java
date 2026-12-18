@@ -67,6 +67,13 @@ final class ShieldState {
     /**
      * True when a live mark exists at this exact quantized position in this world.
      * Called from the network thread for positional {@code SOUND_EFFECT} packets.
+     *
+     * <p>This is an accepted heuristic, not exact attribution: the mark belongs to the
+     * blocked victim, but the positional packet carries no entity id, so a second player
+     * hurt at the same quantized position within the {@link #BLOCKED_HIT_TTL_NANOS}
+     * window can have their hurt sound muted as a false positive. The entity-id form
+     * ({@link #isBlockedEntity}) disambiguates and is used whenever the server sends
+     * {@code ENTITY_SOUND_EFFECT} instead.</p>
      */
     boolean isBlockedAt(UUID worldId, double x, double y, double z, long nowNanos) {
         purgeExpired(nowNanos);

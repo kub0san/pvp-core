@@ -1,6 +1,7 @@
 package org.pvpcore.mechanic.clumps;
 
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Player;
@@ -159,14 +160,28 @@ public final class ClumpsMechanic implements Mechanic, Listener {
 
         // 1. Instant collect (Mending-aware)
         if (enableInstantCollect) {
+            Location orbLocation = orb.getLocation();
             double radiusSq = instantCollectRadius * instantCollectRadius;
             Player nearest = null;
             double nearestSq = Double.MAX_VALUE;
-            for (Player player : orb.getWorld().getPlayers()) {
-                if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
+            // Bounded query instead of scanning every player in the world, and raw
+            // coordinates instead of a fresh Location per player per orb.
+            for (Entity nearby : orb.getNearbyEntities(
+                    instantCollectRadius, instantCollectRadius, instantCollectRadius)) {
+                if (!(nearby instanceof Player player)) {
                     continue;
                 }
-                double distSq = player.getLocation().distanceSquared(orb.getLocation());
+                // Creative is excluded too: vanilla does not instant-collect there, and
+                // giveExp would otherwise drive Mending for creative players.
+                GameMode mode = player.getGameMode();
+                if (!player.isOnline() || player.isDead()
+                        || mode == GameMode.SPECTATOR || mode == GameMode.CREATIVE) {
+                    continue;
+                }
+                double dx = player.getX() - orbLocation.getX();
+                double dy = player.getY() - orbLocation.getY();
+                double dz = player.getZ() - orbLocation.getZ();
+                double distSq = dx * dx + dy * dy + dz * dz;
                 if (distSq <= radiusSq && distSq < nearestSq) {
                     nearest = player;
                     nearestSq = distSq;

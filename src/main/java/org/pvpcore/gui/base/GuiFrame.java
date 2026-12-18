@@ -21,11 +21,6 @@ public final class GuiFrame {
          */
         BORDER,
         /**
-         * Bottom row only. Prefer {@link #BORDER} for new screens; kept for
-         * any special-case compact surfaces.
-         */
-        DOCK,
-        /**
          * Divider row 4, columns 5-8 on the legacy six-row kit editor. The compact
          * five-row editor paints nothing: its last row is armor plus controls.
          */
@@ -48,7 +43,6 @@ public final class GuiFrame {
                     row(frame, rows - 1, glass);
                 }
             }
-            case DOCK -> row(frame, rows - 1, glass);
             case EDITOR_ARMOR -> {
                 // Compact kit editor: row 4 holds armor and controls, so no glass there.
                 if (rows != GuiLayouts.ROWS_EDITOR_KIT) {

@@ -2,6 +2,7 @@ package org.pvpcore.mechanic.legacypearls;
 
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.SimplePacketListenerAbstract;
+import com.github.retrooper.packetevents.event.UserDisconnectEvent;
 import com.github.retrooper.packetevents.event.simple.PacketPlaySendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.User;
@@ -192,6 +193,14 @@ final class LegacyPearlPositionListener extends SimplePacketListenerAbstract {
         }
 
         mechanic.debug("[wire] " + user.getName() + " velocity packet " + v + " passed through.");
+    }
+
+    @Override
+    public void onUserDisconnect(@NonNull UserDisconnectEvent event) {
+        User user = event.getUser();
+        if (user != null && user.getUUID() != null) {
+            watched.remove(user.getUUID());
+        }
     }
 
     private Watch activeWatch(UUID id) {

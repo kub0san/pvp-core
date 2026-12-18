@@ -34,6 +34,19 @@ class LegacyDatabaseImporterTest {
 
     private static final String LOGGER_NAME = LegacyDatabaseImporter.class.getName();
 
+    /** #132: only known id namespaces with their real dimensions may be imported. */
+    @Test
+    void expectedSizeAcceptsKnownIdsAndRejectsGarbage() {
+        String uuid = "befc5d95-fd63-4cae-b0f5-7c2fb271c699";
+        assertEquals(41, LegacyDatabaseImporter.expectedSize(uuid + "1"));
+        assertEquals(27, LegacyDatabaseImporter.expectedSize(uuid + "ec1"));
+        assertEquals(41, LegacyDatabaseImporter.expectedSize("publictestkit"));
+        assertEquals(45, LegacyDatabaseImporter.expectedSize("kitroom0"));
+        assertEquals(-1, LegacyDatabaseImporter.expectedSize("kitroom99"));
+        assertEquals(-1, LegacyDatabaseImporter.expectedSize("!!!not-an-id!!!"));
+        assertEquals(-1, LegacyDatabaseImporter.expectedSize(null));
+    }
+
     @Test
     void metadataResultSetIsClosed() throws Exception {
         AtomicBoolean closed = new AtomicBoolean();

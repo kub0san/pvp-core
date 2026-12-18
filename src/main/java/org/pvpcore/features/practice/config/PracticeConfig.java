@@ -56,7 +56,8 @@ public final class PracticeConfig {
         this.enabled = yaml.getBoolean("enabled", true);
         this.voidDefaultEnabled = yaml.getBoolean("void-world.default-enabled", true);
         this.worldName = validatedWorldName(yaml.getString("void-world.world-name", "pvpcore_practice"));
-        this.maxJournaledBlocks = Math.max(1, yaml.getInt("void-world.max-journaled-blocks", 65536));
+        // 0 = unlimited.
+        this.maxJournaledBlocks = Math.max(0, yaml.getInt("void-world.max-journaled-blocks", 65536));
         this.gridSpacing = Math.max(512, yaml.getInt("void-world.grid-spacing", 2048));
         this.platformY = clamp(yaml.getInt("void-world.platform-y", 100), 1, 300);
         this.platformRadius = clamped(yaml.getInt("void-world.platform-radius", 7), 1, 64,

@@ -36,11 +36,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
-
-    private static final List<String> STORAGE_TYPES = Arrays.asList("sqlite", "mysql", "postgresql", "redis", "yml");
 
     private final Plugin plugin;
 
@@ -211,7 +208,6 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-
     @Nullable
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
@@ -221,7 +217,7 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 1) {
-            return List.of("about", "autosetup", "import", "migrate", "location");
+            return List.of("about", "autosetup", "import", "location");
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("location")) {
@@ -234,20 +230,6 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 2 && args[0].equalsIgnoreCase("autosetup")) {
             return List.of("add-kits");
-        }
-
-        if (args.length == 2 && args[0].equalsIgnoreCase("migrate")) {
-            return STORAGE_TYPES.stream()
-                    .filter(type -> type.startsWith(args[1].toLowerCase()))
-                    .collect(Collectors.toList());
-        }
-
-        if (args.length == 3 && args[0].equalsIgnoreCase("migrate")) {
-            String sourceType = args[1].toLowerCase();
-            return STORAGE_TYPES.stream()
-                    .filter(type -> !type.equals(sourceType))
-                    .filter(type -> type.startsWith(args[2].toLowerCase()))
-                    .collect(Collectors.toList());
         }
 
         return null;

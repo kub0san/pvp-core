@@ -9,6 +9,7 @@ package org.pvpcore.util.kits.importutil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -71,14 +72,24 @@ public class KitsXImporter {
             return;
         }
         YamlConfiguration yamlConfig = YamlConfiguration.loadConfiguration(kitroomFile);
-        if (yamlConfig.contains("categories")) {
-            List<String> categoryKeys = new ArrayList<>(yamlConfig.getConfigurationSection("categories").getKeys(false));
+        ConfigurationSection categories = yamlConfig.getConfigurationSection("categories");
+        if (categories == null && yamlConfig.contains("categories")) {
+            sender.sendMessage(Component.text("kitroom.yml has a malformed categories entry; skipping kitroom import.",
+                    NamedTextColor.GOLD));
+        }
+        if (categories != null) {
+            List<String> categoryKeys = new ArrayList<>(categories.getKeys(false));
             for (int categoryIndex = 0; categoryIndex < Math.min(krd.getPageCount(), categoryKeys.size()); categoryIndex++) {
                 String category = categoryKeys.get(categoryIndex);
+                ConfigurationSection categorySection = categories.getConfigurationSection(category);
+                if (categorySection == null) {
+                    sender.sendMessage(Component.text("Skipping malformed category: " + category, NamedTextColor.GOLD));
+                    continue;
+                }
                 sender.sendMessage(Component.text("Processing category: " + category, NamedTextColor.BLUE));
                 ItemStack[] categoryItems = new ItemStack[45];
                 int itemIndex = 0;
-                for (String key : yamlConfig.getConfigurationSection("categories." + category).getKeys(false)) {
+                for (String key : categorySection.getKeys(false)) {
                     if (itemIndex >= 45) {
                         sender.sendMessage(Component.text("Ignoring additional items in category: " + category, NamedTextColor.YELLOW));
                         break;

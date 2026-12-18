@@ -47,7 +47,7 @@ public final class PremadeKitSettingsPage extends GuiScreen {
 
         GuiItem rename = wrap(GuiTheme.tool(Material.NAME_TAG, "Rename", "Now: " + kit.name, "Click", "type a name"), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(gui.plugin(), p, "New name for " + kit.name + ":", text -> {
+            GuiChatPrompt.ask(gui.plugin(), p, "New name for " + kit.name + ":", PERMISSION, text -> {
                 String name = PremadeStore.cleanName(text);
                 if (name != null) {
                     PremadeStore.renameKit(kits(), kit, name);

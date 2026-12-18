@@ -3,6 +3,7 @@ package org.pvpcore.mechanic.clumps;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.pvpcore.PvPCorePlugin;
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Merging must respect ExperienceOrb count, or the merged XP is multiplied. */
@@ -67,6 +69,35 @@ class ClumpsMechanicTest {
         assertEquals(1, target.getCount());
         assertEquals(32758, incoming.getExperience(), "65525 - 32767 must stay in the new orb");
         assertEquals(1, incoming.getCount());
+    }
+
+    @Test
+    void nearbyPlayerStillInstantlyCollects() throws Exception {
+        setField("enableInstantCollect", true);
+        Player player = server.addPlayer();
+        player.teleport(new Location(world, 0, 64, 0));
+
+        ExperienceOrb orb = spawnOrb(5, 1);
+        EntitySpawnEvent event = new EntitySpawnEvent(orb);
+        mechanic.onOrbSpawn(event);
+
+        assertTrue(event.isCancelled(), "a nearby player must still collect the orb");
+        assertEquals(5, player.getTotalExperience(), "the orb's XP must reach the player");
+    }
+
+    @Test
+    void creativePlayerDoesNotInstantlyCollect() throws Exception {
+        setField("enableInstantCollect", true);
+        Player player = server.addPlayer();
+        player.setGameMode(org.bukkit.GameMode.CREATIVE);
+        player.teleport(new Location(world, 0, 64, 0));
+
+        ExperienceOrb orb = spawnOrb(5, 1);
+        EntitySpawnEvent event = new EntitySpawnEvent(orb);
+        mechanic.onOrbSpawn(event);
+
+        assertFalse(event.isCancelled(), "creative players must not drive instant collect/Mending");
+        assertEquals(0, player.getTotalExperience(), "no XP may be granted to a creative player");
     }
 
     private ExperienceOrb spawnOrb(int value, int count) {

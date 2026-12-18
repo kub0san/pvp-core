@@ -26,12 +26,10 @@ public final class PracticeMainGui extends GuiScreen {
     private static final double[] COOLDOWN_STEPS = {0, 5, 10};
 
     private final PracticeModule module;
-    private final PracticeManager manager;
 
     public PracticeMainGui(GuiSession session, Player player, PracticeModule module) {
         super(session, player, 6, GuiFrame.Density.BORDER, "pvpcore.practice.use", null);
         this.module = module;
-        this.manager = module.manager();
     }
 
     public static void open(PracticeModule module, Player player) {
@@ -45,7 +43,13 @@ public final class PracticeMainGui extends GuiScreen {
 
     @Override
     protected void renderContent(StaticPane content) {
-        PracticeSession session = manager == null ? null : manager.session(player.getUniqueId());
+        // Resolve per render: a GUI opened before /pvpcore reload must not keep
+        // driving the dead manager (and allocating overlapping arena slots).
+        PracticeManager manager = module.manager();
+        if (manager == null) {
+            return;
+        }
+        PracticeSession session = manager.session(player.getUniqueId());
         BotSettings settings = session == null ? null : session.settings();
 
         boolean hasBot = session != null && session.bot() != null;

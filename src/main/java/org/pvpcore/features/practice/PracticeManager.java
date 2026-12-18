@@ -35,6 +35,8 @@ public final class PracticeManager {
     private final Map<Integer, PracticeSession> bySlot = new ConcurrentHashMap<>();
     private final Map<UUID, PracticeBot> bots = new ConcurrentHashMap<>();
     private final Set<UUID> returning = new HashSet<>();
+    /** Return targets captured when a player dies in practice; applied on respawn or rejoin. */
+    private final Map<UUID, Location> pendingReturns = new ConcurrentHashMap<>();
     private PracticeBotBridge bridge;
     private HurtFlashSink hurtFlashSink;
     private java.util.function.Consumer<UUID> sessionEndHook = id -> { };
@@ -227,17 +229,27 @@ public final class PracticeManager {
             return;
         }
         try {
-            sessionEndHook.accept(ownerId);
+            try {
+                sessionEndHook.accept(ownerId);
+            } catch (RuntimeException failure) {
+                warn("session-end hook failed for owner " + ownerId + ": " + failure.getMessage());
+            }
             removeSessionBot(session);
         } finally {
             try {
-                if (session.gridSlot() >= 0) {
+                if (session.gridSlot() >= 0 && dimension != null) {
                     bySlot.remove(session.gridSlot(), session);
                     dimension.destroyArena(session);
                 }
             } finally {
                 returnOwner(session, reason);
             }
+        }
+    }
+
+    private void warn(String message) {
+        if (plugin != null) {
+            plugin.getLogger().warning("practice: " + message);
         }
     }
 
@@ -267,8 +279,14 @@ public final class PracticeManager {
     private void returnOwner(PracticeSession session, EndReason reason) {
         UUID ownerId = session.ownerId();
         Player player = Bukkit.getPlayer(ownerId);
+        if (reason == EndReason.DEATH && session.returnLocation() != null) {
+            // Teleporting inside PlayerDeathEvent is unreliable: hand the target to
+            // the respawn listener (or the join recovery if the player quits dead).
+            pendingReturns.put(ownerId, session.returnLocation());
+        }
         boolean returnOwner = player != null && player.isOnline()
                 && reason != EndReason.QUIT && reason != EndReason.TELEPORT && reason != EndReason.SWITCH
+                && reason != EndReason.DEATH
                 && session.returnLocation() != null;
         if (returnOwner) {
             returning.add(ownerId);
@@ -302,14 +320,40 @@ public final class PracticeManager {
         return returning.contains(ownerId);
     }
 
+    /** True while at least one return teleport is still in flight (reload defers world unload). */
+    public boolean hasPendingReturns() {
+        return !returning.isEmpty();
+    }
+
+    /** Consumes the return target captured on death; null when there is none. */
+    public Location takePendingReturn(UUID ownerId) {
+        return pendingReturns.remove(ownerId);
+    }
+
+    public void clearPendingReturn(UUID ownerId) {
+        pendingReturns.remove(ownerId);
+    }
+
     public void resetArena(Player owner) {
         PracticeSession session = sessions.get(owner.getUniqueId());
         if (session == null || session.gridSlot() < 0) {
             messages(owner, "arena-not-active");
             return;
         }
+        boolean overflowed = session.journalOverflowed();
         dimension.resetArena(session);
-        messages(owner, "arena-reset");
+        messages(owner, overflowed ? "arena-reset-incomplete" : "arena-reset");
+    }
+
+    /** Messages the session owner if they are online (used by journaling failures). */
+    public void messageOwner(PracticeSession session, String key) {
+        if (session == null) {
+            return;
+        }
+        Player owner = Bukkit.getPlayer(session.ownerId());
+        if (owner != null && owner.isOnline()) {
+            messages(owner, key);
+        }
     }
 
     public void leave(Player owner) {
