@@ -57,14 +57,14 @@ class CombatPenaltyServiceTest {
         return player;
     }
 
-    /** The marker is cleared on join, but the kill waits a tick (join damage protection). */
+    /** The kill waits a tick (join damage protection); the marker lives until it runs. */
     @Test
-    void pendingDeathIsRemovedImmediatelyAndAppliedOnNextTick() {
+    void pendingDeathMarkerSurvivesUntilTheDeferredKillRuns() {
         PlayerMock player = markedPlayer("Pending");
         double health = player.getHealth();
 
-        assertFalse(player.getPersistentDataContainer().has(marker, PersistentDataType.BYTE),
-                "the marker must be cleared before the deferred task runs");
+        assertTrue(player.getPersistentDataContainer().has(marker, PersistentDataType.BYTE),
+                "the marker must stay until the deferred kill applies (#90)");
         assertEquals(health, player.getHealth(), "no penalty may land during the join event");
         assertEquals(0, deaths);
 
@@ -72,6 +72,21 @@ class CombatPenaltyServiceTest {
 
         assertTrue(player.isDead());
         assertEquals(1, deaths);
+        assertFalse(player.getPersistentDataContainer().has(marker, PersistentDataType.BYTE),
+                "the death clears the marker");
+    }
+
+    /** Issue #90: a player gone before the task runs must keep the marker for the next join. */
+    @Test
+    void offlineAtTaskTimeKeepsTheMarker() {
+        PlayerMock player = markedPlayer("Gone");
+        assertTrue(player.disconnect());
+
+        server.getScheduler().performTicks(1);
+
+        assertTrue(player.getPersistentDataContainer().has(marker, PersistentDataType.BYTE),
+                "an offline target must not consume the pending-death marker");
+        assertEquals(0, deaths);
     }
 
     /** A quit/rejoin with the same UUID must kill exactly one player: the one online at tick time. */

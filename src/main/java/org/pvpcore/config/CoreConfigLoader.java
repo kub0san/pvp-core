@@ -10,6 +10,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.logging.Level;
 
 public final class CoreConfigLoader {
 
@@ -42,13 +43,15 @@ public final class CoreConfigLoader {
         } catch (java.io.IOException e) {
             // A malformed admin file must not take down the owning module. Keep the file
             // untouched so its data can still be repaired, and run with bundled defaults.
-            plugin.getLogger().warning("Could not read " + relativePath
-                    + " (using bundled defaults): " + e.getMessage());
+            plugin.getLogger().log(Level.WARNING, "Could not read " + relativePath
+                    + " (using bundled defaults): " + e.getMessage(), e);
             config = new YamlConfiguration();
             unreadable = true;
         }
 
-        boolean changed = !existed && !unreadable;
+        // A fresh install already wrote the bundled file (with its comments); only a real
+        // merge below justifies rewriting it through the comment-stripping serializer.
+        boolean changed = false;
 
         for (String key : removedKeys) {
             if (config.contains(key)) {
@@ -70,28 +73,19 @@ public final class CoreConfigLoader {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Could not read default " + relativePath + " from jar: " + e.getMessage());
+            plugin.getLogger().log(Level.WARNING, "Could not read default " + relativePath + " from jar: " + e.getMessage(), e);
         }
 
         if (changed && !unreadable) {
             try {
                 ConfigFiles.write(config, path);
             } catch (java.io.IOException e) {
-                plugin.getLogger().warning("Could not save updated " + relativePath + ": " + e.getMessage());
+                plugin.getLogger().log(Level.WARNING, "Could not save updated " + relativePath + ": " + e.getMessage(), e);
             }
         }
 
         // An unreadable admin file was not actually updated, even though bundled defaults
         // were merged into the in-memory config.
         return new LoadResult(config, changed && !unreadable);
-    }
-
-    public static void save(JavaPlugin plugin, String relativePath, FileConfiguration config) {
-        File file = new File(plugin.getDataFolder(), relativePath);
-        try {
-            ConfigFiles.write(config, file.toPath());
-        } catch (java.io.IOException e) {
-            plugin.getLogger().warning("Could not save " + relativePath + ": " + e.getMessage());
-        }
     }
 }

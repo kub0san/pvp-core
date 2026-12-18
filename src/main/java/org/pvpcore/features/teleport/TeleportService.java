@@ -7,6 +7,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -49,13 +51,22 @@ public final class TeleportService {
     private static final String BYPASS_COOLDOWN = "pvpcore.teleportation.bypass.cooldown";
     private static final String BYPASS_WARMUP = "pvpcore.teleportation.bypass.warmup";
     private static final long TELEPORT_TIMEOUT_SECONDS = 30;
+    /** Hard cap on retained /back entries so all-time unique players cannot grow the map forever. */
+    private static final int MAX_BACK_ENTRIES = 10_000;
 
     private final JavaPlugin plugin;
     private final TeleportModule module;
 
     private final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
     private final Map<UUID, Long> cooldownUntil = new ConcurrentHashMap<>();
-    private final Map<UUID, Location> back = new ConcurrentHashMap<>();
+    /** Bounded, access-ordered: the least recently used /back entry is dropped past the cap. */
+    private final Map<UUID, Location> back = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<UUID, Location> eldest) {
+                    return size() > MAX_BACK_ENTRIES;
+                }
+            });
     /**
      * Token of the teleport currently in flight per player. A completion only applies when its
      * token is still the current one, so an older async teleport can never overwrite newer state.
@@ -240,7 +251,7 @@ public final class TeleportService {
         BukkitTask task = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             // Remove first so an offline player cannot leak the entry.
             Warmup current = warmups.remove(uuid);
-            if (current == null || !player.isOnline()) return;
+            if (current == null || !player.isOnline() || !module.settings().enabled()) return;
             doResolveAndTeleport(player, destination, cooldownSeconds,
                     options.successKey(), options.failureKey());
         }, warmupSeconds * 20L);
@@ -292,6 +303,8 @@ public final class TeleportService {
         }
 
         UUID uuid = player.getUniqueId();
+        // An immediate (forced) teleport supersedes any warmup this player had pending.
+        cancelWarmup(uuid, null);
         // Captured now, committed only once the teleport actually succeeded. A forced teleport
         // (admin action) deliberately replaces an in-flight one; the old completion is ignored.
         Location origin = player.getLocation().clone();
@@ -341,7 +354,7 @@ public final class TeleportService {
             // /back only moves to the previous spot after the teleport really happened.
             recordBack(player, origin);
             if (cooldownSeconds > 0) {
-                cooldownUntil.put(uuid, System.currentTimeMillis() + cooldownSeconds * 1000L);
+                setCooldown(uuid, cooldownSeconds);
             }
             // The placeholders are ignored by templates that do not use them,
             // so /tpa, /back and /spawn see no difference.
@@ -350,6 +363,13 @@ public final class TeleportService {
         } else {
             player.sendMessage(module.messages().get("teleport-failed"));
         }
+    }
+
+    /** Stores a cooldown and prunes already-expired entries so the map cannot grow forever. */
+    private void setCooldown(UUID uuid, int cooldownSeconds) {
+        long now = System.currentTimeMillis();
+        cooldownUntil.entrySet().removeIf(entry -> entry.getValue() <= now);
+        cooldownUntil.put(uuid, now + cooldownSeconds * 1000L);
     }
 
     private void onMain(Runnable task) {

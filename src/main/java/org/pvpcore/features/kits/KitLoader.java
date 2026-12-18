@@ -55,7 +55,7 @@ final class KitLoader {
     }
 
     /** Combat + cooldown gate for loud loads. Silent loads (rekit) never hit this. */
-    private boolean loudLoadBlocked(Player player) {
+    boolean loudLoadBlocked(Player player) {
         var combat = context.plugin().combat();
         if (combat != null && combat.blocksKitAction(player)) {
             lang().send(player, "error.in-combat");
@@ -129,9 +129,14 @@ final class KitLoader {
         SoundManager.playSuccess(player);
         KitItemSupport.applyLoadEffects(player, isEnderChest, settings());
         if (loud) {
-            lastLoudLoadAt.put(player.getUniqueId(), System.currentTimeMillis());
+            markLoudLoad(player);
         }
         return true;
+    }
+
+    /** Starts the loud-load cooldown; share-code deliveries count as loud loads. */
+    void markLoudLoad(Player player) {
+        lastLoudLoadAt.put(player.getUniqueId(), System.currentTimeMillis());
     }
 
     boolean loadKit(Player player, int slot) {

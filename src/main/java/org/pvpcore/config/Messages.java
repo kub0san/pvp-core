@@ -171,17 +171,4 @@ public final class Messages {
         return org.pvpcore.util.TextUtil.parse(miniMessage);
     }
 
-    /** Façade helper: send a component to a sender. */
-    public static void sendTo(CommandSender sender, Component message) {
-        if (sender == null || message == null) return;
-        AudienceCompat.send(sender, message);
-    }
-
-    /** Façade helper: broadcast a component to recipients. */
-    public static void broadcastTo(Iterable<? extends CommandSender> recipients, Component message) {
-        if (recipients == null || message == null) return;
-        for (CommandSender recipient : recipients) {
-            if (recipient != null) AudienceCompat.send(recipient, message);
-        }
-    }
 }

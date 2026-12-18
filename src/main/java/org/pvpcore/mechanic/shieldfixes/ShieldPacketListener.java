@@ -115,6 +115,9 @@ final class ShieldPacketListener extends SimplePacketListenerAbstract {
      * sent at a blocked-hit position. ShieldFixes plays its own block sound at a
      * slightly raised position, so its packet does not match the mark and is not muted
      * by this method.
+     *
+     * <p>Positional matching cannot tell overlapping players apart; the false-positive
+     * window and the entity-id alternative are documented on {@link ShieldState#isBlockedAt}.</p>
      */
     private void mutePositionalBlockedHitSound(PacketPlaySendEvent event) {
         WrapperPlayServerSoundEffect packet = new WrapperPlayServerSoundEffect(event);

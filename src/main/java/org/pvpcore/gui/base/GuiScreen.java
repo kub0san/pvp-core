@@ -87,6 +87,11 @@ public abstract class GuiScreen {
         return player;
     }
 
+    /** Permission this screen was opened with, so async prompt callbacks can recheck it. */
+    public final String permission() {
+        return permission;
+    }
+
     public final int rows() {
         return rows;
     }
@@ -246,6 +251,10 @@ public abstract class GuiScreen {
     public static GuiItem wrap(Plugin plugin, ItemStack item, GuiClick click, Player fallback) {
         if (plugin == null) {
             return new GuiItem(item, event -> {
+                if (GuiGuard.denied(event)) {
+                    event.setCancelled(true);
+                    return;
+                }
                 Player clicker = event.getWhoClicked() instanceof Player p ? p : fallback;
                 if (clicker != null) {
                     click.on(clicker, event);
@@ -253,6 +262,10 @@ public abstract class GuiScreen {
             });
         }
         return new GuiItem(item, event -> {
+            if (GuiGuard.denied(event)) {
+                event.setCancelled(true);
+                return;
+            }
             Player clicker = event.getWhoClicked() instanceof Player p ? p : fallback;
             if (clicker != null) {
                 click.on(clicker, event);

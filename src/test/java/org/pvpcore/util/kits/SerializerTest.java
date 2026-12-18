@@ -81,6 +81,29 @@ class SerializerTest {
                 () -> Serializer.validateItemArrayStructure(data, 27));
     }
 
+    /**
+     * Issue #102: the legacy allowlist must accept org.bukkit classes beyond ItemStack itself
+     * (Material and the meta implementations appear in every real stream). MockBukkit's
+     * ItemStack lives in org.mockbukkit, which production deliberately denies, so this pins
+     * the filter breadth with Material: the old filter rejected the whole stream (length 0),
+     * the widened one lets it through to the per-item cast guard (length 1, null item).
+     */
+    @Test
+    void legacyBlobWithBukkitMaterialIsNotRejectedWholesale() throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (org.bukkit.util.io.BukkitObjectOutputStream oos =
+                     new org.bukkit.util.io.BukkitObjectOutputStream(out)) {
+            oos.writeInt(1);
+            oos.writeObject(Material.DIAMOND_SWORD);
+        }
+
+        ItemStack[] decoded = Serializer.itemStackArrayFromBase64(
+                Base64.getEncoder().encodeToString(out.toByteArray()));
+
+        assertEquals(1, decoded.length,
+                "an org.bukkit class in the stream must not get the whole blob rejected");
+    }
+
     private static String legacyBlob(int size) throws Exception {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         try (org.bukkit.util.io.BukkitObjectOutputStream oos =

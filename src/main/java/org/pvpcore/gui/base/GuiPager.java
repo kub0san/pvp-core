@@ -18,10 +18,6 @@ public final class GuiPager {
     private final int maxPages;
     private final int perPage;
 
-    public GuiPager(int currentPage, int maxPages) {
-        this(currentPage, maxPages, 0);
-    }
-
     private GuiPager(int currentPage, int maxPages, int perPage) {
         this.maxPages = Math.max(1, maxPages);
         this.currentPage = Math.max(0, Math.min(currentPage, this.maxPages - 1));

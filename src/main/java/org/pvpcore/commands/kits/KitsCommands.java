@@ -50,7 +50,6 @@ import org.pvpcore.util.kits.Lang;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Global command registration wiring for the kits module.
@@ -88,21 +87,6 @@ public final class KitsCommands {
     public static int maxKits() {
         KitsContext kits = activeKits;
         return kits != null ? kits.maxKits() : 9;
-    }
-
-    public static void register(PvPCorePlugin plugin) {
-        // Bukkit wiring is module-lifecycle driven via registerBukkitCommands().
-    }
-
-    public static boolean isKitsSub(String sub) {
-        if (sub == null) return false;
-        return switch (sub.toLowerCase(Locale.ROOT)) {
-            case "kit", "ec", "enderchest", "publickit", "kitroom", "regear", "heal", "repair",
-                 "sharekit", "shareec", "shareaccept", "sharedecline", "copykit", "swapkit",
-                 "deletekit", "deleteec", "inspectkit", "inspectec", "transferkits",
-                 "savepublickit", "purgeitem", "kitdata", "perplayerkit", "aboutperplayerkit" -> true;
-            default -> false;
-        };
     }
 
     public static List<CommandAPICommand> subcommands(PvPCorePlugin plugin) {

@@ -33,6 +33,9 @@ final class CrystalTracker {
     private final Map<Integer, Tracked> crystals = new ConcurrentHashMap<>();
 
     void add(EnderCrystal crystal) {
+        // Purge here (rare, main thread) instead of in size(): size() is read for every
+        // swing packet on the network thread, where an O(tracked) scan is wasted work.
+        purgeExpired();
         crystals.put(crystal.getEntityId(), new Tracked(crystal, Long.MAX_VALUE));
     }
 
@@ -100,8 +103,8 @@ final class CrystalTracker {
         crystals.clear();
     }
 
+    /** Cheap for the per-swing hot path; expired entries are purged on {@link #add} and on access. */
     int size() {
-        purgeExpired();
         return crystals.size();
     }
 

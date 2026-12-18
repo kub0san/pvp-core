@@ -6,11 +6,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
-/** Cancels warmups on move or damage, saves the death location for /back, cleans up on quit. */
+/** Cancels warmups on move, damage, teleport, world change or death; saves the death location for /back. */
 public final class TeleportListener implements Listener {
 
     private final TeleportModule module;
@@ -39,7 +41,19 @@ public final class TeleportListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
+        service.cancelWarmup(event.getEntity().getUniqueId(), null);
         service.recordBack(event.getEntity(), event.getEntity().getLocation());
+    }
+
+    /** Any teleport (plugin, command, pearl) invalidates a warmup for its stale destination. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        service.cancelWarmup(event.getPlayer().getUniqueId(), null);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        service.cancelWarmup(event.getPlayer().getUniqueId(), null);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

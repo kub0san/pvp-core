@@ -84,10 +84,19 @@ public record RtpRegion(
             minRadius = 0;
         }
 
+        int minY = section.getInt("min-y", Integer.MIN_VALUE);
+        int maxY = section.getInt("max-y", Integer.MAX_VALUE);
+        if (minY > maxY) {
+            log.warning("rtp: region '" + id + "': min-y (" + minY + ") is greater than max-y (" + maxY
+                    + "); swapping them so the region is not silently empty.");
+            int swap = minY;
+            minY = maxY;
+            maxY = swap;
+        }
+
         return new RtpRegion(
                 id, world, shape, onBorder, cx, cz, minRadius, maxRadius, vertical,
-                section.getInt("min-y", Integer.MIN_VALUE),
-                section.getInt("max-y", Integer.MAX_VALUE),
+                minY, maxY,
                 section.getString("permission", "").trim());
     }
 

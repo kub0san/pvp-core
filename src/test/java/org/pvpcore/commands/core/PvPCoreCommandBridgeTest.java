@@ -65,6 +65,19 @@ class PvPCoreCommandBridgeTest {
     }
 
     @Test
+    void onlyThisPluginsNamespaceIsStripped() {
+        PlayerCommandPreprocessEvent foreign = new PlayerCommandPreprocessEvent(player, "/otherplugin:kit 1");
+        server.getPluginManager().callEvent(foreign);
+        assertFalse(foreign.isCancelled(), "another plugin's namespaced command must not be hijacked");
+        assertEquals(0, executions.get());
+
+        PlayerCommandPreprocessEvent own = new PlayerCommandPreprocessEvent(player, "/pvp-core:kit 1");
+        server.getPluginManager().callEvent(own);
+        assertTrue(own.isCancelled(), "pvp-core's own namespace must still be bridged");
+        assertEquals(1, executions.get());
+    }
+
+    @Test
     void kitTokenIsBridgedExactlyOnce() {
         PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(player, "/kit 1");
 

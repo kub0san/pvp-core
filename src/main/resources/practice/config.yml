@@ -4,6 +4,8 @@ enabled: true
 void-world:
   # Enter the void arena by default when /practice is used without a mode.
   default-enabled: true
+  # Dedicated practice world. An existing world without the .pvpcore-practice
+  # marker is refused (never adopted, mutated or unloaded).
   world-name: pvpcore_practice
   grid-spacing: 2048
   platform-y: 100
@@ -14,6 +16,7 @@ void-world:
   # Players below this Y in the arena are teleported back to the platform.
   void-fall-y: 60
   # Cap on journaled block states per session (arena reset restores these).
+  # 0 = unlimited. At the cap further changes are blocked or reported to the owner.
   max-journaled-blocks: 65536
 
 local-spawn:

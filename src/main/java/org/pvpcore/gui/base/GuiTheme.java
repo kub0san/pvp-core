@@ -90,11 +90,6 @@ public final class GuiTheme {
         return true;
     }
 
-    /** A button with a light name. */
-    public static ItemStack item(Material material, String name, String... lore) {
-        return named(material, TEXT, name, lore);
-    }
-
     /** A button with a coloured name. */
     public static ItemStack named(Material material, String color, String name, String... lore) {
         return build(material, color + name, lore);

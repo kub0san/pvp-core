@@ -96,11 +96,6 @@ public final class GuiCard {
         return GuiTheme.named(icon, color + "<bold>", name, lore.toArray(new String[0]));
     }
 
-    /** A category tab with no counters (compatibility). */
-    public static ItemStack categoryTab(Material icon, String name, boolean staff) {
-        return categoryTab(icon, name, false, -1, staff);
-    }
-
     /** A category tab. The selected one glows and says so; {@code kitCount < 0} hides the counter. */
     public static ItemStack categoryTab(Material icon, String name, boolean selected, int kitCount, boolean staff) {
         List<String> lore = new ArrayList<>();
@@ -123,10 +118,6 @@ public final class GuiCard {
 
     public static ItemStack newKitCard(int slot) {
         return newCard(Material.WRITABLE_BOOK, "New kit", slot);
-    }
-
-    public static ItemStack newEnderChestCard(int slot) {
-        return newCard(Material.ENDER_EYE, "New ender chest", slot);
     }
 
     public static ItemStack newCategoryTab() {

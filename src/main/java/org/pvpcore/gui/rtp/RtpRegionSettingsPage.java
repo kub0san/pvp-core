@@ -12,8 +12,8 @@ import org.pvpcore.gui.base.*;
 import org.pvpcore.util.kits.SoundManager;
 
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 
 /**
  * One destination. Bordered: appearance tools on the first content row, teleport
@@ -101,9 +101,13 @@ public final class RtpRegionSettingsPage extends GuiScreen {
                     SoundManager.playClick(p);
                     GuiConfirm.open(p, "Remove this destination?", new String[]{"The Minecraft world is kept."}, true, null,
                             () -> {
-                                rtp.deleteRegion(regionId);
-                                appearance.remove(regionId);
-                                SoundManager.playSuccess(p);
+                                boolean saved = rtp.deleteRegion(regionId);
+                                saved &= appearance.remove(regionId);
+                                if (saved) {
+                                    SoundManager.playSuccess(p);
+                                } else {
+                                    p.sendMessage(teleport.messages().get("rtp-save-failed"));
+                                }
                                 nav.openManagement(p);
                             },
                             () -> nav.openRegionSettings(p, regionId));
@@ -111,15 +115,19 @@ public final class RtpRegionSettingsPage extends GuiScreen {
                 .applyTo(chrome);
     }
 
-    private GuiItem numeric(Material material, String name, String about, String current, String prompt, IntConsumer apply) {
+    private GuiItem numeric(Material material, String name, String about, String current, String prompt, IntPredicate apply) {
         return wrap(GuiTheme.named(material, GuiTheme.TEXT + "<bold>", name,
                 GuiTheme.value("Now", current), GuiTheme.dim(about), GuiTheme.hint("Click", "change")), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt, value -> {
+            GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt,
+                    "pvpcore.teleportation.rtp.admin", value -> {
                 try {
                     int parsed = Integer.parseInt(value.trim());
-                    apply.accept(parsed);
-                    p.sendMessage(teleport.messages().get("rtp-setting-updated", "value", String.valueOf(parsed)));
+                    if (apply.test(parsed)) {
+                        p.sendMessage(teleport.messages().get("rtp-setting-updated", "value", String.valueOf(parsed)));
+                    } else {
+                        p.sendMessage(teleport.messages().get("rtp-save-failed"));
+                    }
                 } catch (NumberFormatException ex) {
                     p.sendMessage(teleport.messages().get("rtp-setup-invalid-number"));
                 }
@@ -128,11 +136,16 @@ public final class RtpRegionSettingsPage extends GuiScreen {
         }, player);
     }
 
-    private void promptText(Player p, String prompt, int maxLength, Consumer<String> action) {
+    private void promptText(Player p, String prompt, int maxLength, Predicate<String> action) {
         SoundManager.playClick(p);
-        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt, value -> {
-            action.accept(value.length() > maxLength ? value.substring(0, maxLength) : value);
-            SoundManager.playSuccess(p);
+        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpRegionSettingsPage.class), p, prompt,
+                "pvpcore.teleportation.rtp.admin", value -> {
+            String text = value.length() > maxLength ? value.substring(0, maxLength) : value;
+            if (action.test(text)) {
+                SoundManager.playSuccess(p);
+            } else {
+                p.sendMessage(teleport.messages().get("rtp-save-failed"));
+            }
             nav.openRegionSettings(p, regionId);
         }, () -> nav.openRegionSettings(p, regionId));
     }

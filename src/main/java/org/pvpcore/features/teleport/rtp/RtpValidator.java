@@ -59,9 +59,14 @@ final class RtpValidator {
     }
 
     /**
-     * Solid, safe ground under the feet and two free blocks for the body. Also used to
-     * re-check a pooled spot just before it is handed out.
+     * Full re-check of an already-found spot: blocks, biome and every external verifier.
+     * Used before a pooled spot is handed out, since the world may have changed while it aged.
      */
+    boolean isSafe(World world, int x, int feet, int z) {
+        return isStandable(world, x, feet, z) && passesExtraChecks(world, x, feet, z);
+    }
+
+    /** Solid, safe ground under the feet and two free blocks for the body. */
     boolean isStandable(World world, int x, int feet, int z) {
         Material ground = world.getBlockAt(x, feet - 1, z).getType();
         if (!ground.isSolid() || unsafe.contains(ground) || Tag.LEAVES.isTagged(ground)) {

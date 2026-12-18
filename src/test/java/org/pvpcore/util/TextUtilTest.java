@@ -1,11 +1,17 @@
 package org.pvpcore.util;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Direct coverage for the legacy-code conversion that messages and item text rely on. */
+/**
+ * Direct coverage for the legacy-code conversion that messages and item text rely on,
+ * plus issue #89: malformed MiniMessage must degrade to plain text, not abort the caller.
+ */
 class TextUtilTest {
 
     @Test
@@ -40,5 +46,21 @@ class TextUtilTest {
         assertEquals("\u00A7chi", TextUtil.toLegacy("<red>hi"));
         assertTrue(TextUtil.toLegacy("<reset><red>hi").startsWith("\u00A7r"));
         assertEquals("\u00A7l", TextUtil.formattingPrefix("<bold>"));
+    }
+
+    @Test
+    void malformedMiniMessageFallsBackToPlainText() {
+        String malformed = "<red";
+
+        Component parsed = TextUtil.parse(malformed);
+
+        assertNotNull(parsed);
+        assertEquals(malformed, PlainTextComponentSerializer.plainText().serialize(parsed));
+    }
+
+    @Test
+    void validMiniMessageStillParses() {
+        assertEquals("hello", PlainTextComponentSerializer.plainText()
+                .serialize(TextUtil.parse("<red>hello</red>")));
     }
 }

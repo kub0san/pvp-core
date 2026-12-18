@@ -65,6 +65,17 @@ public class KitShareManager {
         return context.broadcastManager();
     }
 
+    /** Combat tag + load cooldown, the same gate as a normal loud kit load (#126). */
+    private boolean loudLoadBlocked(Player player) {
+        KitManager km = kitManager();
+        return km != null && km.loudLoadBlocked(player);
+    }
+
+    private void markLoudLoad(Player player) {
+        KitManager km = kitManager();
+        if (km != null) km.markLoudLoad(player);
+    }
+
     private int maxConfiguredSlots() {
         return context.maxKits();
     }
@@ -133,6 +144,9 @@ public class KitShareManager {
             return;
         }
 
+        if (loudLoadBlocked(p)) {
+            return;
+        }
         ItemFilter filter = itemFilter();
         if (filter == null || !filter.isReady()) {
             if (lang() != null) lang().send(p, "error.kitroom-not-ready");
@@ -144,11 +158,13 @@ public class KitShareManager {
         if (data.length == 27) {
             p.getEnderChest().setContents(data);
             if (broadcastManager() != null) broadcastManager().broadcastPlayerCopiedEC(p);
+            markLoudLoad(p);
             SoundManager.playSuccess(p);
         } else if (data.length == 41) {
             p.getInventory().setContents(data);
             p.updateInventory();
             if (broadcastManager() != null) broadcastManager().broadcastPlayerCopiedKit(p);
+            markLoudLoad(p);
             SoundManager.playSuccess(p);
         } else {
             if (lang() != null) lang().send(p, "error.unexpected");
@@ -212,6 +228,9 @@ public class KitShareManager {
         ShareRequest request = resolveRequest(target, idArg);
         if (request == null) return;
 
+        if (loudLoadBlocked(target)) {
+            return;
+        }
         ItemFilter filter = itemFilter();
         if ((request.getType() != ShareRequest.Type.TRANSFER || (filter != null && filter.filtersSaves())) && (filter == null || !filter.isReady())) {
             if (lang() != null) lang().send(target, "error.kitroom-not-ready");
@@ -252,6 +271,7 @@ public class KitShareManager {
                 if (sender != null && lang() != null) lang().send(sender, "success.transfer-sent", "player", target.getName());
             }
         }
+        markLoudLoad(target);
         SoundManager.playSuccess(target);
     }
 

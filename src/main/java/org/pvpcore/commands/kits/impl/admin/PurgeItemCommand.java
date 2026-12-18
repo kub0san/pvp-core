@@ -249,6 +249,10 @@ public class PurgeItemCommand implements CommandExecutor, TabCompleter {
             return completions;
         }
 
+        if (args.length == 0) {
+            return List.of();
+        }
+
         if (args[1].equalsIgnoreCase("all")) {
             if (args.length == 3 && "confirm".startsWith(args[2].toLowerCase(Locale.ROOT))) {
                 return List.of("confirm");
