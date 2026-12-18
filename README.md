@@ -7,7 +7,7 @@ pvp-core bundles the mechanics that used to live in separate plugins into a sing
 [![CI](https://github.com/kub0san/pvp-core/actions/workflows/ci.yml/badge.svg)](https://github.com/kub0san/pvp-core/actions/workflows/ci.yml)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Java](https://img.shields.io/badge/Java-21%2B%20runtime%20%2F%20JDK%2025%20to%20build-orange.svg)
-![Paper](https://img.shields.io/badge/Paper-1.21.11%E2%80%9326.4-lightgrey.svg)
+![Paper](https://img.shields.io/badge/Paper-1.21.11%E2%80%9326.4.1-lightgrey.svg)
 
 ## Overview
 
@@ -48,7 +48,7 @@ Notes for owners:
 ## Requirements
 
 - **Java 21+** at runtime (built with JDK 25, emits Java 21 bytecode)
-- **Paper 1.21.11 – 26.4** (`api-version: '1.21.11'` in `plugin.yml`)
+- **Paper 1.21.11 – 26.4.1** (`api-version: '1.21.11'` in `plugin.yml`)
 - Optional: PacketEvents 2.15.0, WorldGuard, Multiverse-Core, KnockbackSync
 
 ## Installation
@@ -207,7 +207,7 @@ Project layout:
 
 ## Compatibility
 
-- Paper **1.21.11 – 26.4** (compile floor `paper-api:1.21.11-R0.1-SNAPSHOT`; the same Java 21 bytecode runs across the range). Paper only — not Spigot or Folia.
+- Paper **1.21.11 – 26.4.1** (compile floor `paper-api:1.21.11-R0.1-SNAPSHOT`; the same Java 21 bytecode runs across the range). Paper only – not Spigot or Folia.
 - Java **21+** at runtime / **JDK 25** to build.
 - Kits storage is SQLite only; the shaded jar bundles SQLite natives for Linux and Windows x86_64 only.
 - Optional dependencies (PacketEvents 2.15.0 as pinned in `build.gradle.kts`, WorldGuard, Multiverse-Core, KnockbackSync) fail closed: integrations that need a missing dependency report as disabled.
