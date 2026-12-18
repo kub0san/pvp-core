@@ -10,8 +10,11 @@ import org.pvpcore.features.teleport.TeleportModule;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -35,6 +38,8 @@ public final class RtpService {
     private RtpLocator locator;
     private BukkitTask refillTask;
     private int activeSearches;
+    /** Players with an on-demand search in flight; one search per player. */
+    private final Set<UUID> searching = new HashSet<>();
     /** Bumped on every reload and shutdown; searches that started under an older value are ignored. */
     private int epoch;
     private final Map<String, String> lastDebugBounds = new HashMap<>();
@@ -52,6 +57,7 @@ public final class RtpService {
         pending.clear();
         failures.clear();
         lastDebugBounds.clear();
+        searching.clear();
         activeSearches = 0;
 
         settings = newSettings;
@@ -82,6 +88,7 @@ public final class RtpService {
         pools.clear();
         pending.clear();
         failures.clear();
+        searching.clear();
         activeSearches = 0;
     }
 
@@ -99,19 +106,36 @@ public final class RtpService {
      */
     public CompletableFuture<Location> acquire(RtpRegion region, Player player) {
         Location pooled = takeFromPool(region);
-        topUp(region);
         if (pooled != null) {
+            topUp(region);
             return CompletableFuture.completedFuture(face(pooled, player));
         }
+
+        // On-demand searches share the same cap and guard as background refills, so spamming
+        // /rtp cannot start unbounded parallel chunk generation.
+        UUID id = player.getUniqueId();
+        if (!searching.add(id)) {
+            player.sendMessage(teleport.messages().get("teleport-pending"));
+            return CompletableFuture.completedFuture(null);
+        }
+        if (activeSearches >= settings.maxConcurrentSearches()) {
+            searching.remove(id);
+            player.sendMessage(teleport.messages().get("rtp-busy"));
+            return CompletableFuture.completedFuture(null);
+        }
+        activeSearches++;
+        topUp(region);
 
         player.sendMessage(teleport.messages().get("rtp-searching"));
         final int startedEpoch = epoch;
         CompletableFuture<Location> out = new CompletableFuture<>();
         locator.find(region).whenComplete((spot, error) -> {
             if (startedEpoch != epoch) {
-                out.complete(null); // reloaded or shut down meanwhile; result is stale
+                out.complete(null); // reloaded or shut down meanwhile; counters were reset
                 return;
             }
+            searching.remove(id);
+            activeSearches--;
             Location location = error == null && spot != null ? spot.toLocation() : null;
             out.complete(location == null ? null : face(location, player));
         });

@@ -72,6 +72,7 @@ teleportation:
   rtp-world-unavailable: "<prefix> <red>The world <white><world></white> is not loaded.</red>"
   rtp-searching: "<prefix> <gray>Searching for a safe location...</gray>"
   rtp-failed: "<prefix> <red>Could not find a safe location. Please try again.</red>"
+  rtp-busy: "<prefix> <red>Too many random teleport searches are running. Please try again in a moment.</red>"
   rtp-success: "<prefix> <green>Teleported to <white><x>, <y>, <z></white> (<world>).</green>"
   rtp-debug-header: "<prefix> <gray>RTP DEBUG</gray> <dark_gray>---------------------------</dark_gray>"
   rtp-info-header: "<prefix> <gray>RTP REGIONS</gray> <dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray>"
