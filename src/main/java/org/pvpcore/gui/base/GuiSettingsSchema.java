@@ -182,8 +182,7 @@ public final class GuiSettingsSchema {
         )));
         out.add(new Group("Player", Material.GOLDEN_APPLE, List.of(
                 toggle("heal.clear-effects", "Heal clears effects").build(),
-                toggle("death.condensed-drops", "Condensed death drops").build(),
-                toggle("updates.notify-admins-on-join", "Update notice for admins").build()
+                toggle("death.condensed-drops", "Condensed death drops").build()
         )));
         out.add(broadcastGroup());
         out.add(new Group("Sounds", Material.NOTE_BLOCK, List.of(

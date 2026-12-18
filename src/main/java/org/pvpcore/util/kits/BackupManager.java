@@ -308,24 +308,6 @@ public class BackupManager {
     }
 
     /**
-     * Perform an immediate backup (can be called manually)
-     */
-    public void performManualBackup() {
-        if (!enabled) {
-            plugin.getLogger().warning("Backups are disabled in configuration");
-            return;
-        }
-
-        plugin.getLogger().info("Performing manual backup...");
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                performBackup("manual_");
-            }
-        }.runTaskAsynchronously(plugin);
-    }
-
-    /**
      * Get the backup directory
      * 
      * @return The backup directory

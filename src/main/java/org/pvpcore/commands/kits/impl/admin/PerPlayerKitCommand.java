@@ -211,21 +211,6 @@ public class PerPlayerKitCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private void sendMigrateUsage(CommandSender sender) {
-        org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "command.perplayerkit-migrate-usage");
-        org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "info.available-storage-types");
-    }
-
-    private boolean validateStorageType(CommandSender sender, String storageType, String role) {
-        if (STORAGE_TYPES.contains(storageType)) {
-            return true;
-        }
-
-        org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "error.invalid-storage-type", "role", role, "type", storageType);
-        org.pvpcore.commands.kits.KitsCommands.lang().send(sender, "info.available-storage-types");
-        return false;
-    }
-
 
     @Nullable
     @Override

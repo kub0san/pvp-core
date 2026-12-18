@@ -186,9 +186,6 @@ heal:
 death:
   condensed-drops: false
 
-updates:
-  notify-admins-on-join: false # Update checks run in the background.
-
 motd:
   enabled: false
   delay-seconds: 5

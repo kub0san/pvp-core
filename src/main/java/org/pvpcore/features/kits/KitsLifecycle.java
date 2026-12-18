@@ -171,8 +171,6 @@ final class KitsLifecycle {
                 }
             }
 
-            kits.updateChecker = new UpdateChecker(Kits.plugin);
-
             registerCommands(Kits.context);
             registerListeners(kits, Kits.context);
 
@@ -180,8 +178,6 @@ final class KitsLifecycle {
                 BroadcastManager broadcasts = new BroadcastManager(Kits.context);
                 broadcasts.startScheduledBroadcast();
             }
-
-            kits.updateChecker.printStartupStatus();
         } catch (RuntimeException unexpected) {
             // Catch-all so a half-initialized module never lingers. Rollback is best-effort;
             // a secondary failure during teardown is logged but not swallowed silently.
@@ -308,9 +304,6 @@ final class KitsLifecycle {
         }
 
         // 4. Tear down features in reverse dependency order.
-        quietShutdown("UpdateChecker", () -> {
-            if (kits.updateChecker != null) kits.updateChecker.close();
-        });
         quietShutdown("BackupManager", () -> {
             if (kits.backupManager != null) kits.backupManager.shutdown();
         });
@@ -341,7 +334,6 @@ final class KitsLifecycle {
         Kits.storageManager = null;
 
         // 6. Clear static state so the old classloader can be GC'd on /reload.
-        kits.updateChecker = null;
         kits.backupManager = null;
         Kits.configFile = null;
         Kits.regearCommand = null;
@@ -530,7 +522,7 @@ final class KitsLifecycle {
     }
 
     private void registerListeners(Kits kits, KitsContext ctx) {
-        registerListener(new JoinListener(Kits.plugin, ctx, kits.updateChecker), Kits.plugin);
+        registerListener(new JoinListener(Kits.plugin, ctx), Kits.plugin);
         registerListener(new QuitListener(Kits.plugin, ctx), Kits.plugin);
         registerListener(new KitMenuCloseListener(ctx), Kits.plugin);
         registerListener(new KitEditorDropGuard(), Kits.plugin);

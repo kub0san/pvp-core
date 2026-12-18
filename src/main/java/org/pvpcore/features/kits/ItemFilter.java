@@ -27,9 +27,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.*;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
-import org.pvpcore.PvPCorePlugin;
 
 import java.util.*;
 
@@ -224,15 +222,6 @@ public class ItemFilter {
         return fallbackAllowOverLevelled;
     }
 
-    /** why: legacy static safety-check shim retained for external/legacy compatibility; delegates to active context filter when available. */
-    public static boolean isSafe(ItemStack item) {
-        KitsContext kits = activeContext();
-        if (kits != null && kits.itemFilter() != null) {
-            return kits.itemFilter().allowed(item);
-        }
-        return true; // why: survivor fallback remains fail-open when kits context/filter unavailable to preserve legacy behavior.
-    }
-
     /** Whether one item passes the configured kit-room policy; exposed for staged cosmetic edits. Strict against the resolved enchant policy. */
     public boolean allowed(ItemStack item) {
         if (item == null || item.getType().isAir()) return true;
@@ -372,14 +361,4 @@ public class ItemFilter {
     }
 
     public void clearWhitelist() { whitelist.clear(); }
-
-    /** why: legacy context lookup helper retained to support static safety-check compatibility path. */
-    private static KitsContext activeContext() {
-        try {
-            PvPCorePlugin plugin = JavaPlugin.getPlugin(PvPCorePlugin.class);
-            return plugin == null ? null : plugin.kitsContext();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
 }

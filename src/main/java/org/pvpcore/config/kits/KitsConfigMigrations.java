@@ -41,7 +41,6 @@ public final class KitsConfigMigrations {
             Map.entry("feature.heal-remove-effects", "heal.clear-effects"),
             Map.entry("feature.rekit-on-respawn", "rekit.respawn.enabled"),
             Map.entry("feature.rekit-on-respawn-delay", "rekit.respawn.delay-ticks"),
-            Map.entry("feature.send-update-message-on-join", "updates.notify-admins-on-join"),
             Map.entry("feature.old-death-drops", "death.condensed-drops"),
             Map.entry("regear.rg-mode", "regear.modes.rg"),
             Map.entry("regear.regear-mode", "regear.modes.regear"),
