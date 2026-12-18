@@ -54,13 +54,6 @@ final class RtpSearchStats {
         return Collections.unmodifiableMap(rejects);
     }
 
-    void reset() {
-        rejects.clear();
-        candidates = 0;
-        chunksLoaded = 0;
-        chunkLoadErrors = 0;
-    }
-
     String summary() {
         StringBuilder out = new StringBuilder();
         out.append("candidates=").append(candidates)

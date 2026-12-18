@@ -43,10 +43,6 @@ teleportation:
 
   # GUI & Setup messages
   rtp-no-regions: "<prefix> <red>No RTP regions are set up. Ask an admin to run /rtp setup.</red>"
-  rtp-setup-prompt: "<prefix> <gray><message> (Type 'cancel' to abort)</gray>"
-  rtp-setup-cancelled: "<prefix> <red>Cancelled setup.</red>"
-  rtp-region-added: "<prefix> <green>Successfully added region for world <white><region></white>.</green>"
-  rtp-setup-invalid-name: "<prefix> <red>Invalid region name! Use only letters and numbers.</red>"
   rtp-setting-updated: "<prefix> <green>Setting updated to <white><value></white>.</green>"
   rtp-setup-invalid-number: "<prefix> <red>Please enter a valid number.</red>"
 
@@ -65,7 +61,6 @@ teleportation:
   spawn-set: "<prefix> <green>Spawn point successfully set.</green>"
 
   # Random teleport (/rtp)
-  teleport-busy: "<prefix> <red>You already have a teleport in progress.</red>"
   rtp-disabled: "<prefix> <red>Random teleport is currently disabled.</red>"
   rtp-unknown-region: "<prefix> <red>Unknown region <white><region></white>. Available: <yellow><regions></yellow></red>"
   rtp-world-unavailable: "<prefix> <red>The world <white><world></white> is not loaded.</red>"
