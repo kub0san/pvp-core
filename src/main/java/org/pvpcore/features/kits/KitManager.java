@@ -180,6 +180,12 @@ public class KitManager {
     /** Marks any in-flight read snapshot for {@code id} stale after a direct storage write. */
     public void invalidate(String id) { store.invalidate(id); }
 
+    /**
+     * Forgets failed writes superseded by a direct storage write. Call it on the storage
+     * worker in the same task that committed the write.
+     */
+    public void forgetFailedWrites(Iterable<String> ids) { store.forgetFailedWrites(ids); }
+
     /** Reserves a token for an external read-modify-write (purge); later writes supersede it. */
     public long beginExternalMutation(String id) {
         store.invalidate(id);

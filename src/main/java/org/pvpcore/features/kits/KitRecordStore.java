@@ -152,6 +152,18 @@ final class KitRecordStore {
         return Map.copyOf(failedWrites);
     }
 
+    /**
+     * Drops failed-write records for ids whose stored data was just rewritten directly.
+     * Must run on the storage worker inside the same task as the direct write, so a
+     * concurrent failure recorded later is never forgotten.
+     */
+    void forgetFailedWrites(Iterable<String> ids) {
+        for (String id : ids) {
+            failedWrites.remove(id);
+            invalidateRecoveryEntry(id);
+        }
+    }
+
     CompletableFuture<Void> retryFailedWrites() {
         List<CompletableFuture<Void>> writes = new ArrayList<>();
         failedWrites.forEach((key, data) -> writes.add(storageWork.run(() -> {
