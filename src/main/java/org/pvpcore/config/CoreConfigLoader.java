@@ -86,13 +86,4 @@ public final class CoreConfigLoader {
         // were merged into the in-memory config.
         return new LoadResult(config, changed && !unreadable);
     }
-
-    public static void save(JavaPlugin plugin, String relativePath, FileConfiguration config) {
-        File file = new File(plugin.getDataFolder(), relativePath);
-        try {
-            ConfigFiles.write(config, file.toPath());
-        } catch (java.io.IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not save " + relativePath + ": " + e.getMessage(), e);
-        }
-    }
 }

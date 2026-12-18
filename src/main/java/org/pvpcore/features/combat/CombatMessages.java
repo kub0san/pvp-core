@@ -64,10 +64,6 @@ final class CombatMessages {
         return Messages.parse(cannotTeleport);
     }
 
-    Component inCombatAction() {
-        return Messages.parse(inCombatAction);
-    }
-
     Component outOfCombat() {
         return Messages.parse(outOfCombat);
     }

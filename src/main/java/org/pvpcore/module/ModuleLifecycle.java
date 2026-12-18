@@ -9,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
 
 /**
  * Derives a deterministic module order from {@link PvPCoreModule#dependsOn()}.
@@ -19,7 +18,7 @@ public final class ModuleLifecycle {
     private ModuleLifecycle() {
     }
 
-    public static List<PvPCoreModule> enableOrder(Collection<PvPCoreModule> modules, Logger logger) {
+    public static List<PvPCoreModule> enableOrder(Collection<PvPCoreModule> modules) {
         Map<String, PvPCoreModule> byName = new HashMap<>();
         for (PvPCoreModule module : modules) {
             if (byName.put(module.name(), module) != null) {
@@ -48,8 +47,8 @@ public final class ModuleLifecycle {
         return ordered;
     }
 
-    public static List<PvPCoreModule> disableOrder(Collection<PvPCoreModule> modules, Logger logger) {
-        List<PvPCoreModule> enable = enableOrder(modules, logger);
+    public static List<PvPCoreModule> disableOrder(Collection<PvPCoreModule> modules) {
+        List<PvPCoreModule> enable = enableOrder(modules);
         Deque<PvPCoreModule> reverse = new ArrayDeque<>(enable.size());
         for (PvPCoreModule module : enable) {
             reverse.addFirst(module);

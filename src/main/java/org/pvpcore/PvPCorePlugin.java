@@ -87,6 +87,8 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
             throw badLayout;
         }
 
+        org.pvpcore.util.VersionSupport.logDetection(getLogger());
+
         CommandAPI.onEnable();
         getLogger().warning("It is recommended to fully restart the server when updating pvp-core. "
                 + "Hot-reloading while players are in PvPCore worlds may cause chunk generation errors.");
@@ -200,11 +202,11 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
     }
 
     private List<PvPCoreModule> featureModulesInEnableOrder() {
-        return ModuleLifecycle.enableOrder(featureModules(), getLogger());
+        return ModuleLifecycle.enableOrder(featureModules());
     }
 
     private List<PvPCoreModule> featureModulesInDisableOrder() {
-        return ModuleLifecycle.disableOrder(featureModules(), getLogger());
+        return ModuleLifecycle.disableOrder(featureModules());
     }
 
     private String enableFailureMessage(PvPCoreModule module) {
