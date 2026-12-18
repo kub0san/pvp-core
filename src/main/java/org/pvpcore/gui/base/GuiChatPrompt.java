@@ -119,6 +119,11 @@ public final class GuiChatPrompt implements Listener {
         UUID id = player.getUniqueId();
         discard(id);
         GuiChatPrompt engine = ensureListeners(owner);
+
+        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel);
+        // Register before closing: a chat line arriving in that window must be intercepted,
+        // not broadcast, and the timeout task needs the entry to exist.
+        PENDING.put(id, pending);
         player.closeInventory();
 
         if (showCancelHint) {
@@ -129,7 +134,6 @@ public final class GuiChatPrompt implements Listener {
             say(player, instruction);
         }
 
-        Pending pending = new Pending(engine, owner, UUID.randomUUID(), onInput, onCancel);
         pending.timeout = Bukkit.getScheduler().runTaskLater(owner, () -> {
             if (PENDING.get(id) != pending || !pending.consumed.compareAndSet(false, true)) {
                 return;
@@ -142,7 +146,6 @@ public final class GuiChatPrompt implements Listener {
             say(player, GuiTheme.warn("Timed out, nothing was changed."));
             pending.onCancel.run();
         }, TIMEOUT_TICKS);
-        PENDING.put(id, pending);
     }
 
     public static void say(Player player, String miniMessage) {
