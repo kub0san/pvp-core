@@ -171,7 +171,11 @@ public final class ClumpsMechanic implements Mechanic, Listener {
                 if (!(nearby instanceof Player player)) {
                     continue;
                 }
-                if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
+                // Creative is excluded too: vanilla does not instant-collect there, and
+                // giveExp would otherwise drive Mending for creative players.
+                GameMode mode = player.getGameMode();
+                if (!player.isOnline() || player.isDead()
+                        || mode == GameMode.SPECTATOR || mode == GameMode.CREATIVE) {
                     continue;
                 }
                 double dx = player.getX() - orbLocation.getX();
