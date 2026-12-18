@@ -60,8 +60,20 @@ public class SwapKitCommand implements CommandExecutor {
         }
 
         ItemStack[] tempkit = kitManager.getPlayerKit(uuid, slot1).clone();
-        kitManager.savekit(uuid, slot1, kitManager.getPlayerKit(uuid, slot2), true);
-        kitManager.savekit(uuid, slot2, tempkit.clone(), true);
+        if (!kitManager.savekit(uuid, slot1, kitManager.getPlayerKit(uuid, slot2), true)) {
+            // Abort before the second save: otherwise slot1 would hold a copy of slot2 and
+            // the original slot1 contents would be gone.
+            org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.kit-save-failed");
+            SoundManager.playFailure(player);
+            return true;
+        }
+        if (!kitManager.savekit(uuid, slot2, tempkit.clone(), true)) {
+            // Put slot1 back so a failed second save cannot duplicate slot2 and lose slot1.
+            kitManager.savekit(uuid, slot1, tempkit.clone(), true);
+            org.pvpcore.commands.kits.KitsCommands.lang().send(player, "error.kit-save-failed");
+            SoundManager.playFailure(player);
+            return true;
+        }
 
         org.pvpcore.commands.kits.KitsCommands.lang().send(player, "success.kits-swapped", "slot1", String.valueOf(slot1), "slot2", String.valueOf(slot2));
         SoundManager.playSuccess(player);
