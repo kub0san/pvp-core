@@ -4,6 +4,7 @@ import org.bukkit.inventory.ItemStack;
 import org.pvpcore.config.kits.KitsSettings;
 import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.PublicKit;
+import org.pvpcore.features.kits.PublicKitState;
 import org.pvpcore.util.kits.KitSlots;
 
 import java.util.ArrayList;
@@ -16,7 +17,22 @@ public final class PracticeKitSource {
     private PracticeKitSource() {
     }
 
-    public record KitEntry(String id, String label, ItemStack[] contents, boolean publicKit) {
+    /**
+     * One selectable kit. {@code state} is only meaningful for public kits: the
+     * registry lists a kit before its contents are loaded, so a null
+     * {@code contents} entry must be shown as unavailable instead of being applied.
+     */
+    public record KitEntry(String id, String label, ItemStack[] contents, boolean publicKit,
+                           PublicKitState state) {
+
+        public KitEntry(String id, String label, ItemStack[] contents, boolean publicKit) {
+            this(id, label, contents, publicKit, PublicKitState.LOADED);
+        }
+
+        /** False for a public kit whose contents are unloaded, loading, missing or failed. */
+        public boolean available() {
+            return contents != null;
+        }
     }
 
     public static List<KitEntry> personal(KitManager kits, UUID playerId, int maxSlots) {
@@ -42,8 +58,10 @@ public final class PracticeKitSource {
             if (kit == null) {
                 continue;
             }
+            ItemStack[] contents = kits.getPublicKit(kit.id);
+            PublicKitState state = contents != null ? PublicKitState.LOADED : kits.publicKitState(kit.id);
             entries.add(new KitEntry(kit.id, kit.name == null ? kit.id : kit.name,
-                    kits.getPublicKit(kit.id), true));
+                    contents, true, state == null ? PublicKitState.UNLOADED : state));
         }
         return entries;
     }

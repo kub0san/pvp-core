@@ -18,4 +18,12 @@ class BotFacingTest {
         assertEquals(crystal, BotFacing.nearestThreat(bot, owner, List.of(farTnt, crystal), 6.0));
         assertEquals(owner, BotFacing.nearestThreat(bot, owner, List.of(farTnt), 6.0));
     }
+
+    @Test
+    void aNearbyPlayerOutranksTheOwner() {
+        Location bot = new Location(null, 0, 100, 0);
+        Location owner = new Location(null, 5, 100, 0);
+        Location attacker = new Location(null, 1, 100, 1);
+        assertEquals(attacker, BotFacing.nearestThreat(bot, owner, List.of(attacker), 6.0));
+    }
 }
