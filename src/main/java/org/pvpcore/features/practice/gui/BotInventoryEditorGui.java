@@ -146,24 +146,38 @@ public final class BotInventoryEditorGui extends GuiScreen {
     }
 
     private void onTopClick(InventoryClickEvent event) {
+        if (applyTemplateClick(template, event)) {
+            refresh();
+        }
+    }
+
+    /**
+     * Applies one click on a template slot and always cancels it. The unconditional
+     * cancel closes the dupe race: {@link #refresh()} is deferred to the next tick, so
+     * a second click in the same tick would otherwise read the stale slot and let
+     * vanilla pick a free copy onto the cursor.
+     *
+     * @return true when the template changed and the view must be refreshed
+     */
+    static boolean applyTemplateClick(ItemStack[] template, InventoryClickEvent event) {
         int raw = event.getRawSlot();
         if (raw < 0 || raw >= BotSettings.KIT_SLOTS) {
-            return;
+            return false;
         }
+        event.setCancelled(true);
         if (isForbiddenTemplateAction(event.getAction(), event.getClick())) {
-            event.setCancelled(true);
-            return;
+            return false;
         }
         ItemStack cursor = event.getCursor();
         if (cursor != null && !cursor.getType().isAir()) {
             template[raw] = BotInventoryMapping.cloneOrNull(cursor);
-            event.setCancelled(true);
-            refresh();
-        } else if (template[raw] != null) {
+            return true;
+        }
+        if (template[raw] != null) {
             // Empty cursor: clear the template slot; never pull into the player's inventory.
             template[raw] = null;
-            event.setCancelled(true);
-            refresh();
+            return true;
         }
+        return false;
     }
 }
