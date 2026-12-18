@@ -60,6 +60,8 @@ public final class PracticeBot {
         this.uuid = uuid;
         this.body = body;
         this.spawnAnchor = spawnAnchor == null ? null : spawnAnchor.clone();
+        // Epoch 0 would make the IDLE_3S window look elapsed at summon and forever after.
+        this.lastDamageMs = System.currentTimeMillis();
     }
 
     /** Profile/display name truncated to 16 chars; blank/null falls back to "PracticeBot". */
@@ -108,7 +110,11 @@ public final class PracticeBot {
 
     public void setBridge(PracticeBotBridge bridge) { this.bridge = bridge; }
 
-    public void setSettings(BotSettings settings) { this.settings = settings; }
+    public void setSettings(BotSettings settings) {
+        this.settings = settings;
+        // A (re)attached settings object starts a fresh idle window.
+        this.lastDamageMs = System.currentTimeMillis();
+    }
 
     public void setOwnerId(UUID ownerId) { this.ownerId = ownerId; }
 
