@@ -14,12 +14,15 @@ public final class PracticeDamageAuth {
      * @param explosiveOwnerId   player credited with the crystal/TNT, or null when unknown
      * @param explosiveInBounds  crystal/TNT-primed damager inside the session arena bounds
      * @param blockExplosionInBounds BLOCK_EXPLOSION cause with the victim inside the arena bounds
+     * @param entityExplosionInBounds ENTITY_EXPLOSION cause (e.g. a TNT minecart, which carries no
+     *                               player source) inside the session arena bounds
      */
     public static boolean isDamageAllowed(UUID ownerId, UUID attributedPlayerId, UUID explosiveOwnerId,
-                                          boolean explosiveInBounds, boolean blockExplosionInBounds) {
+                                          boolean explosiveInBounds, boolean blockExplosionInBounds,
+                                          boolean entityExplosionInBounds) {
         boolean ownerExplosive = explosiveInBounds && ownerId != null && ownerId.equals(explosiveOwnerId);
         return (ownerId != null && ownerId.equals(attributedPlayerId))
-                || ownerExplosive || blockExplosionInBounds;
+                || ownerExplosive || blockExplosionInBounds || entityExplosionInBounds;
     }
 
     /** LOCAL fallback for the arena-bounds test: true iff the distance is within a non-negative max. */

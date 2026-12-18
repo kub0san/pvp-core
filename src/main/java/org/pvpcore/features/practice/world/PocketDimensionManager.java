@@ -184,29 +184,36 @@ public final class PocketDimensionManager {
                 config.platformY(), 0.5, 0, 0);
     }
 
-    /** Builds (or rebuilds) the platform floor for a slot. */
+    /** Builds (or rebuilds) the platform floor for a slot: platform layers, then the shield below. */
     public void buildPlatform(int slot) {
         if (world == null) {
             return;
         }
         int centerX = ArenaSlotPool.platformX(slot, config.gridSpacing());
-        int y = config.platformY() - 1;
+        int topY = config.platformY() - 1;
         int radius = config.platformRadius();
         Map<Long, BlockState> originals = platformOriginals.computeIfAbsent(slot,
                 ignored -> new LinkedHashMap<>());
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                Block block = world.getBlockAt(centerX + dx, y, dz);
-                long key = PracticeSession.packBlockPos(block.getX(), block.getY(), block.getZ());
-                if (!originals.containsKey(key)) { // first build only: never re-snapshot on reset-rebuild
-                    originals.put(key, block.getState(true));
+        for (int depth = 0; ; depth++) {
+            org.bukkit.Material material = config.platformLayer(depth);
+            if (material == null) {
+                break;
+            }
+            int y = topY - depth;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    Block block = world.getBlockAt(centerX + dx, y, dz);
+                    long key = PracticeSession.packBlockPos(block.getX(), block.getY(), block.getZ());
+                    if (!originals.containsKey(key)) { // first build only: never re-snapshot on reset-rebuild
+                        originals.put(key, block.getState(true));
+                    }
+                    // Snapshot is taken above; clear a live container so the overwrite
+                    // drops nothing (contents survive only in the snapshot).
+                    if (block.getState() instanceof org.bukkit.block.Container container) {
+                        container.getInventory().clear();
+                    }
+                    block.setBlockData(material.createBlockData(), false);
                 }
-                // Snapshot is taken above; clear a live container so the overwrite
-                // drops nothing (contents survive only in the snapshot).
-                if (block.getState() instanceof org.bukkit.block.Container container) {
-                    container.getInventory().clear();
-                }
-                block.setBlockData(config.platformMaterial().createBlockData(), false);
             }
         }
     }
@@ -223,13 +230,20 @@ public final class PocketDimensionManager {
             return;
         }
         int centerX = ArenaSlotPool.platformX(slot, config.gridSpacing());
-        int y = config.platformY() - 1;
+        int topY = config.platformY() - 1;
         int radius = config.platformRadius();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                Block block = world.getBlockAt(centerX + dx, y, dz);
-                if (block.getType() == config.platformMaterial()) {
-                    block.setType(org.bukkit.Material.AIR, false);
+        for (int depth = 0; ; depth++) {
+            org.bukkit.Material material = config.platformLayer(depth);
+            if (material == null) {
+                break;
+            }
+            int y = topY - depth;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    Block block = world.getBlockAt(centerX + dx, y, dz);
+                    if (block.getType() == material) {
+                        block.setType(org.bukkit.Material.AIR, false);
+                    }
                 }
             }
         }

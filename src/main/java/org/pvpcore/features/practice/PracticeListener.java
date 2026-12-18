@@ -273,8 +273,14 @@ public final class PracticeListener implements Listener {
         Location blockExplosionLocation = damageLocation != null ? damageLocation : victim.getLocation();
         boolean blockExplosionInBounds = cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
                 && inBounds(session, blockExplosionLocation, victim.getLocation());
+        // A TNT minecart is an ENTITY_EXPLOSION with no player source: accept it by cause+bounds
+        // instead of rejecting it because its damager type is not crystal/primed TNT.
+        Location entityExplosionLocation = damageLocation != null ? damageLocation
+                : damager != null ? damager.getLocation() : victim.getLocation();
+        boolean entityExplosionInBounds = cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                && inBounds(session, entityExplosionLocation, victim.getLocation());
         if (!PracticeDamageAuth.isDamageAllowed(session.ownerId(), attributedPlayerId,
-                explosiveOwnerId, explosiveInBounds, blockExplosionInBounds)) {
+                explosiveOwnerId, explosiveInBounds, blockExplosionInBounds, entityExplosionInBounds)) {
             return false;
         }
         bot.onDamaged();

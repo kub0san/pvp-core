@@ -28,6 +28,9 @@ public final class PracticeConfig {
     private final int platformY;
     private final int platformRadius;
     private final Material platformMaterial;
+    private final int platformThickness;
+    private final Material platformShieldMaterial;
+    private final int platformShieldThickness;
     private final int arenaBuildRadius;
     private final boolean allowBlockChanges;
     private final boolean clearEntities;
@@ -65,6 +68,13 @@ public final class PracticeConfig {
         this.platformRadius = clamped(yaml.getInt("void-world.platform-radius", 7), 1, 64,
                 "void-world.platform-radius");
         this.platformMaterial = material(yaml.getString("void-world.platform-material", "STONE"));
+        this.platformThickness = clamped(yaml.getInt("void-world.platform-thickness", 1), 1, 16,
+                "void-world.platform-thickness");
+        this.platformShieldMaterial = shieldMaterial(
+                yaml.getString("void-world.platform-shield-material"));
+        this.platformShieldThickness = this.platformShieldMaterial == null ? 0
+                : clamped(yaml.getInt("void-world.platform-shield-thickness", 0), 0, 16,
+                        "void-world.platform-shield-thickness");
         // Arenas are one grid cell apart: a build radius at or past half the spacing overlaps a neighbour.
         this.arenaBuildRadius = clamped(yaml.getInt("void-world.arena-build-radius", 24),
                 platformRadius, Math.max(platformRadius, gridSpacing / 2 - 1),
@@ -173,6 +183,35 @@ public final class PracticeConfig {
         return material;
     }
 
+    /** Material at {@code depth} below the platform surface (0 = the top layer), or null when it ends. */
+    public Material platformLayer(int depth) {
+        if (depth < 0) {
+            return null;
+        }
+        if (depth < platformThickness) {
+            return platformMaterial;
+        }
+        int shieldDepth = depth - platformThickness;
+        if (platformShieldMaterial != null && shieldDepth < platformShieldThickness) {
+            return platformShieldMaterial;
+        }
+        return null;
+    }
+
+    /** Optional blast-resistant floor below the platform layers; empty disables the shield. */
+    private static Material shieldMaterial(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        Material material = Material.matchMaterial(name);
+        if (material == null || !material.isBlock() || !material.isSolid() || material.isAir()) {
+            warn("practice: void-world.platform-shield-material '" + name
+                    + "' is not a solid block, shield disabled");
+            return null;
+        }
+        return material;
+    }
+
     public boolean enabled() { return enabled; }
     public boolean voidDefaultEnabled() { return voidDefaultEnabled; }
     public String worldName() { return worldName; }
@@ -181,6 +220,9 @@ public final class PracticeConfig {
     public int platformY() { return platformY; }
     public int platformRadius() { return platformRadius; }
     public Material platformMaterial() { return platformMaterial; }
+    public int platformThickness() { return platformThickness; }
+    public Material platformShieldMaterial() { return platformShieldMaterial; }
+    public int platformShieldThickness() { return platformShieldThickness; }
     public int arenaBuildRadius() { return arenaBuildRadius; }
     public boolean allowBlockChanges() { return allowBlockChanges; }
     public boolean clearEntities() { return clearEntities; }

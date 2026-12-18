@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PracticeConfigTest {
@@ -24,6 +25,14 @@ class PracticeConfigTest {
         assertEquals(2048, cfg.gridSpacing());
         assertEquals(100, cfg.platformY());
         assertEquals(7, cfg.platformRadius());
+        assertEquals(Material.STONE, cfg.platformMaterial());
+        assertEquals(2, cfg.platformThickness());
+        assertEquals(Material.OBSIDIAN, cfg.platformShieldMaterial());
+        assertEquals(1, cfg.platformShieldThickness());
+        assertEquals(Material.STONE, cfg.platformLayer(0));
+        assertEquals(Material.STONE, cfg.platformLayer(1));
+        assertEquals(Material.OBSIDIAN, cfg.platformLayer(2));
+        assertNull(cfg.platformLayer(3));
         assertEquals(24, cfg.arenaBuildRadius());
         assertEquals(60, cfg.voidFallY());
         assertEquals(65536, cfg.maxJournaledBlocks());
@@ -120,6 +129,24 @@ class PracticeConfigTest {
         var yaml = new YamlConfiguration();
         yaml.set("void-world.void-fall-y", -500);
         assertEquals(-63, PracticeConfig.from(yaml).voidFallY());
+    }
+
+    @Test
+    void platformLayersDefaultToTheOldSingleStoneLayer() {
+        PracticeConfig cfg = PracticeConfig.from(new YamlConfiguration());
+        assertEquals(1, cfg.platformThickness());
+        assertNull(cfg.platformShieldMaterial());
+        assertEquals(0, cfg.platformShieldThickness());
+        assertEquals(Material.STONE, cfg.platformLayer(0));
+        assertNull(cfg.platformLayer(1), "no new layers when the new keys are absent");
+    }
+
+    @Test
+    void invalidShieldMaterialDisablesTheShield() {
+        PracticeConfig cfg = PracticeConfig.from(
+                yamlWith("void-world.platform-shield-material", "AIR"));
+        assertNull(cfg.platformShieldMaterial());
+        assertEquals(0, cfg.platformShieldThickness());
     }
 
     @Test
