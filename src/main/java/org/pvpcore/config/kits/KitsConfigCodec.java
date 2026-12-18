@@ -14,8 +14,10 @@ import org.pvpcore.features.kits.KitsContext;
 import org.pvpcore.features.kits.data.KitRoomDataManager;
 import org.pvpcore.util.kits.LocationFeature;
 import org.pvpcore.util.kits.LocationRules;
+import org.pvpcore.util.LegacyFolderMigration;
 import org.spongepowered.configurate.ConfigurationNode;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -103,19 +105,10 @@ public final class KitsConfigCodec implements ConfigCodec<KitsSettings> {
 
     /** The file this build reads and writes, migrating the legacy "Kits" folder once. */
     public static Path file(Plugin plugin) {
-        Path current = plugin.getDataFolder().toPath().resolve("kits");
-        Path legacy = plugin.getDataFolder().toPath().resolve("Kits");
-        if (!Files.exists(current) && Files.exists(legacy)) {
-            try {
-                Files.move(legacy, current);
-                plugin.getLogger().info("Migrated data folder: Kits -> kits");
-            } catch (Exception e) {
-                plugin.getLogger().warning("Found legacy data folder 'Kits' but could not rename it to 'kits': "
-                        + e.getMessage() + ". Using legacy folder for compatibility.");
-                return legacy.resolve("config.yml");
-            }
-        }
-        return current.resolve("config.yml");
+        File current = new File(plugin.getDataFolder(), "kits");
+        File legacy = new File(plugin.getDataFolder(), "Kits");
+        File folder = LegacyFolderMigration.migrate(legacy, current, plugin.getLogger());
+        return new File(folder, "config.yml").toPath();
     }
 
     /**

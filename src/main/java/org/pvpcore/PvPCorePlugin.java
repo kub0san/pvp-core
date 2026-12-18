@@ -63,17 +63,9 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
     private void migrateLegacyDataFolder() {
         File pluginsDir = getFile().getParentFile();
         if (pluginsDir == null) return;
-        File legacy = new File(pluginsDir, "PvPCore");
-        File current = super.getDataFolder(); // pvp-core
-        if (!legacy.exists() || legacy.equals(current) || current.exists()) {
-            return;
-        }
-        if (legacy.renameTo(current)) {
-            getLogger().info("Migrated data folder: plugins/PvPCore -> plugins/" + current.getName());
-        } else {
-            getLogger().warning("Found legacy data folder plugins/PvPCore but could not rename it to plugins/"
-                    + current.getName() + ". Please migrate it manually to preserve existing data.");
-        }
+        // The plugin cannot switch its own data folder, so the resolved folder is only logged.
+        org.pvpcore.util.LegacyFolderMigration.migrate(
+                new File(pluginsDir, "PvPCore"), super.getDataFolder(), getLogger());
     }
 
     @Override
