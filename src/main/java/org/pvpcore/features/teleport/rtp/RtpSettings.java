@@ -17,7 +17,6 @@ import java.util.logging.Logger;
 /** Typed, clamped view of teleport/rtp.yml. Immutable, so reads never race a reload. */
 public record RtpSettings(
         boolean enabled,
-        String defaultRegion,
         int warmupSeconds,
         int cooldownSeconds,
         int maxAttempts,
@@ -39,7 +38,6 @@ public record RtpSettings(
     /** Backwards-compatible constructor: the 1v1 queue defaults to disabled. */
     public RtpSettings(
             boolean enabled,
-            String defaultRegion,
             int warmupSeconds,
             int cooldownSeconds,
             int maxAttempts,
@@ -56,7 +54,7 @@ public record RtpSettings(
             Set<String> blockedBiomes,
             boolean avoidWorldGuardRegions,
             Map<String, RtpRegion> regions) {
-        this(enabled, defaultRegion, warmupSeconds, cooldownSeconds, maxAttempts, columnsPerChunk,
+        this(enabled, warmupSeconds, cooldownSeconds, maxAttempts, columnsPerChunk,
                 borderMargin, maxConcurrentSearches, searchTimeoutSeconds, debug, poolEnabled,
                 poolSize, poolMaxAgeSeconds, poolRefillIntervalSeconds, unsafeBlocks, blockedBiomes,
                 avoidWorldGuardRegions, regions, false);
@@ -97,7 +95,6 @@ public record RtpSettings(
 
         return new RtpSettings(
                 yaml.getBoolean("enabled", false),
-                yaml.getString("default-region", "").trim().toLowerCase(Locale.ROOT),
                 clampSeconds(yaml.getInt("warmup-seconds", -1), "warmup-seconds", log),
                 clampSeconds(yaml.getInt("cooldown-seconds", -1), "cooldown-seconds", log),
                 clamp(yaml.getInt("search.max-attempts", 12), 1, 100),
@@ -120,16 +117,6 @@ public record RtpSettings(
     /** The region with this id (any case), or null. */
     public RtpRegion region(String id) {
         return id == null ? null : regions.get(id.toLowerCase(Locale.ROOT));
-    }
-
-    /** The first region configured for this world, else the default region, else null. */
-    public RtpRegion regionFor(String worldName) {
-        for (RtpRegion region : regions.values()) {
-            if (region.worldName().equalsIgnoreCase(worldName)) {
-                return region;
-            }
-        }
-        return defaultRegion.isEmpty() ? null : regions.get(defaultRegion);
     }
 
     private static int clamp(int value, int min, int max) {

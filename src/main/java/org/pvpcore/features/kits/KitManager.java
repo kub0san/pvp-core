@@ -158,12 +158,6 @@ public class KitManager {
         cache.updateCachedKit(id, kit);
     }
 
-    /** Legacy accessor: returns -1 when the last kit is public. */
-
-    public int getLastKitLoaded(UUID uuid) {
-        return sessions.getLastKitLoaded(uuid);
-    }
-
     public KitReference getLastKitReference(UUID uuid) { return sessions.getLastKitReference(uuid); }
 
     public boolean hasLastKit(UUID uuid) {
@@ -426,8 +420,6 @@ public class KitManager {
         store.savePlayerKitsToDB(uuid, maxConfiguredSlots());
     }
 
-    public void savePlayerKitToDB(UUID uuid, int slot) { store.savePlayerKitToDB(uuid, slot); }
-    public void saveEnderchestToDB(UUID uuid, int slot) { store.saveEnderchestToDB(uuid, slot); }
     public void savePublicKitToDB(String id) { store.savePublicKitToDB(id); }
 
     public void queueWrite(String key, String data) {

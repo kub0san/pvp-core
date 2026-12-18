@@ -43,7 +43,7 @@ class RtpLocatorTest {
         RtpRegion region = new RtpRegion("zero", world.getName(), RtpRegion.Shape.CIRCLE,
                 true, 0, 0, 0, 0, RtpRegion.Vertical.SURFACE,
                 Integer.MIN_VALUE, Integer.MAX_VALUE, "");
-        RtpSettings settings = new RtpSettings(true, "zero", 0, 0, 12, 6, 16, 2, 15,
+        RtpSettings settings = new RtpSettings(true, 0, 0, 12, 6, 16, 2, 15,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of("zero", region));
         RtpValidator validator = new RtpValidator(Set.of(), Set.of(), List.of());
         RtpLocator locator = new RtpLocator(plugin, settings, validator);
@@ -63,7 +63,7 @@ class RtpLocatorTest {
         RtpRegion region = new RtpRegion("sync", world.getName(), RtpRegion.Shape.CIRCLE,
                 false, 0, 0, 0, 4, RtpRegion.Vertical.SURFACE,
                 Integer.MIN_VALUE, Integer.MAX_VALUE, "");
-        RtpSettings settings = new RtpSettings(true, "sync", 0, 0, 1, 1, 0, 2, 15,
+        RtpSettings settings = new RtpSettings(true, 0, 0, 1, 1, 0, 2, 15,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of("sync", region));
         RtpLocator locator = new RtpLocator(plugin, settings,
                 new RtpValidator(Set.of(), Set.of(), List.of()));

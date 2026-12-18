@@ -190,7 +190,7 @@ class RtpMatchmakerTest {
     }
 
     private RtpSettings settings(int warmup) {
-        return new RtpSettings(true, "r", warmup, 0, 12, 6, 16, 2, 15,
+        return new RtpSettings(true, warmup, 0, 12, 6, 16, 2, 15,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of("r", region));
     }
 

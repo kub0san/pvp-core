@@ -72,22 +72,6 @@ final class NoiseHelper {
     // Geometry helpers
     // -------------------------------------------------------------------------
 
-    /**
-     * Estimates the local slope in blocks/block from the gradient of the height field.
-     * Returns the larger of the X and Z finite-difference magnitudes.
-     *
-     * @param hC  height at the centre column
-     * @param hXm height one step in -X
-     * @param hXp height one step in +X
-     * @param hZm height one step in -Z
-     * @param hZp height one step in +Z
-     */
-    static double maxSlope(int hC, int hXm, int hXp, int hZm, int hZp) {
-        return Math.max(
-                Math.abs(hXp - hXm) / 2.0,
-                Math.abs(hZp - hZm) / 2.0);
-    }
-
     static double clamp(double v, double lo, double hi) {
         return v < lo ? lo : (v > hi ? hi : v);
     }

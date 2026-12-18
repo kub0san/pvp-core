@@ -174,10 +174,11 @@ public final class PracticeBot {
         if (held != null && held.getType() == Material.TOTEM_OF_UNDYING) {
             return;
         }
-        if (BotDecisions.takeTotemFromReserve(reserve) == BotDecisions.NO_TOTEM) {
+        ItemStack totem = BotDecisions.takeTotemStack(reserve);
+        if (totem == null) {
             return;
         }
-        equipment.setItem(hand, new ItemStack(Material.TOTEM_OF_UNDYING, 1));
+        equipment.setItem(hand, totem);
         if (held != null) {
             for (int i = 0; i < reserve.length; i++) {
                 if (reserve[i] == null) {
@@ -331,13 +332,16 @@ public final class PracticeBot {
         }
         ItemStack held = equipment.getItem(hand);
         boolean handHasTotem = held != null && held.getType() == Material.TOTEM_OF_UNDYING;
-        if (!BotDecisions.shouldRefillTotem(capturedGeneration, refillGeneration, handHasTotem)) {
+        // Re-check auto-totem here: it may have been turned off during the refill delay.
+        if (!BotDecisions.shouldRefillTotem(capturedGeneration, refillGeneration, handHasTotem,
+                settings != null && settings.isAutoTotem())) {
             return false;
         }
-        if (BotDecisions.takeTotemFromReserve(reserve) == BotDecisions.NO_TOTEM) {
+        ItemStack totem = BotDecisions.takeTotemStack(reserve);
+        if (totem == null) {
             return false;
         }
-        equipment.setItem(hand, new ItemStack(Material.TOTEM_OF_UNDYING, 1));
+        equipment.setItem(hand, totem);
         return true;
     }
 

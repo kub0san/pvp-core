@@ -20,7 +20,6 @@ package org.pvpcore.listeners.kits;
 
 import org.pvpcore.features.kits.KitManager;
 import org.pvpcore.features.kits.KitsContext;
-import org.pvpcore.features.kits.UpdateChecker;
 import org.pvpcore.util.TextUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -41,13 +40,11 @@ public class JoinListener implements Listener {
 
     private final Plugin plugin;
     private final KitsContext kits;
-    private final UpdateChecker updateChecker;
     private final Map<UUID, BukkitTask> pendingMotds = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public JoinListener(Plugin plugin, KitsContext kits, UpdateChecker updateChecker) {
+    public JoinListener(Plugin plugin, KitsContext kits) {
         this.plugin = plugin;
         this.kits = kits;
-        this.updateChecker = updateChecker;
     }
 
     @EventHandler
@@ -58,11 +55,6 @@ public class JoinListener implements Listener {
         }
         Player player = e.getPlayer();
         org.pvpcore.config.kits.KitsSettings config = kits.settings();
-
-        if (player.hasPermission("perplayerkit.admin") && config != null
-                && config.bool("updates.notify-admins-on-join", true)) {
-            updateChecker.sendUpdateMessage(player);
-        }
 
         UUID uuid = player.getUniqueId();
         KitManager km = kits.kitManager();

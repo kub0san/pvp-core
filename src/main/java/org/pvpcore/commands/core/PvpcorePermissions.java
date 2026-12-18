@@ -33,7 +33,6 @@ public final class PvpcorePermissions {
         // Kits: staff/admin (op-gated)
         SUBCOMMAND_PERMISSIONS.put("inspectkit", "pvpcore.kits.staff");
         SUBCOMMAND_PERMISSIONS.put("inspectec", "pvpcore.kits.staff");
-        SUBCOMMAND_PERMISSIONS.put("transferkits", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("savepublickit", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("purgeitem", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("kitdata", "pvpcore.kits.admin");

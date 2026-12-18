@@ -66,12 +66,6 @@ public class PlayerUtil {
         if (kits != null && kits.lang() != null) kits.lang().send(p, "success.healed");
     }
 
-    public static void healPlayerSilent(Player p) {
-        p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue());
-        p.setFoodLevel(20);
-        p.setSaturation(20);
-    }
-
     private static org.pvpcore.features.kits.KitsContext kitsContext() {
         try {
             PvPCorePlugin plugin = JavaPlugin.getPlugin(PvPCorePlugin.class);

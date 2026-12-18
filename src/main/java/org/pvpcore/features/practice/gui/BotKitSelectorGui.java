@@ -122,6 +122,7 @@ public final class BotKitSelectorGui extends GuiScreen {
         if (session.bot() != null && session.bot().entity() != null) {
             session.bot().applyKit(session.settings().kitContents());
         }
+        module.messages().kitApplied(player, entry.label());
     }
 
     @Override

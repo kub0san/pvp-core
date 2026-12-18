@@ -35,7 +35,7 @@ class PvpcorePermissionsTest {
     @Test
     void adminSubcommandsDeniedWithoutGrant() {
         Player player = server.addPlayer("Plain");
-        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "perplayerkit", "transferkits", "kitroom",
+        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "perplayerkit", "kitroom",
                 "heal", "repair"}) {
             assertFalse(PvpcorePermissions.granted(sub, player), sub + " must be denied without a grant");
         }
@@ -75,6 +75,13 @@ class PvpcorePermissionsTest {
             assertNull(PvpcorePermissions.required(sub), sub + " must be public (no required node)");
             assertTrue(PvpcorePermissions.granted(sub, player), sub + " must be reachable");
         }
+    }
+
+    @Test
+    void transferKitsMatchesThePlayerDefaultLegacyCommand() {
+        Player player = server.addPlayer("Player");
+        assertNull(PvpcorePermissions.required("transferkits"));
+        assertTrue(PvpcorePermissions.granted("transferkits", player));
     }
 
     @Test

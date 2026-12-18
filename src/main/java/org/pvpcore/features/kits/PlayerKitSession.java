@@ -49,11 +49,6 @@ final class PlayerKitSession {
         return context.lang();
     }
 
-    int getLastKitLoaded(UUID uuid) {
-        KitManager.KitReference ref = lastKitUsedByPlayer.get(uuid);
-        return ref == null || ref.slot() == null ? -1 : ref.slot();
-    }
-
     KitManager.KitReference getLastKitReference(UUID uuid) {
         return lastKitUsedByPlayer.get(uuid);
     }

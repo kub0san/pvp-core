@@ -7,10 +7,6 @@
 # Set to false to turn off /rtp (and the background searching) without unloading PvPCore.
 enabled: false
 
-# The region /rtp uses when the player's current world has no region of its own.
-# Leave empty to make players type /rtp <region> in that case.
-default-region: overworld
-
 # Seconds the player must stand still before the teleport. -1 = use warmup.seconds from
 # teleportation/config.yml. Damage and (if enabled there) movement cancel it.
 warmup-seconds: -1

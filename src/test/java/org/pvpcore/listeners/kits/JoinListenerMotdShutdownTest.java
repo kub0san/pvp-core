@@ -82,7 +82,7 @@ class JoinListenerMotdShutdownTest {
         RecordingBroadcastManager broadcasts = new RecordingBroadcastManager(kits);
         kits.setBroadcastManager(broadcasts);
 
-        JoinListener listener = new JoinListener(plugin, kits, null);
+        JoinListener listener = new JoinListener(plugin, kits);
         Player player = server.addPlayer();
         listener.onJoin(new PlayerJoinEvent(player, "joined"));
 

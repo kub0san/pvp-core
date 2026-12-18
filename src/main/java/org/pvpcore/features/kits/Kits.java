@@ -40,7 +40,6 @@ public final class Kits implements PvPCoreModule {
     static java.nio.file.Path configFile; // why: static config path retained for legacy static config-file access.
     static volatile KitsContext context; // why: static context pointer retained for legacy static context access and module lifecycle compatibility.
     BackupManager backupManager;
-    UpdateChecker updateChecker;
     static RegearCommand regearCommand; // why: legacy static regear command holder retained for external/legacy compatibility and context sync.
 
     private static final KitsLifecycle LIFECYCLE = new KitsLifecycle();

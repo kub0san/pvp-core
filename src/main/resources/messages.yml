@@ -43,10 +43,6 @@ teleportation:
 
   # GUI & Setup messages
   rtp-no-regions: "<prefix> <red>No RTP regions are set up. Ask an admin to run /rtp setup.</red>"
-  rtp-setup-prompt: "<prefix> <gray><message> (Type 'cancel' to abort)</gray>"
-  rtp-setup-cancelled: "<prefix> <red>Cancelled setup.</red>"
-  rtp-region-added: "<prefix> <green>Successfully added region for world <white><region></white>.</green>"
-  rtp-setup-invalid-name: "<prefix> <red>Invalid region name! Use only letters and numbers.</red>"
   rtp-setting-updated: "<prefix> <green>Setting updated to <white><value></white>.</green>"
   rtp-setup-invalid-number: "<prefix> <red>Please enter a valid number.</red>"
   rtp-save-failed: "<prefix> <red>Could not save the RTP settings. Check the console for details.</red>"
@@ -66,10 +62,8 @@ teleportation:
   spawn-set: "<prefix> <green>Spawn point successfully set.</green>"
 
   # Random teleport (/rtp)
-  teleport-busy: "<prefix> <red>You already have a teleport in progress.</red>"
   rtp-disabled: "<prefix> <red>Random teleport is currently disabled.</red>"
   rtp-unknown-region: "<prefix> <red>Unknown region <white><region></white>. Available: <yellow><regions></yellow></red>"
-  rtp-no-region: "<prefix> <red>No random teleport region is set up for this world. Use /rtp [region].</red>"
   rtp-world-unavailable: "<prefix> <red>The world <white><world></white> is not loaded.</red>"
   rtp-searching: "<prefix> <gray>Searching for a safe location...</gray>"
   rtp-failed: "<prefix> <red>Could not find a safe location. Please try again.</red>"
@@ -464,6 +458,9 @@ pvpcore: # Renamed from 'kits'
     arena-reset-incomplete: "<prefix> <yellow>Arena reset, but the journal was full: some later block changes could not be restored.</yellow>"
     journal-full: "<prefix> <red>The arena block journal is full; further block changes are blocked or will not be restored. Reset the arena.</red>"
     arena-not-active: "<prefix> <red>You are not in a void arena.</red>"
+    already-in-session: "<prefix> <red>You are already in a practice session; leave it before switching mode.</red>"
+    no-session: "<prefix> <red>You are not in a practice session.</red>"
+    invalid-armor-slot: "<prefix> <red>That item does not fit this armor slot.</red>"
     bot-summoned: "<prefix> <green>Practice bot summoned.</green>"
     bot-despawned: "<prefix> <gray>Practice bot despawned.</gray>"
     kit-applied: "<prefix> <green>Kit <white><kit></white> applied to the bot.</green>"

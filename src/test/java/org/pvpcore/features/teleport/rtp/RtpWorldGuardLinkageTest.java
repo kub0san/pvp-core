@@ -90,9 +90,9 @@ class RtpWorldGuardLinkageTest {
     void moduleInstallsDenyAllVerifierWhenWorldGuardLinkageFails() {
         World world = server.createWorld(new WorldCreator("wg-module"));
         Logger logger = Logger.getLogger("rtp-worldguard-linkage-test");
-        RtpSettings avoidanceOn = new RtpSettings(true, "r", 0, 0, 3, 1, 0, 1, 3,
+        RtpSettings avoidanceOn = new RtpSettings(true, 0, 0, 3, 1, 0, 1, 3,
                 false, false, 0, 900, 10, Set.of(), Set.of(), true, Map.of());
-        RtpSettings avoidanceOff = new RtpSettings(true, "r", 0, 0, 3, 1, 0, 1, 3,
+        RtpSettings avoidanceOff = new RtpSettings(true, 0, 0, 3, 1, 0, 1, 3,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of());
 
         List<LocationVerifier> fallback = RtpModule.buildVerifiers(avoidanceOn, true, logger, () -> {
@@ -130,7 +130,7 @@ class RtpWorldGuardLinkageTest {
         RtpRegion region = new RtpRegion("linkage", world.getName(), RtpRegion.Shape.CIRCLE,
                 false, 0, 0, 1, 2, RtpRegion.Vertical.SURFACE,
                 Integer.MIN_VALUE, Integer.MAX_VALUE, "");
-        RtpSettings settings = new RtpSettings(true, "linkage", 0, 0, 3, 1, 0, 1, 3,
+        RtpSettings settings = new RtpSettings(true, 0, 0, 3, 1, 0, 1, 3,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of("linkage", region));
         LocationVerifier failing = location -> {
             throw new NoSuchMethodError("com.sk89q.worldguard.WorldGuard.getRegionContainer()");

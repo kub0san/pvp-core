@@ -70,10 +70,6 @@ final class KitRecordStore {
         return storageWork;
     }
 
-    String deletedMarker() {
-        return DELETED;
-    }
-
     static boolean isStoredData(String data) {
         return data != null && !DELETED.equals(data);
     }
@@ -226,14 +222,6 @@ final class KitRecordStore {
         if (snapshot == null) return CompletableFuture.completedFuture(null);
         String data = Serializer.itemStackArrayToBase64(snapshot);
         return queueWrite(key, data);
-    }
-
-    void savePlayerKitToDB(UUID uuid, int slot) {
-        saveKitToDB(IDUtil.getPlayerKitId(uuid, slot));
-    }
-
-    void saveEnderchestToDB(UUID uuid, int slot) {
-        saveKitToDB(IDUtil.getECId(uuid, slot));
     }
 
     CompletableFuture<Void> savePublicKitToDB(String id) {

@@ -42,7 +42,7 @@ class RtpServiceSearchGuardTest {
         World world = server.createWorld(new WorldCreator("rtp-guard"));
         region = new RtpRegion("guard", world.getName(), RtpRegion.Shape.CIRCLE, true, 0, 0,
                 0, 1000, RtpRegion.Vertical.SURFACE, Integer.MIN_VALUE, Integer.MAX_VALUE, "");
-        RtpSettings settings = new RtpSettings(true, "guard", 0, 0, 12, 6, 16, 2, 15,
+        RtpSettings settings = new RtpSettings(true, 0, 0, 12, 6, 16, 2, 15,
                 false, false, 0, 900, 10, Set.of(), Set.of(), false, Map.of("guard", region));
         service.configure(settings, List.of());
         player = server.addPlayer("GuardTester");

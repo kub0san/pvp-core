@@ -52,7 +52,6 @@ public class KitRoomDataManager {
     private final Plugin plugin;
     private final org.pvpcore.features.kits.KitsContext context;
     private static KitRoomDataManager instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
-    private boolean loadedAnyPage;
     private final java.util.Set<Integer> storedPages = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
      * Per-page edit counter. An older DB read must not overwrite a newer edit, but an edit of
@@ -231,22 +230,10 @@ public class KitRoomDataManager {
             throw new IllegalArgumentException("Invalid kit room page");
         targets.forEach(page -> pageGenerations[page]++);
         storedPages.addAll(targets);
-        if (targets.stream().anyMatch(page -> page < pageCount)) {
-            loadedAnyPage = true;
-        }
         for (int page : targets) {
             String output = Serializer.itemStackArrayToBase64(KitContents.copy(kitroomData.get(page)));
             kitManager().queueWrite(IDUtil.getKitRoomId(page), output);
         }
-    }
-
-    /** why: stateless page-range helper retained for external/legacy compatibility. */
-    public static boolean hasStoredPage(int page) {
-        return get().storedPages.contains(page);
-    }
-
-    public boolean loadedAnyPage() {
-        return loadedAnyPage;
     }
 
     public String getPageTitle(int page) { return page < pageTitles.size() ? pageTitles.get(page) : "Kit Room"; }
@@ -399,7 +386,6 @@ public class KitRoomDataManager {
                 storedPages.add(i);
             }
         }
-        loadedAnyPage = !storedPages.isEmpty();
         ItemFilter filter = itemFilter();
         if (filter != null) {
             filter.clearWhitelist();

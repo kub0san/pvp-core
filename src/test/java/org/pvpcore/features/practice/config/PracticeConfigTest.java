@@ -1,5 +1,6 @@
 package org.pvpcore.features.practice.config;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.pvpcore.features.practice.bot.BotBackend;
@@ -89,6 +90,46 @@ class PracticeConfigTest {
         var zero = new YamlConfiguration();
         zero.set("void-world.max-journaled-blocks", 0);
         assertEquals(0, PracticeConfig.from(zero).maxJournaledBlocks(), "0 means unlimited");
+    }
+
+    @Test
+    void platformRadiusAndBuildRadiusAreBounded() {
+        var yaml = new YamlConfiguration();
+        yaml.set("void-world.platform-radius", 1000);
+        yaml.set("void-world.arena-build-radius", 5000);
+        PracticeConfig cfg = PracticeConfig.from(yaml);
+        assertEquals(64, cfg.platformRadius());
+        // grid-spacing / 2 - 1 keeps neighbouring arenas from sharing blocks.
+        assertEquals(1023, cfg.arenaBuildRadius());
+    }
+
+    @Test
+    void voidFallYCannotDropBelowTheWorldFloor() {
+        var yaml = new YamlConfiguration();
+        yaml.set("void-world.void-fall-y", -500);
+        assertEquals(-63, PracticeConfig.from(yaml).voidFallY());
+    }
+
+    @Test
+    void nonSolidPlatformMaterialFallsBackToStone() {
+        for (String bad : new String[]{"AIR", "WATER", "FIRE"}) {
+            assertEquals(Material.STONE,
+                    PracticeConfig.from(yamlWith("void-world.platform-material", bad)).platformMaterial(),
+                    bad + " must not be accepted as a platform material");
+        }
+    }
+
+    @Test
+    void nonFiniteMaxDistanceFallsBack() {
+        var yaml = new YamlConfiguration();
+        yaml.set("local-spawn.max-distance", Double.NaN);
+        assertEquals(32.0, PracticeConfig.from(yaml).localMaxDistance(), 1e-9);
+    }
+
+    @Test
+    void maxArenasIsAtLeastOne() {
+        assertEquals(1, PracticeConfig.from(yamlWith("limits.max-arenas", 0)).maxArenas());
+        assertEquals(64, PracticeConfig.from(new YamlConfiguration()).maxArenas());
     }
 
     @Test
