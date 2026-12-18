@@ -22,7 +22,7 @@ import java.util.logging.Level;
  * predictable order. Failures are contained here: one broken mechanic must never break
  * plugin startup, another mechanic, or shutdown.</p>
  */
-public final class MechanicRegistry {
+public final class MechanicRegistry implements org.bukkit.event.Listener {
 
     public enum Status {
         APPLIED,
@@ -399,6 +399,15 @@ public final class MechanicRegistry {
             boolean desired = config.isEnabled(mechanic.id(), mechanic.defaultEnabled());
             if (mechanic.isEnabled() == desired) {
                 if (desired) {
+                    // A dependency may have gone away since the mechanic was enabled (#107).
+                    MechanicStatus lost = checkRequirements(mechanic, plugin.getServer().getPluginManager(), false);
+                    if (lost != null) {
+                        plugin.getLogger().warning("Mechanic '" + mechanic.id()
+                                + "' stopped on reload: " + lost.reason());
+                        bestEffortDisable(mechanic);
+                        updateStatus(mechanic, lost);
+                        continue;
+                    }
                     try {
                         mechanic.refresh(plugin);
                     } catch (Throwable t) {
@@ -415,6 +424,33 @@ public final class MechanicRegistry {
             if (!result.success()) {
                 plugin.getLogger().warning(result.message());
             }
+        }
+    }
+
+    /** Disables running mechanics whose declared requirements disappeared at runtime (#107). */
+    @org.bukkit.event.EventHandler
+    public void onPluginDisable(org.bukkit.event.server.PluginDisableEvent event) {
+        recheckRequirements("plugin '" + event.getPlugin().getName() + "' was disabled");
+    }
+
+    /**
+     * Fail closed after a dependency loss: every running mechanic is re-checked against its
+     * declared requirements and stopped (with an honest status) when they no longer hold.
+     */
+    void recheckRequirements(String context) {
+        PluginManager plugins = plugin.getServer().getPluginManager();
+        for (Mechanic mechanic : mechanics.values()) {
+            if (!mechanic.isEnabled()) {
+                continue;
+            }
+            MechanicStatus failure = checkRequirements(mechanic, plugins, false);
+            if (failure == null) {
+                continue;
+            }
+            plugin.getLogger().warning("Mechanic '" + mechanic.id() + "' disabled: "
+                    + failure.reason() + " (" + context + ")");
+            bestEffortDisable(mechanic);
+            updateStatus(mechanic, failure);
         }
     }
 
