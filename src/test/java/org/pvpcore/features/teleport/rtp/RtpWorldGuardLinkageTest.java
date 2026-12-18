@@ -140,6 +140,12 @@ class RtpWorldGuardLinkageTest {
 
         CompletableFuture<RtpSpot> future = locator.find(region);
 
+        // Search continuations are deferred to the next main-thread tick (#210), so pump the
+        // scheduler while the search runs instead of expecting synchronous completion.
+        for (int tick = 0; tick < 200 && !future.isDone(); tick++) {
+            server.getScheduler().performTicks(1);
+        }
+
         assertNull(future.get(2, TimeUnit.SECONDS),
                 "a LinkageError from a verifier must not escape or burn the search timeout");
     }
