@@ -4,6 +4,8 @@ enabled: true
 void-world:
   # Enter the void arena by default when /practice is used without a mode.
   default-enabled: true
+  # Dedicated practice world. An existing world without the .pvpcore-practice
+  # marker is refused (never adopted, mutated or unloaded).
   world-name: pvpcore_practice
   grid-spacing: 2048
   platform-y: 100
@@ -14,6 +16,7 @@ void-world:
   # Players below this Y in the arena are teleported back to the platform.
   void-fall-y: 60
   # Cap on journaled block states per session (arena reset restores these).
+  # 0 = unlimited. At the cap further changes are blocked or reported to the owner.
   max-journaled-blocks: 65536
 
 local-spawn:
@@ -50,7 +53,7 @@ bot-defaults:
   # Plugin regen (1 HP per 80 ticks) when true. ServerPlayer food is always
   # pinned (food 17, saturation 0) so vanilla natural regen never competes.
   natural-regen: true
-  # Bot body: auto picks the internal ServerPlayer body on 26.3-26.4 else
+  # Bot body: auto picks the internal ServerPlayer body on 26.3-26.4.1 else
   # Mannequin; legacy 'citizens' value accepted as alias for serverplayer.
   bot-backend: auto
 

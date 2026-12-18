@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.pvpcore.config.store.SafeYaml;
 import org.pvpcore.features.teleport.rtp.RtpRegion;
 
 import java.io.File;
@@ -93,43 +94,48 @@ final class RtpAppearance {
         return defaultIcon(region.worldName());
     }
 
-    synchronized void setDisplayName(String regionId, String value) {
-        set(regionId, "display-name", value);
+    synchronized boolean setDisplayName(String regionId, String value) {
+        return set(regionId, "display-name", value);
     }
 
-    synchronized void setDescription(String regionId, String value) {
-        set(regionId, "description", value);
+    synchronized boolean setDescription(String regionId, String value) {
+        return set(regionId, "description", value);
     }
 
-    synchronized void setIcon(String regionId, Material material) {
+    synchronized boolean setIcon(String regionId, Material material) {
         if (material == null || material.isAir() || !material.isItem()) {
-            return;
+            return true; // nothing to save
         }
-        set(regionId, "icon", material.name());
+        return set(regionId, "icon", material.name());
     }
 
-    synchronized void remove(String regionId) {
+    synchronized boolean remove(String regionId) {
         config.set(path(regionId), null);
-        save();
+        return save();
     }
 
     private synchronized String getString(RtpRegion region, String key, String fallback) {
         return config.getString(path(region.id()) + "." + key, fallback);
     }
 
-    private void set(String regionId, String key, String value) {
+    private boolean set(String regionId, String key, String value) {
         config.set(path(regionId) + "." + key, value);
-        save();
+        return save();
     }
 
-    private void save() {
+    /** Writes rtp-gui.yml atomically. Returns false if the file could not be saved. */
+    private boolean save() {
         try {
-            config.save(file);
+            String text = config.saveToString();
+            SafeYaml.verify(text);
+            SafeYaml.replaceAtomically(file.toPath(), text);
             // Our own write counts as "seen"; the mtime check must not re-read
             // the file the GUI just wrote.
             this.lastModified = file.lastModified();
+            return true;
         } catch (IOException exception) {
             plugin.getLogger().warning("Could not save rtp-gui.yml: " + exception.getMessage());
+            return false;
         }
     }
 

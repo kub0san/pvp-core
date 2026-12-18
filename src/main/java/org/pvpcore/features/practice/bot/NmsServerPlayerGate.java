@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 public final class NmsServerPlayerGate {
 
     public static final String MINECRAFT_MIN = "26.3";
-    public static final String MINECRAFT_MAX = "26.4";
+    public static final String MINECRAFT_MAX = "26.4.1";
 
     public record Status(boolean eligible, String unavailableDetail) { }
 
