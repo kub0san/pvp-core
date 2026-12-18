@@ -14,9 +14,10 @@ final class SafeZoneAccess {
 
     /**
      * Entry-only rule: a tagged player may stay in or leave a safe zone, but must not enter one.
-     * UNKNOWN blocks entry because an unverifiable destination could be a safe zone.
+     * UNKNOWN blocks entry because an unverifiable destination could be a safe zone. A player
+     * holding the combat bypass permission is never blocked (#88).
      */
-    static boolean blocksEntry(Zone from, Zone to) {
-        return from != Zone.SAFE && to != Zone.UNSAFE;
+    static boolean blocksEntry(Zone from, Zone to, boolean bypass) {
+        return !bypass && from != Zone.SAFE && to != Zone.UNSAFE;
     }
 }

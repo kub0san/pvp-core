@@ -29,11 +29,12 @@ class MechanicRegistryDependencyTest {
 
     private ServerMock server;
     private MechanicRegistry registry;
+    private PvPCorePlugin plugin;
 
     @BeforeEach
     void setUp() {
         server = MockBukkit.mock();
-        PvPCorePlugin plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
+        plugin = (PvPCorePlugin) server.getPluginManager().loadPlugin(TestPlugin.class);
         registry = new MechanicRegistry(plugin, new CoreConfig(plugin));
     }
 
@@ -120,6 +121,24 @@ class MechanicRegistryDependencyTest {
 
         assertEquals(MechanicRegistry.Status.FAILED, result.status());
         assertTrue(mechanic.disableCalled, "a refused mechanic must be cleaned up");
+        assertEquals(MechanicStatus.State.MISSING_DEPENDENCY, registry.status("stub").state());
+    }
+
+    /** #107: losing a declared dependency at runtime must stop the mechanic, not leave it running. */
+    @Test
+    void runtimeDependencyLossDisablesTheMechanicAndUpdatesStatus() {
+        Plugin dep = MockBukkit.createMockPlugin("requireddep");
+        StubMechanic mechanic = new StubMechanic(Set.of("requireddep"), false);
+        registry.register(mechanic);
+        server.getPluginManager().enablePlugin(plugin);
+        server.getPluginManager().registerEvents(registry, plugin);
+        assertEquals(MechanicRegistry.Status.APPLIED, registry.set("stub", true).status());
+        assertTrue(mechanic.isEnabled());
+
+        server.getPluginManager().disablePlugin(dep);
+
+        assertFalse(mechanic.isEnabled(), "a mechanic must not keep running without its dependency");
+        assertTrue(mechanic.disableCalled, "the lost dependency must trigger cleanup");
         assertEquals(MechanicStatus.State.MISSING_DEPENDENCY, registry.status("stub").state());
     }
 

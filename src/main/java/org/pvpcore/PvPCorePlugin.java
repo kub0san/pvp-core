@@ -102,6 +102,7 @@ public class PvPCorePlugin extends JavaPlugin implements Listener {
         this.messages = Messages.load(this, new File(getDataFolder(), "messages.yml"), "messages.yml");
 
         this.mechanics = new MechanicRegistry(this, coreConfig);
+        getServer().getPluginManager().registerEvents(mechanics, this);
 
         registerSafe("AttributeSwap", () -> new AttributeSwapMechanic());
         registerSafe("FasterCrystals", () -> new FasterCrystalsMechanic());
