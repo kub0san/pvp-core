@@ -214,16 +214,21 @@ public final class PracticeBot {
 
     private void faceNearestThreat() {
         Location botLocation = body.location();
+        if (botLocation == null || botLocation.getWorld() == null) {
+            return;
+        }
         Player owner = ownerId == null ? null : Bukkit.getPlayer(ownerId);
-        List<Location> explosives = new ArrayList<>();
+        List<Location> threats = new ArrayList<>();
         for (Entity entity : botLocation.getWorld().getNearbyEntities(botLocation, 6, 6, 6)) {
             if (entity instanceof EnderCrystal || entity instanceof TNTPrimed) {
-                explosives.add(entity.getLocation());
+                threats.add(entity.getLocation());
+            } else if (entity instanceof Player player) {
+                // Any nearby player is a potential attacker; aim at the eyes, not the feet.
+                threats.add(player.getEyeLocation());
             }
         }
-        Location threat = BotFacing.nearestThreat(botLocation,
-                owner == null ? null : owner.getLocation(), explosives, 6.0);
-        face(threat);
+        Location ownerAim = owner == null ? null : owner.getEyeLocation();
+        face(BotFacing.nearestThreat(botLocation, ownerAim, threats, 6.0));
     }
 
     /** Faces a location through the body; extracted from {@link #faceNearestThreat()} for seam tests. */
