@@ -19,7 +19,6 @@ import org.pvpcore.features.teleport.TeleportService;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Global command registration wiring for the teleport module.
@@ -30,18 +29,10 @@ import java.util.Locale;
  */
 public final class TpCommands {
 
-    private static final List<String> TELEPORT_SUBS = List.of(
-            "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel",
-            "tphere", "back", "spawn", "setspawn", "rtp", "rtpq");
-
     private static final List<String> BUKKIT_NAMES = List.of(
             "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "tphere", "back", "spawn", "setspawn", "rtp", "rtpq");
 
     private TpCommands() {
-    }
-
-    public static void register(PvPCorePlugin plugin, TeleportModule teleportation) {
-        // Bukkit wiring is performed by TeleportModule lifecycle via registerBukkitCommands.
     }
 
     public static TeleportCommands registerBukkitCommands(org.bukkit.plugin.java.JavaPlugin plugin, TeleportModule module, TeleportService service) {
@@ -72,10 +63,6 @@ public final class TpCommands {
         subs.add(rtp(plugin));
         subs.add(rtpq(plugin));
         return subs;
-    }
-
-    public static boolean isTeleportSub(String sub) {
-        return sub != null && TELEPORT_SUBS.contains(sub.toLowerCase(Locale.ROOT));
     }
 
     private static CommandAPICommand noArgs(PvPCorePlugin plugin, String sub) {

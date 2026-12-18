@@ -40,10 +40,6 @@ public final class GuiSettingsSupport {
     private GuiSettingsSupport() {
     }
 
-    public static List<GuiSettingsSchema.Group> groups() {
-        return GuiSettingsSchema.groups();
-    }
-
     private static Map<UUID, Map<String, Staged>> store() {
         try {
             return GuiSessions.current().stagedSettingsStore();

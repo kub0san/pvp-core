@@ -1,7 +1,6 @@
 package org.pvpcore.commands.worldgen;
 
 import dev.jorel.commandapi.CommandAPICommand;
-import org.pvpcore.PvPCorePlugin;
 import java.util.List;
 
 /**
@@ -13,9 +12,6 @@ import java.util.List;
 public final class GencoreCommands {
 
     private GencoreCommands() {
-    }
-
-    public static void register(PvPCorePlugin plugin) {
     }
 
     public static List<CommandAPICommand> subcommands() {
