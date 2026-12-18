@@ -20,7 +20,6 @@ import org.pvpcore.features.practice.model.PracticeSession;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Delays cosmetic packets about the bot to its owner by the simulated ping.
@@ -32,11 +31,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class BotPingPacketListener extends PacketListenerAbstract {
 
-    static final int MAX_PENDING_PER_OWNER = 256;
-
     private final PracticeManager manager;
     private final Map<UUID, Long> lastTargetTick = new ConcurrentHashMap<>();
-    private final Map<UUID, AtomicInteger> pendingByOwner = new ConcurrentHashMap<>();
+    private final Map<UUID, PingBacklog> pendingByOwner = new ConcurrentHashMap<>();
 
     public BotPingPacketListener(PracticeManager manager) {
         super(PacketListenerPriority.NORMAL);
@@ -73,24 +70,22 @@ public final class BotPingPacketListener extends PacketListenerAbstract {
             return;
         }
         PracticeSession session = manager.session(ownerId);
-        if (session == null || session.bot() == null) {
+        // Capture the bot once: it can despawn between reads on the packet thread.
+        PracticeBot bot = session == null ? null : session.bot();
+        if (bot == null) {
             return;
         }
-        int botId = session.bot().entityId();
+        int botId = bot.entityId();
         Runnable resend = capture(event, user, ownerId, botId);
         if (resend == null) {
             return;
         }
-        AtomicInteger pending = pendingByOwner.computeIfAbsent(ownerId, ignored -> new AtomicInteger());
-        int current;
-        while (true) {
-            current = pending.get();
-            if (current >= MAX_PENDING_PER_OWNER) {
-                return; // at cap: let the packet send immediately, no enqueue
-            }
-            if (pending.compareAndSet(current, current + 1)) {
-                break;
-            }
+        // The backlog instance belongs to this session; a stale resend after a
+        // restart releases this instance, never the new session's counter.
+        PingBacklog backlog = pendingByOwner.computeIfAbsent(ownerId, ignored -> new PingBacklog());
+        if (!backlog.tryReserve()) {
+            event.setCancelled(true); // at cap: drop, never deliver out of order
+            return;
         }
         event.setCancelled(true);
         long now = Bukkit.getCurrentTick();
@@ -99,24 +94,24 @@ public final class BotPingPacketListener extends PacketListenerAbstract {
         lastTargetTick.put(ownerId, target);
         Plugin plugin = manager.plugin();
         long delay = Math.max(0, target - now);
+        Runnable delivery = () -> {
+            try {
+                resend.run();
+            } finally {
+                backlog.release();
+            }
+        };
         try {
             if (delay == 0) {
-                Bukkit.getScheduler().runTask(plugin, resend);
+                Bukkit.getScheduler().runTask(plugin, delivery);
             } else {
-                Bukkit.getScheduler().runTaskLater(plugin, resend, delay);
+                Bukkit.getScheduler().runTaskLater(plugin, delivery, delay);
             }
         } catch (RuntimeException failure) {
-            decrementPending(ownerId);
+            backlog.release();
             lastTargetTick.remove(ownerId, target);
             event.setCancelled(false);
             throw failure;
-        }
-    }
-
-    private void decrementPending(UUID ownerId) {
-        AtomicInteger pending = pendingByOwner.get(ownerId);
-        if (pending != null) {
-            pending.decrementAndGet();
         }
     }
 
@@ -156,22 +151,19 @@ public final class BotPingPacketListener extends PacketListenerAbstract {
     }
 
     private void deliver(User user, UUID ownerId, int botId, Object packet) {
+        PracticeSession session = manager.session(ownerId);
+        PracticeBot bot = session == null ? null : session.bot();
+        if (bot == null || bot.entityId() != botId) {
+            return; // despawned or respawned: drop the stale packet
+        }
+        Player owner = Bukkit.getPlayer(ownerId);
+        if (owner == null || !owner.isOnline()) {
+            return;
+        }
         try {
-            PracticeSession session = manager.session(ownerId);
-            if (session == null || session.bot() == null || session.bot().entityId() != botId) {
-                return; // despawned or respawned: drop the stale packet
-            }
-            Player owner = Bukkit.getPlayer(ownerId);
-            if (owner == null || !owner.isOnline()) {
-                return;
-            }
-            try {
-                user.sendPacketSilently(packet);
-            } catch (Throwable ignored) {
-                // A disconnected owner must never break packet processing.
-            }
-        } finally {
-            decrementPending(ownerId);
+            user.sendPacketSilently(packet);
+        } catch (Throwable ignored) {
+            // A disconnected owner must never break packet processing.
         }
     }
 }

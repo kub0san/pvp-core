@@ -89,7 +89,8 @@ public final class CombatTagFeature implements PvPCoreModule {
             plugin.getServer().getPluginManager().registerEvents(penaltyService, plugin);
 
             // WorldGuard is an optional dependency; the safe-zone listener never class-loads without it.
-            if (plugin.getServer().getPluginManager().getPlugin("WorldGuard") != null) {
+            boolean worldGuard = plugin.getServer().getPluginManager().getPlugin("WorldGuard") != null;
+            if (worldGuard) {
                 this.safeZoneListener = new SafeZoneListener(combatManager, messages);
                 plugin.getServer().getPluginManager().registerEvents(safeZoneListener, plugin);
             }
@@ -106,7 +107,7 @@ public final class CombatTagFeature implements PvPCoreModule {
                     + ", triggers[explosions=" + config.triggerExplosions()
                     + ", ender-pearl=" + config.triggerEnderPearl()
                     + ", combat-zone=" + config.triggerCombatZone()
-                    + "], safe-zone-blocking=" + config.safeZoneMoveBlocking()
+                    + "], safe-zone-blocking=" + safeZoneState(config, worldGuard)
                     : "disabled in combat/config.yml (set enabled: true and /pvpcore reload to re-enable)")
                     + ").");
         } catch (Throwable failure) {
@@ -292,8 +293,17 @@ public final class CombatTagFeature implements PvPCoreModule {
                 + ", triggers[explosions=" + newConfig.triggerExplosions()
                 + ", ender-pearl=" + newConfig.triggerEnderPearl()
                 + ", combat-zone=" + newConfig.triggerCombatZone()
-                + "], safe-zone-blocking=" + newConfig.safeZoneMoveBlocking()
+                + "], safe-zone-blocking=" + safeZoneState(newConfig,
+                        plugin.getServer().getPluginManager().getPlugin("WorldGuard") != null)
                 + ").");
+    }
+
+    /** Honest safe-zone state for the enable/reload log: the config flag alone is not the whole story. */
+    private static String safeZoneState(CombatConfig config, boolean worldGuard) {
+        if (!config.safeZoneMoveBlocking()) {
+            return "off";
+        }
+        return worldGuard ? "on" : "off (WorldGuard not installed)";
     }
 
     /**

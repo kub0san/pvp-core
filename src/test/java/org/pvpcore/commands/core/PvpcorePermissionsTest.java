@@ -35,7 +35,8 @@ class PvpcorePermissionsTest {
     @Test
     void adminSubcommandsDeniedWithoutGrant() {
         Player player = server.addPlayer("Plain");
-        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "perplayerkit", "transferkits", "kitroom"}) {
+        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "perplayerkit", "transferkits", "kitroom",
+                "heal", "repair"}) {
             assertFalse(PvpcorePermissions.granted(sub, player), sub + " must be denied without a grant");
         }
     }
@@ -44,7 +45,8 @@ class PvpcorePermissionsTest {
     void opSatisfiesAdminGate() {
         Player op = server.addPlayer("Op");
         op.setOp(true);
-        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "inspectkit", "tphere", "setspawn"}) {
+        for (String sub : new String[]{"kitdata", "savepublickit", "purgeitem", "inspectkit", "tphere", "setspawn",
+                "heal", "repair"}) {
             assertTrue(PvpcorePermissions.granted(sub, op), sub + " must be allowed for op");
         }
     }
@@ -54,6 +56,16 @@ class PvpcorePermissionsTest {
         Player player = server.addPlayer("Player");
         assertFalse(PvpcorePermissions.granted("tphere", player));
         assertFalse(PvpcorePermissions.granted("setspawn", player));
+    }
+
+    @Test
+    void legacyHealAndRepairNodesAreAccepted() {
+        Player player = server.addPlayer("Legacy");
+        var plugin = MockBukkit.createMockPlugin();
+        player.addAttachment(plugin, "perplayerkit.heal", true);
+        player.addAttachment(plugin, "perplayerkit.repair", true);
+        assertTrue(PvpcorePermissions.granted("heal", player));
+        assertTrue(PvpcorePermissions.granted("repair", player));
     }
 
     @Test

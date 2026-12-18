@@ -24,10 +24,10 @@ repositories {
 
 dependencies {
     // Compile against the oldest supported Paper API so the jar stays binary-compatible with
-    // every server from 1.21.11 up to 26.4. APIs added after 1.21.11 are reached through
+    // every server from 1.21.11 up to 26.4.1. APIs added after 1.21.11 are reached through
     // reflection; org.pvpcore.util.VersionSupport reports and compares the running version.
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    // PacketEvents 2.15.0 supports every Minecraft version this plugin targets (1.21.11-26.4).
+    // PacketEvents 2.15.0 supports every Minecraft version this plugin targets (1.21.11-26.4.1).
     // Optional at runtime: Faster Crystals and Shield Fixes need it.
     compileOnly("com.github.retrooper:packetevents-spigot:2.15.0")
 

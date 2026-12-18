@@ -54,8 +54,11 @@ public class KitRoomDataManager {
     private static KitRoomDataManager instance; // why: singleton instance pointer retained for legacy static accessor/lifecycle compatibility.
     private boolean loadedAnyPage;
     private final java.util.Set<Integer> storedPages = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** Bumped by every in-memory edit; an older DB read must not overwrite a newer edit. */
-    private volatile long dataGeneration;
+    /**
+     * Per-page edit counter. An older DB read must not overwrite a newer edit, but an edit of
+     * one page must not discard the other pages that were loaded successfully.
+     */
+    private final long[] pageGenerations = new long[MAX_PAGE_COUNT];
 
     private final Object metaLock = new Object();
     private final KitRoomMetaWriter metaWriter;
@@ -203,7 +206,7 @@ public class KitRoomDataManager {
     public void setKitRoom(int page, ItemStack[] data) {
         if (page < 0 || page >= MAX_PAGE_COUNT || !KitContents.hasSize(data, KitContents.ROOM_SIZE))
             throw new IllegalArgumentException("Expected a kit room page from 0 to 98 with 45 slots");
-        dataGeneration++;
+        pageGenerations[page]++;
         kitroomData.set(page, KitContents.copy(data));
 
         itemFilter().clearWhitelist();
@@ -226,7 +229,7 @@ public class KitRoomDataManager {
         List<Integer> targets = List.copyOf(pages);
         if (targets.stream().anyMatch(page -> page < 0 || page >= MAX_PAGE_COUNT))
             throw new IllegalArgumentException("Invalid kit room page");
-        dataGeneration++;
+        targets.forEach(page -> pageGenerations[page]++);
         storedPages.addAll(targets);
         if (targets.stream().anyMatch(page -> page < pageCount)) {
             loadedAnyPage = true;
@@ -264,7 +267,7 @@ public class KitRoomDataManager {
 
     public void addPage() {
         if (pageCount >= MAX_PAGE_COUNT) return;
-        dataGeneration++;
+        invalidateAllPages(); // pages may shift, so no in-flight load may publish
         pageCount++;
         saveMeta();
         itemFilter().clearWhitelist();
@@ -273,7 +276,7 @@ public class KitRoomDataManager {
 
     public void removePage(int page) {
         if (page < 0 || page >= pageCount || pageCount <= 1) return; // Cannot delete the last remaining page
-        dataGeneration++;
+        invalidateAllPages(); // pages shift, so no in-flight load may publish
 
         // Shift data left
         for (int i = page; i < pageCount - 1; i++) {
@@ -303,12 +306,18 @@ public class KitRoomDataManager {
         itemFilter().addToWhitelist(kitroomData.subList(0, pageCount));
     }
 
+    private void invalidateAllPages() {
+        for (int i = 0; i < pageGenerations.length; i++) {
+            pageGenerations[i]++;
+        }
+    }
+
     public void loadFromDB() {
         int pages = pageCount;
-        long generation = dataGeneration;
+        long[] generations = pageGenerations.clone();
         org.pvpcore.storage.StorageWorkQueue queue = context.storageWork();
         if (queue == null) {
-            decodeAndPublish(readRawPages(pages), generation);
+            decodeAndPublish(readRawPages(pages), generations);
             return;
         }
         // The server thread must never wait on the database: read raw strings on the storage
@@ -319,7 +328,7 @@ public class KitRoomDataManager {
                 return;
             }
             try {
-                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> decodeAndPublish(raw, generation));
+                org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> decodeAndPublish(raw, generations));
             } catch (IllegalStateException disabled) {
                 // Plugin disabled while the read was in flight; the result is no longer useful.
             }
@@ -338,17 +347,14 @@ public class KitRoomDataManager {
     }
 
     /** Primary thread only: decodes in bounded batches into staging, then publishes atomically. */
-    private void decodeAndPublish(List<String> raw, long generation) {
+    private void decodeAndPublish(List<String> raw, long[] generations) {
         if (!org.bukkit.Bukkit.isPrimaryThread()) {
             throw new IllegalStateException("Kit room decoding must run on the server thread");
         }
-        decodeBatch(raw, 0, new ItemStack[raw.size()][], new boolean[raw.size()], generation);
+        decodeBatch(raw, 0, new ItemStack[raw.size()][], new boolean[raw.size()], generations);
     }
 
-    private void decodeBatch(List<String> raw, int start, ItemStack[][] staging, boolean[] corrupt, long generation) {
-        if (generation != dataGeneration) {
-            return; // an edit superseded the read; never publish half a room
-        }
+    private void decodeBatch(List<String> raw, int start, ItemStack[][] staging, boolean[] corrupt, long[] generations) {
         int end = Math.min(raw.size(), start + PAGE_DECODE_BATCH);
         for (int i = start; i < end; i++) {
             KitRoomPages.Result result = KitRoomPages.decode(raw.get(i));
@@ -364,21 +370,24 @@ public class KitRoomDataManager {
         if (end < raw.size()) {
             try {
                 org.bukkit.Bukkit.getScheduler().runTask(plugin,
-                        () -> decodeBatch(raw, end, staging, corrupt, generation));
+                        () -> decodeBatch(raw, end, staging, corrupt, generations));
             } catch (IllegalStateException disabled) {
                 // Shutting down: the snapshot is no longer needed.
             }
         } else {
-            publishStaged(staging, corrupt, generation);
+            publishStaged(staging, corrupt, generations);
         }
     }
 
-    /** Replaces the loaded pages wholesale, unless an edit or a corrupt page says otherwise. */
-    private void publishStaged(ItemStack[][] staging, boolean[] corrupt, long generation) {
-        if (generation != dataGeneration) {
-            return;
-        }
+    /**
+     * Publishes every loaded page whose generation is unchanged; a page edited while the read
+     * was in flight keeps its newer contents instead of discarding the whole load.
+     */
+    private void publishStaged(ItemStack[][] staging, boolean[] corrupt, long[] generations) {
         for (int i = 0; i < pageCount && i < staging.length; i++) {
+            if (generations[i] != pageGenerations[i]) {
+                continue; // this page was edited after the read started
+            }
             if (corrupt[i]) {
                 continue; // keep existing contents and their storedPages metadata
             }

@@ -80,6 +80,24 @@ class BackupManagerSidecarTest {
                 "companions are part of one logical backup, not separate backups");
     }
 
+    /** #119: the kits backup must capture kits/config.yml, not the core config.yml. */
+    @Test
+    void backsUpKitsConfigNotTheCoreConfig() throws Exception {
+        Files.createDirectories(dataDir.resolve("kits"));
+        Files.writeString(dataDir.resolve("kits/config.yml"), "kits: true", StandardCharsets.UTF_8);
+        Files.writeString(dataDir.resolve("config.yml"), "core: true", StandardCharsets.UTF_8);
+
+        manager.performBackup("hourly_");
+
+        String[] names = Arrays.stream(manager.getBackupDirectory().listFiles())
+                .map(File::getName)
+                .toArray(String[]::new);
+        assertTrue(Arrays.stream(names).anyMatch(name -> name.startsWith("hourly_kits-config_")),
+                "kits/config.yml must be backed up: " + Arrays.toString(names));
+        assertFalse(Arrays.stream(names).anyMatch(name -> name.startsWith("hourly_config_")),
+                "the core config.yml is outside this manager's scope: " + Arrays.toString(names));
+    }
+
     /** DB2-9: retention cleanup must not orphan companions when the main backup ages out. */
     @Test
     void agedCleanupDeletesMainAndCompanionsTogether() throws Exception {

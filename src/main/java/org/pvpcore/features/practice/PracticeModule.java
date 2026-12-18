@@ -54,6 +54,7 @@ public final class PracticeModule implements PvPCoreModule {
     private PracticeListener listener;
     private org.bukkit.scheduler.BukkitTask botTickTask;
     private Object pingListener;
+    private int reloadDeferrals;
 
     public PracticeModule(PvPCorePlugin plugin) {
         this.plugin = plugin;
@@ -229,18 +230,34 @@ public final class PracticeModule implements PvPCoreModule {
     private void runDisableStep(String name, Runnable step) {
         try {
             step.run();
-        } catch (RuntimeException failure) {
+        } catch (Throwable failure) {
             if (plugin != null) {
-                plugin.getLogger().warning("practice: disable step '" + name + "' failed: " + failure);
+                plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                        "practice: disable step '" + name + "' failed", failure);
             }
         }
     }
 
+    /**
+     * Reload is deferred (one tick at a time) while return teleports are in flight:
+     * unloading the practice world underneath them fails the unload and re-adopts
+     * the same world on enable. Bounded so a stuck teleport cannot block forever.
+     */
     @Override
     public void reload() {
         if (manager != null) {
             manager.endAll(EndReason.RELOAD);
+            if (manager.hasPendingReturns() && reloadDeferrals < 200) {
+                reloadDeferrals++;
+                plugin.getServer().getScheduler().runTaskLater(plugin, this::reload, 1L);
+                return;
+            }
+            if (manager.hasPendingReturns()) {
+                plugin.getLogger().warning("practice: returns still in flight after reload wait;"
+                        + " unloading anyway (the world may be re-adopted)");
+            }
         }
+        reloadDeferrals = 0;
         disable();
         enable(plugin);
     }
