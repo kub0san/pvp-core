@@ -1,6 +1,5 @@
 package org.pvpcore.commands.kits.impl.core;
 
-import com.google.common.primitives.Ints;
 import org.jetbrains.annotations.Nullable;
 
 public final class SlotArgumentParser {
@@ -8,7 +7,14 @@ public final class SlotArgumentParser {
     }
 
     public static @Nullable Integer parseSlot(String slotArgument) {
-        return Ints.tryParse(slotArgument);
+        if (slotArgument == null) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(slotArgument);
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
     }
 
     public static @Nullable Integer parseSlotInRange(String slotArgument, int min, int max) {
