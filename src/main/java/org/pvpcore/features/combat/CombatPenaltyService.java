@@ -158,7 +158,13 @@ public final class CombatPenaltyService implements Listener {
     }
 
     private void broadcast(Player player) {
-        Bukkit.getServer().broadcast(messages.loggedOut(player.getName()));
+        try {
+            Bukkit.getServer().broadcast(messages.loggedOut(player.getName()));
+        } catch (RuntimeException malformedMessage) {
+            // The penalty below must never depend on a cosmetic message parsing.
+            plugin.getLogger().log(java.util.logging.Level.WARNING,
+                    "Could not broadcast the combat logout message", malformedMessage);
+        }
     }
 
     private static boolean isExempt(Player player) {
