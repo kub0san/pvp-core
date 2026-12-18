@@ -149,10 +149,15 @@ public final class RtpService {
             if (world == null || spot.isExpired(now, maxAge)) {
                 continue;
             }
-            // Blocks may have changed since the spot was found. Re-check only when the chunk is
-            // already loaded; loading it here would put chunk I/O on the main thread.
-            if (world.isChunkLoaded(spot.x() >> 4, spot.z() >> 4)
-                    && !validator.isStandable(world, spot.x(), spot.y(), spot.z())) {
+            // The spot can age while its chunk unloads and the world changes around it. Only
+            // hand it out if the chunk is loaded (chunk I/O is not allowed here) and the spot
+            // still passes the full check: bounds, blocks, biome and external verifiers.
+            if (!world.isChunkLoaded(spot.x() >> 4, spot.z() >> 4)) {
+                continue;
+            }
+            RtpEffectiveBounds bounds = RtpEffectiveBounds.of(region, world, settings.borderMargin());
+            if (!bounds.inside(spot.x() + 0.5, spot.z() + 0.5)
+                    || !validator.isSafe(world, spot.x(), spot.y(), spot.z())) {
                 continue;
             }
             return spot.toLocation();
