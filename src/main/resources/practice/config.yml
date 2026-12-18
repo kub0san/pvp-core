@@ -50,7 +50,7 @@ bot-defaults:
   # Plugin regen (1 HP per 80 ticks) when true. ServerPlayer food is always
   # pinned (food 17, saturation 0) so vanilla natural regen never competes.
   natural-regen: true
-  # Bot body: auto picks the internal ServerPlayer body on 26.3-26.4 else
+  # Bot body: auto picks the internal ServerPlayer body on 26.3-26.4.1 else
   # Mannequin; legacy 'citizens' value accepted as alias for serverplayer.
   bot-backend: auto
 

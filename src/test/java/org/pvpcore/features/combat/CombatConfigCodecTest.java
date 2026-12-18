@@ -1,11 +1,15 @@
 package org.pvpcore.features.combat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.pvpcore.config.managed.ConfigDiagnostics;
 import org.pvpcore.config.managed.ConfigDocumentIO;
+import org.pvpcore.config.managed.ManagedConfig;
 import org.spongepowered.configurate.ConfigurationNode;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,6 +81,21 @@ class CombatConfigCodecTest {
         assertEquals(PenaltyMode.DROP, new CombatConfigCodec()
                 .decode(parse("penalty:\n  mode: bogus\n"), bad).penaltyMode());
         assertEquals(1, bad.warnings().size());
+    }
+
+    @Test
+    void malformedFileKeepsPreviousSettings(@TempDir Path dir) throws IOException {
+        // #86: a syntax error on reload must not silently swap in bundled defaults.
+        Path file = dir.resolve("combat.yml");
+        String broken = "enabled: [unclosed\n";
+        Files.writeString(file, broken);
+
+        ManagedConfig.Loaded<CombatConfig> loaded =
+                CombatConfigCodec.MANAGED.loadFrom(file, "config-version: 1\nenabled: true\n");
+
+        assertEquals(ManagedConfig.Status.CORRUPT, loaded.status());
+        assertTrue(loaded.keepPrevious(), "reload must keep the running config");
+        assertEquals(broken, Files.readString(file), "the malformed file must be left untouched");
     }
 
     @Test

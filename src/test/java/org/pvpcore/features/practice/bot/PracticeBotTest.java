@@ -2,6 +2,7 @@ package org.pvpcore.features.practice.bot;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,25 @@ class PracticeBotTest {
         bot.setSettings(new BotSettings(PracticeConfig.from(new YamlConfiguration())));
         bot.tick();
         assertEquals(11.0, player.getHealth(), 1e-9);
+    }
+
+    @Test void idleRegearDoesNotFireAtSummon() {
+        Player player = server.addPlayer();
+        RecordingBody body = new RecordingBody(player);
+        PracticeBot bot = new PracticeBot(UUID.randomUUID(), body, null);
+        BotSettings settings = new BotSettings(PracticeConfig.from(new YamlConfiguration()));
+        settings.setRegearMode(org.pvpcore.features.practice.model.RegearMode.IDLE_3S);
+        ItemStack[] kit = new ItemStack[BotSettings.KIT_SLOTS];
+        kit[0] = new ItemStack(org.bukkit.Material.NETHERITE_SWORD);
+        settings.setKitContents(kit, "test");
+        bot.setSettings(settings);
+        bot.applyKit(kit);
+
+        body.equipment().setItemInMainHand(new ItemStack(org.bukkit.Material.AIR));
+        bot.tick();
+
+        // With lastDamageMs at epoch 0 this re-applied the kit immediately.
+        assertEquals(org.bukkit.Material.AIR, body.equipment().getItemInMainHand().getType());
     }
 
     @Test void pinnedFoodBlocksVanillaRegenWithoutStarving() {

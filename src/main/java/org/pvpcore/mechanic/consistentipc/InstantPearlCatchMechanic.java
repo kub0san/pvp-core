@@ -64,6 +64,8 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
     // Tracks active projectiles awaiting manual collision resolution (Main Thread)
     private final Map<UUID, WindCharge> activeWindCharges = new ConcurrentHashMap<>();
     private final Map<UUID, EnderPearl> activePearls = new ConcurrentHashMap<>();
+    // Players with an IPC check already queued for this tick (Main Thread)
+    private final Map<UUID, Boolean> pendingIpcChecks = new ConcurrentHashMap<>();
 
     private PacketListenerAbstract packetListener;
 
@@ -218,14 +220,19 @@ public final class InstantPearlCatchMechanic implements Mechanic, Listener {
     }
 
     private void scheduleIpcCheck(Player player) {
-        // Run at the end of the tick to check if they collided, bypassing vanilla tick order
+        // One queued check per player per tick: a second throw or re-check must not stack tasks
+        // that would resolve the same pair more than once.
+        if (pendingIpcChecks.putIfAbsent(player.getUniqueId(), Boolean.TRUE) != null) {
+            return;
+        }
         Bukkit.getScheduler().runTask(plugin, () -> resolveIpc(player));
     }
 
     private void resolveIpc(Player player) {
+        UUID uuid = player.getUniqueId();
+        pendingIpcChecks.remove(uuid);
         if (!active || !player.isOnline() || player.isDead()) return;
 
-        UUID uuid = player.getUniqueId();
         EnderPearl pearl = activePearls.get(uuid);
         WindCharge charge = activeWindCharges.get(uuid);
 

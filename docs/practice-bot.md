@@ -10,7 +10,7 @@ configurable hand/kit layout, and optional LoginCore and PacketEvents integratio
 accepts `auto`, `serverplayer` or `mannequin`:
 
 - `auto` picks the internal ServerPlayer body when it is eligible; otherwise Mannequin.
-- The ServerPlayer backend is eligible only when the server is `26.3`-`26.4` **and** every
+- The ServerPlayer backend is eligible only when the server is `26.3`-`26.4.1` **and** every
   required NMS handle resolves (`ServerPlayerAccess`). Any missing handle or an out-of-range
   server fails closed to Mannequin, with the reason in the log.
 - Mannequin is the fallback on `1.21.11` and whenever the range check or the handle resolver
@@ -67,8 +67,8 @@ Reference: `C:\Projects\GLOBAL_TEST_SERVER.md:101`.
 - ServerPlayer food is always pinned at 17 with saturation 0 on every tick: vanilla natural regen
   needs food >= 18, so it stays off and the plugin's 80-tick heal is the only regen source; 17 is
   above the food-0 starvation branch.
-- The ServerPlayer backend is resolver-verified on `26.3`-`26.4`; live verification has run on
-  `26.3`, and `26.4` live verification is still pending.
+- The ServerPlayer backend is resolver-verified on `26.3`-`26.4.1`; live verification has run on
+  `26.3`, and `26.4`/`26.4.1` live verification is still pending.
 - One bot per player.
 - Spear (charged weapon) verification is pending on 26.4; 26.3 has no `SPEAR` material.
 - Pre-existing BetterModel/WorldGuard `NullPointerException` traces on eval-driven damage events are

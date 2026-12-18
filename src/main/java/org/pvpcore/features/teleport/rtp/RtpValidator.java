@@ -89,7 +89,12 @@ final class RtpValidator {
         if (!verifiers.isEmpty()) {
             Location location = new Location(world, x + 0.5, feet, z + 0.5);
             for (LocationVerifier verifier : verifiers) {
-                if (!verifier.allows(location)) {
+                try {
+                    if (!verifier.allows(location)) {
+                        return false;
+                    }
+                } catch (LinkageError e) {
+                    // An optional integration that cannot be linked must deny the spot (issue #144).
                     return false;
                 }
             }

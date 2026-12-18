@@ -12,17 +12,29 @@ class PracticeDamageAuthTest {
     @Test
     void ownerAttributedDamageAllowed() {
         UUID owner = UUID.randomUUID();
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, owner, false, false));
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, UUID.randomUUID(), false, false));
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, false, false));
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, owner, null, false, false));
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, UUID.randomUUID(), null, false, false));
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, false));
     }
 
     @Test
     void explosiveAndBlockExplosionNeedBoundsNotJustCause() {
         UUID owner = UUID.randomUUID();
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, true, false));   // crystal/TNT primed in bounds
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, false, true));   // anchor BLOCK_EXPLOSION in bounds
-        assertFalse(PracticeDamageAuth.isDamageAllowed(null, null, false, false));
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, owner, true, false)); // own crystal/TNT in bounds
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, true));  // anchor BLOCK_EXPLOSION in bounds
+        assertFalse(PracticeDamageAuth.isDamageAllowed(null, null, null, false, false));
+    }
+
+    @Test
+    void explosiveNeedsTheSessionOwnerAndBounds() {
+        UUID owner = UUID.randomUUID();
+        UUID stranger = UUID.randomUUID();
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, stranger, true, false),
+                "another player's explosive must not damage session entities");
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, true, false),
+                "an unattributed explosive must not damage session entities");
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, owner, false, false),
+                "the owner's explosive outside the bounds is still denied");
     }
 
     @Test
