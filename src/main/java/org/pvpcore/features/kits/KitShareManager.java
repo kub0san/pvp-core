@@ -301,6 +301,11 @@ public class KitShareManager {
     }
 
     private boolean validateTarget(Player sender, Player target) {
+        if (target == null) {
+            if (lang() != null) lang().send(sender, "error.share-player-not-found");
+            SoundManager.playFailure(sender);
+            return false;
+        }
         if (sender.getUniqueId().equals(target.getUniqueId())) {
             if (lang() != null) lang().send(sender, "error.share-with-self");
             SoundManager.playFailure(sender);
