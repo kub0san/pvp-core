@@ -1,5 +1,6 @@
 package org.pvpcore.features.practice.bot;
 
+import io.papermc.paper.entity.LookAnchor;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -39,13 +40,9 @@ public final class MannequinBotBody implements PracticeBotBody {
         if (target == null) {
             return;
         }
-        Location from = mannequin.getLocation();
-        double dx = target.getX() - from.getX();
-        double dy = target.getY() - from.getY();
-        double dz = target.getZ() - from.getZ();
-        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-        mannequin.setRotation(yaw, pitch);
+        // lookAt updates body yaw, pitch and head yaw together; setRotation leaves
+        // yHeadRot stale, which the vanilla shield angle reads.
+        mannequin.lookAt(target.getX(), target.getY(), target.getZ(), LookAnchor.EYES);
     }
 
     @Override public void startUsing(EquipmentSlot slot) { mannequin.startUsingItem(slot); }
