@@ -89,6 +89,44 @@ class TeleportServiceLifecycleTest {
                 "a completion arriving after quit must no longer be current");
     }
 
+    @Test
+    void forcedTeleportCancelsAPendingWarmup() {
+        World world = server.createWorld(new WorldCreator("warmup-cancel"));
+        player.teleport(new Location(world, 1, 64, 1));
+        service.begin(player, () -> new Location(world, 5, 64, 5),
+                new TeleportService.Options(10, 0, "teleport-failed", "teleport-success"));
+        assertEquals(1, warmupCount());
+
+        service.teleportNow(player, new Location(world, 9, 64, 9));
+
+        assertEquals(0, warmupCount(), "an immediate teleport must cancel the pending warmup");
+    }
+
+    @Test
+    void worldChangeCancelsAPendingWarmup() {
+        World from = server.createWorld(new WorldCreator("warmup-from"));
+        World to = server.createWorld(new WorldCreator("warmup-to"));
+        player.teleport(new Location(from, 1, 64, 1));
+        service.begin(player, () -> new Location(to, 5, 64, 5),
+                new TeleportService.Options(10, 0, "teleport-failed", "teleport-success"));
+        assertEquals(1, warmupCount());
+
+        new TeleportListener(teleport, service)
+                .onChangedWorld(new org.bukkit.event.player.PlayerChangedWorldEvent(player, from));
+
+        assertEquals(0, warmupCount(), "a world change must cancel the pending warmup");
+    }
+
+    private int warmupCount() {
+        try {
+            Field field = TeleportService.class.getDeclaredField("warmups");
+            field.setAccessible(true);
+            return ((Map<?, ?>) field.get(service)).size();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private void setInFlight(UUID uuid, Object token) {
         try {
             Field field = TeleportService.class.getDeclaredField("inFlight");

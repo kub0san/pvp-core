@@ -240,7 +240,7 @@ public final class TeleportService {
         BukkitTask task = plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             // Remove first so an offline player cannot leak the entry.
             Warmup current = warmups.remove(uuid);
-            if (current == null || !player.isOnline()) return;
+            if (current == null || !player.isOnline() || !module.settings().enabled()) return;
             doResolveAndTeleport(player, destination, cooldownSeconds,
                     options.successKey(), options.failureKey());
         }, warmupSeconds * 20L);
@@ -292,6 +292,8 @@ public final class TeleportService {
         }
 
         UUID uuid = player.getUniqueId();
+        // An immediate (forced) teleport supersedes any warmup this player had pending.
+        cancelWarmup(uuid, null);
         // Captured now, committed only once the teleport actually succeeded. A forced teleport
         // (admin action) deliberately replaces an in-flight one; the old completion is ignored.
         Location origin = player.getLocation().clone();
