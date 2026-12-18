@@ -20,6 +20,7 @@ This file tracks notable changes to **pvp-core** (formerly PvPCore). This projec
 
 ### Fixed
 
+- RTP fails closed on WorldGuard linkage errors (issue #144): a broken or incompatible WorldGuard API now denies candidate spots instead of turning region avoidance off, and a linkage error from a location verifier no longer hangs the search until timeout.
 - Knockback Sync's stored-toggle fallback reads the mechanic's registry default instead of a hardcoded `false`.
 - A failed config write is now reported instead of silently losing the change; a mechanic toggle that cannot be saved says it will revert on restart.
 
