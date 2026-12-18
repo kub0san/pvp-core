@@ -16,6 +16,7 @@ class NmsServerPlayerGateTest {
     void supportsOnlyVerifiedRange() {
         assertTrue(NmsServerPlayerGate.supportsServer("26.3"));
         assertTrue(NmsServerPlayerGate.supportsServer("26.4"));
+        assertTrue(NmsServerPlayerGate.supportsServer("26.4.1"));
         assertFalse(NmsServerPlayerGate.supportsServer("1.21.11"));
         assertFalse(NmsServerPlayerGate.supportsServer("26.2"));
         assertFalse(NmsServerPlayerGate.supportsServer("26.5"));
@@ -70,7 +71,7 @@ class NmsServerPlayerGateTest {
 
         assertFalse(status.eligible());
         assertEquals(0, calls.get(), "the version check runs before the resolver");
-        assertTrue(status.unavailableDetail().contains("outside 26.3-26.4"),
+        assertTrue(status.unavailableDetail().contains("outside 26.3-26.4.1"),
                 () -> status.unavailableDetail());
     }
 
