@@ -91,8 +91,9 @@ public final class CombatPenaltyService implements Listener {
      *
      * <p>The kill is deferred one tick on purpose: damage processing is suppressed during
      * {@link PlayerJoinEvent} (join protection), so {@code setHealth(0)} there would usually not
-     * trigger {@code PlayerDeathEvent}. The marker is removed first, so an exception in the
-     * deferred task can't leave the player getting killed on every rejoin.</p>
+     * trigger {@code PlayerDeathEvent}. The marker is removed inside the deferred task, right
+     * before the kill: if the player is already gone again, the marker stays so the next join
+     * still applies the penalty.</p>
      */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
@@ -100,11 +101,9 @@ public final class CombatPenaltyService implements Listener {
         if (!player.getPersistentDataContainer().has(pendingDeathKey, PersistentDataType.BYTE)) {
             return;
         }
-        // Remove the marker first so an exception in the deferred task can't leave a player
-        // being killed repeatedly across rejoins.
-        player.getPersistentDataContainer().remove(pendingDeathKey);
         UUID id = player.getUniqueId();
         if (isExempt(player)) {
+            player.getPersistentDataContainer().remove(pendingDeathKey);
             return;
         }
         // The death never went through during the quit; finish it now, one tick later.
@@ -115,9 +114,12 @@ public final class CombatPenaltyService implements Listener {
                 return;
             }
             Player target = plugin.getServer().getPlayer(id);
-            if (target != null && !target.isDead()) {
-                target.setHealth(0.0D);
+            if (target == null || target.isDead()) {
+                // Offline again (or already dead): leave the marker for the next join.
+                return;
             }
+            target.getPersistentDataContainer().remove(pendingDeathKey);
+            target.setHealth(0.0D);
         });
     }
 
