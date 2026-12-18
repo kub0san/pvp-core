@@ -43,7 +43,7 @@ public final class PremadeCategorySettingsPage extends GuiScreen {
 
         GuiItem rename = wrap(GuiTheme.tool(Material.NAME_TAG, "Rename", "Now: " + c.name(), "Click", "type a name"), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(gui.plugin(), p, "New name for " + c.name() + ":", text -> {
+            GuiChatPrompt.ask(gui.plugin(), p, "New name for " + c.name() + ":", PERMISSION, text -> {
                 String name = PremadeStore.cleanName(text);
                 if (name != null) {
                     PremadeStore.renameCategory(id, name);

@@ -45,7 +45,7 @@ public final class KitRoomPageSettingsPage extends GuiScreen {
         GuiItem rename = wrap(GuiTheme.tool(Material.OAK_SIGN, "Rename", "Now: " + room.getPageName(pageIndex),
                 "Click", "type a name"), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(gui.plugin(), p, "New name for this page:", text -> {
+            GuiChatPrompt.ask(gui.plugin(), p, "New name for this page:", PERMISSION, text -> {
                 kits().kitRoomDataManager().setPageSetting(pageIndex, false, text);
                 kits().kitRoomDataManager().saveToDBAsync();
                 GuiChatPrompt.say(p, GuiTheme.ok("Name updated"));
@@ -56,7 +56,7 @@ public final class KitRoomPageSettingsPage extends GuiScreen {
         GuiItem title = wrap(GuiTheme.tool(Material.NAME_TAG, "Title", "Now: " + room.getPageTitle(pageIndex),
                 "Click", "type a title"), (p, e) -> {
             SoundManager.playClick(p);
-            GuiChatPrompt.ask(gui.plugin(), p, "New title for this page:", text -> {
+            GuiChatPrompt.ask(gui.plugin(), p, "New title for this page:", PERMISSION, text -> {
                 kits().kitRoomDataManager().setPageSetting(pageIndex, true, text);
                 kits().kitRoomDataManager().saveToDBAsync();
                 GuiChatPrompt.say(p, GuiTheme.ok("Title updated"));

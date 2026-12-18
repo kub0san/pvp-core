@@ -105,7 +105,7 @@ public final class SettingsListPage extends GuiScreen {
     }
 
     private void askAdd() {
-        GuiChatPrompt.ask(gui.plugin(), player, "Add to " + def.label() + ":", text -> {
+        GuiChatPrompt.ask(gui.plugin(), player, "Add to " + def.label() + ":", permission(), text -> {
             String entry = text.trim();
             String problem = def.check() == null ? null : def.check().problem(entry);
             if (problem != null) {

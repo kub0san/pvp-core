@@ -174,6 +174,7 @@ pvpcore: # Renamed from 'kits'
     invalid-storage-type: "<red>Invalid {role} storage type: {type}</red>"
     storage-same: "<red>Source and destination cannot be the same!</red>"
     migration-failed: "<red>Migration failed: {error}</red>"
+    migration-not-supported: "<red>Storage migration is not supported; export and re-import instead.</red>"
     missing-kit-id: "<red>You need to specify a kit id</red>"
     public-kit-not-found: "<red>Public kit {kitid} does not exist</red>"
     add-public-kit-config: "<red>You may need to add a public kit in the config</red>"

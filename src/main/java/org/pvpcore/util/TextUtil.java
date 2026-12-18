@@ -69,7 +69,15 @@ public final class TextUtil {
      * on them.
      */
     public static Component parse(String miniMessage) {
-        return MM.deserialize(legacyCodesToTags(miniMessage));
+        try {
+            return MM.deserialize(legacyCodesToTags(miniMessage));
+        } catch (RuntimeException malformed) {
+            // A cosmetic config typo must never abort the caller's logic (issue #89).
+            java.util.logging.Logger.getLogger(TextUtil.class.getName()).log(
+                    java.util.logging.Level.WARNING,
+                    "Malformed MiniMessage, showing it as plain text: " + miniMessage, malformed);
+            return Component.text(miniMessage == null ? "" : miniMessage);
+        }
     }
 
     /** MiniMessage to a legacy string for item names, lore and inventory titles. */

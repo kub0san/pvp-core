@@ -139,7 +139,8 @@ public final class RtpManagementPage extends GuiScreen {
     private void promptGlobalSetting(Player p, String key, String prompt) {
         SoundManager.playClick(p);
         int page = pager.currentPage();
-        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpManagementPage.class), p, prompt, value -> {
+        GuiChatPrompt.ask(JavaPlugin.getProvidingPlugin(RtpManagementPage.class), p, prompt,
+                "pvpcore.teleportation.rtp.admin", value -> {
             try {
                 int parsed = Integer.parseInt(value.trim());
                 if (rtp.updateSetting(key, parsed)) {

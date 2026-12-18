@@ -5,6 +5,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.List;
+import java.util.logging.Level;
 
 /**
  * Keeps every user-facing config file bundled with PvPCore in sync across updates.
@@ -29,8 +30,8 @@ public final class ConfigUpdater {
                     touched++;
                 }
             } catch (RuntimeException e) {
-                plugin.getLogger().warning(
-                        "Could not auto-update " + spec.path() + ": " + e.getMessage());
+                plugin.getLogger().log(Level.WARNING,
+                        "Could not auto-update " + spec.path() + ": " + e.getMessage(), e);
             }
         }
         if (touched > 0) {
@@ -54,7 +55,7 @@ public final class ConfigUpdater {
             }
             return result.changed();
         } catch (RuntimeException e) {
-            plugin.getLogger().warning("Could not auto-update " + fileName + ": " + e.getMessage());
+            plugin.getLogger().log(Level.WARNING, "Could not auto-update " + fileName + ": " + e.getMessage(), e);
             return false;
         }
     }
