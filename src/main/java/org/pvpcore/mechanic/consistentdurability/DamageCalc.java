@@ -46,6 +46,18 @@ final class DamageCalc {
     }
 
     /**
+     * Applies the expected Unbreaking damage while keeping modifications another plugin made
+     * to the event's final damage (MONITOR runs after them). Without this, recomputing from
+     * {@code getOriginalDamage()} would resurrect damage a plugin had reduced.
+     */
+    static double preservingEventDamage(double expectedDamage, int originalDamage, int eventDamage) {
+        if (originalDamage <= 0) {
+            return expectedDamage;
+        }
+        return expectedDamage * ((double) eventDamage / originalDamage);
+    }
+
+    /**
      * Reads the fractional durability stored in the PDC, falling back to the
      * integer damage component when the item has never been processed before.
      */

@@ -48,6 +48,16 @@ class ConsistentDurabilityMechanicTest {
         assertEquals(2.0, DamageCalc.conditionalAverage(2, 0.0), 1.0E-9);
     }
 
+    @Test
+    void damageChangesMadeByOtherPluginsArePreserved() {
+        // A later plugin halved the event damage: the expected average must be halved too.
+        assertEquals(1.0, DamageCalc.preservingEventDamage(2.0, 4, 2), 1.0E-9);
+        // Unchanged damage keeps the expected average.
+        assertEquals(2.0, DamageCalc.preservingEventDamage(2.0, 4, 4), 1.0E-9);
+        // A plugin that raised the damage keeps that increase.
+        assertEquals(4.0, DamageCalc.preservingEventDamage(2.0, 4, 8), 1.0E-9);
+    }
+
     /** Regression for COMBAT2-13: a late cancellation must not leave a phantom durability counter. */
     @Test
     void cancelledDamageDoesNotWriteCounter() throws Exception {
