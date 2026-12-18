@@ -46,6 +46,29 @@ public final class PocketDimensionManager {
         return slots;
     }
 
+    /** What may be done with the configured world folder/ world. */
+    enum Ownership {
+        /** Nothing exists yet: create it and mark it as ours. */
+        CREATE,
+        /** Ours (marker present) and loaded: adopt it. */
+        ADOPT,
+        /** Ours (marker present) but not loaded: delete the ephemeral folder and recreate it. */
+        RECREATE,
+        /** Exists but is not marked as ours: never touch it. */
+        REFUSE
+    }
+
+    /**
+     * Ownership is decided by the marker file only. A real world that happens to
+     * match {@code world-name} must never be adopted, mutated or unloaded.
+     */
+    static Ownership ownership(boolean loaded, boolean folderExists, boolean marked) {
+        if (marked) {
+            return loaded ? Ownership.ADOPT : Ownership.RECREATE;
+        }
+        return loaded || folderExists ? Ownership.REFUSE : Ownership.CREATE;
+    }
+
     /** Creates or adopts the practice world. Returns false (fail closed) on failure. */
     public boolean initializeWorld() {
         try {
@@ -53,26 +76,24 @@ public final class PocketDimensionManager {
             boolean loaded = Bukkit.getWorld(config.worldName()) != null;
             boolean folderExists = Files.exists(folder);
             boolean marked = Files.exists(folder.resolve(MARKER));
-            if (loaded) {
-                // Adopt: a world we did not create is never marked, so it is never deletion-eligible.
-                world = Bukkit.getWorld(config.worldName());
-                if (!marked) {
-                    plugin.getLogger().warning("practice: adopting already-loaded world "
-                            + config.worldName() + " without marker (legacy world)");
+            switch (ownership(loaded, folderExists, marked)) {
+                case REFUSE -> {
+                    plugin.getLogger().severe("practice: refusing to manage world '"
+                            + config.worldName() + "': it exists but is not marked as a practice world"
+                            + " (missing " + MARKER + "). Point void-world.world-name at a dedicated"
+                            + " world, or move/rename that world.");
+                    world = null;
+                    return false;
                 }
-            } else if (folderExists && marked) {
-                // Ephemeral path: only a marked (plugin-owned) folder is ever deleted.
-                deleteWorldFolder();
-                world = createWorld();
-                writeMarker(folder); // recreated by us, so keep it ephemeral next startup too
-            } else {
-                if (folderExists) {
-                    // Adopt pre-existing unmarked folder: warn, and do NOT mark it (never delete it).
-                    plugin.getLogger().warning("practice: adopting unmarked world folder "
-                            + config.worldName() + " without deleting it");
+                case ADOPT -> world = Bukkit.getWorld(config.worldName());
+                case RECREATE -> {
+                    // Ephemeral path: only a marked (plugin-owned) folder is ever deleted.
+                    deleteWorldFolder();
+                    world = createWorld();
+                    writeMarker(folder); // recreated by us, so keep it ephemeral next startup too
                 }
-                world = createWorld();
-                if (!folderExists) {
+                case CREATE -> {
+                    world = createWorld();
                     writeMarker(folder); // created by us: mark it as plugin-owned
                 }
             }
