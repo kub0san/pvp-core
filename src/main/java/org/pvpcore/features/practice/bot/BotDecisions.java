@@ -49,6 +49,26 @@ public final class BotDecisions {
     }
 
     /**
+     * Removes one totem from the first reserve stack holding one and returns it
+     * (amount 1, metadata preserved), or null when the reserve has none.
+     */
+    public static ItemStack takeTotemStack(ItemStack[] reserve35) {
+        int index = totemSourceInReserve(reserve35);
+        if (index == NO_TOTEM) {
+            return null;
+        }
+        ItemStack stack = reserve35[index];
+        ItemStack taken = stack.clone();
+        taken.setAmount(1);
+        if (stack.getAmount() <= 1) {
+            reserve35[index] = null;
+        } else {
+            stack.setAmount(stack.getAmount() - 1);
+        }
+        return taken;
+    }
+
+    /**
      * Delay before a popped-hand totem refill runs. Never 0: inside the live
      * EntityResurrectEvent the mannequin is at 0 HP and reports invalid, so a
      * synchronous refill is dropped before vanilla finishes the pop.
@@ -98,6 +118,12 @@ public final class BotDecisions {
      */
     public static boolean shouldRefillTotem(long capturedGeneration, long currentGeneration,
                                             boolean handHasTotem) {
-        return capturedGeneration == currentGeneration && !handHasTotem;
+        return shouldRefillTotem(capturedGeneration, currentGeneration, handHasTotem, true);
+    }
+
+    /** As above, and never when auto-totem was turned off during the delay. */
+    public static boolean shouldRefillTotem(long capturedGeneration, long currentGeneration,
+                                            boolean handHasTotem, boolean autoTotem) {
+        return autoTotem && capturedGeneration == currentGeneration && !handHasTotem;
     }
 }

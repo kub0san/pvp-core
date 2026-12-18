@@ -84,6 +84,21 @@ class BotDecisionsTest {
         assertFalse(BotDecisions.shouldRefillTotem(7, 8, false)); // kit applied during delay
         assertFalse(BotDecisions.shouldRefillTotem(7, 7, true));  // hand already holds a totem
         assertFalse(BotDecisions.shouldRefillTotem(7, 8, true));
+        assertFalse(BotDecisions.shouldRefillTotem(7, 7, false, false)); // auto-totem off during delay
+        assertTrue(BotDecisions.shouldRefillTotem(7, 7, false, true));
+    }
+
+    @Test
+    void takeTotemStackKeepsMetadataAndTakesOne() {
+        ItemStack[] reserve = new ItemStack[35];
+        ItemStack source = new ItemStack(Material.TOTEM_OF_UNDYING, 2);
+        source.editMeta(meta -> meta.setDisplayName("Reserve totem"));
+        reserve[8] = source;
+        ItemStack taken = BotDecisions.takeTotemStack(reserve);
+        assertEquals(1, taken.getAmount());
+        assertEquals("Reserve totem", taken.getItemMeta().getDisplayName());
+        assertEquals(1, reserve[8].getAmount());
+        assertEquals("Reserve totem", reserve[8].getItemMeta().getDisplayName());
     }
 
     @Test
