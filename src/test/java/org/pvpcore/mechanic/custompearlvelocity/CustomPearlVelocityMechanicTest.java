@@ -36,6 +36,16 @@ class CustomPearlVelocityMechanicTest {
         MockBukkit.unmock();
     }
 
+    /** Regression: the velocity boost must run after NoSpread's HIGH direction snap. */
+    @Test
+    void launchHandlerRunsAfterDirectionSnapping() throws Exception {
+        EventHandler handler = CustomPearlVelocityMechanic.class
+                .getMethod("onProjectileLaunch", org.bukkit.event.entity.ProjectileLaunchEvent.class)
+                .getAnnotation(EventHandler.class);
+        org.junit.jupiter.api.Assertions.assertEquals(EventPriority.HIGHEST, handler.priority(),
+                "pearl velocity must be applied after the NoSpread snap at HIGH");
+    }
+
     @Test
     void cancelledHitDoesNotCancelGravityTask() throws Exception {
         CustomPearlVelocityMechanic mechanic = new CustomPearlVelocityMechanic();

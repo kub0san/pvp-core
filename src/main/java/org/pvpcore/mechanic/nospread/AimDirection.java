@@ -75,16 +75,22 @@ final class AimDirection {
         return candidate.degreesOff() < current.degreesOff() ? candidate : current;
     }
 
-    /** The yaw vanilla would store for a shot with this direction. */
+    /**
+     * The yaw vanilla would store for a shot with this direction. Bukkit's yaw grows
+     * clockwise seen from above (0 = south/+Z, 90 = west/-X), hence the negated X.
+     */
     static float yaw(Vector direction) {
-        return (float) Math.toDegrees(Math.atan2(direction.getX(), direction.getZ()));
+        return (float) Math.toDegrees(Math.atan2(-direction.getX(), direction.getZ()));
     }
 
-    /** The pitch vanilla would store for a shot with this direction. */
+    /**
+     * The pitch vanilla would store for a shot with this direction. Bukkit's pitch is
+     * positive when looking down, hence the negated Y.
+     */
     static float pitch(Vector direction) {
         double horizontal = Math.sqrt(direction.getX() * direction.getX()
                 + direction.getZ() * direction.getZ());
-        return (float) Math.toDegrees(Math.atan2(direction.getY(), horizontal));
+        return (float) Math.toDegrees(Math.atan2(-direction.getY(), horizontal));
     }
 
     /** A candidate direction and how far the vanilla shot was from it. */

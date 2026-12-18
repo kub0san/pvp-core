@@ -122,7 +122,9 @@ public final class CustomPearlVelocityMechanic implements Mechanic, Listener {
                 velocityMultiplier, yBoost, gravityMultiplier);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    // HIGHEST, not MONITOR: this handler mutates the launch velocity, and it must run
+    // after NoSpread's HIGH direction snap regardless of mechanic toggle order.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileLaunch(ProjectileLaunchEvent event) {
         if (!active || !(event.getEntity() instanceof EnderPearl pearl)) {
             return;
