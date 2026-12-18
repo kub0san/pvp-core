@@ -1,5 +1,6 @@
 package org.pvpcore.mechanic.nospread;
 
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.HandlerList;
 import org.pvpcore.PvPCorePlugin;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Removes the random spread from projectiles fired by players.
@@ -156,7 +158,12 @@ public final class NoSpreadMechanic implements Mechanic {
     // ------------------------------------------------------------------
 
     private ProjectileFilter loadFilter(PvPCorePlugin plugin) {
-        String modeRaw = plugin.getConfig().getString(MODE_KEY, MODE_BLACKLIST);
+        return filterFrom(plugin.getConfig(), plugin.getLogger());
+    }
+
+    /** Package-private for tests: the pure config-to-filter mapping, no server needed. */
+    static ProjectileFilter filterFrom(FileConfiguration config, Logger logger) {
+        String modeRaw = config.getString(MODE_KEY, MODE_BLACKLIST);
         String mode = modeRaw == null ? "" : modeRaw.trim().toLowerCase(Locale.ROOT);
         boolean whitelist;
         if (MODE_WHITELIST.equals(mode)) {
@@ -164,14 +171,14 @@ public final class NoSpreadMechanic implements Mechanic {
         } else if (MODE_BLACKLIST.equals(mode)) {
             whitelist = false;
         } else {
-            plugin.getLogger().warning("Unknown mode '" + modeRaw + "' for " + MODE_KEY
+            logger.warning("Unknown mode '" + modeRaw + "' for " + MODE_KEY
                     + "; falling back to " + MODE_BLACKLIST + ".");
             whitelist = false;
         }
 
         // An empty list keeps its documented meaning: every projectile in blacklist
         // mode, none in whitelist mode. Never inject implicit defaults here.
-        List<String> names = plugin.getConfig().getStringList(ENTITIES_KEY);
+        List<String> names = config.getStringList(ENTITIES_KEY);
         EnumSet<EntityType> types = EnumSet.noneOf(EntityType.class);
         for (String raw : names) {
             String name = raw == null ? "" : raw.trim();
@@ -182,7 +189,7 @@ public final class NoSpreadMechanic implements Mechanic {
             try {
                 type = EntityType.valueOf(name.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ex) {
-                plugin.getLogger().warning("Unknown entity type '" + name + "' in "
+                logger.warning("Unknown entity type '" + name + "' in "
                         + ENTITIES_KEY + "; skipping.");
                 continue;
             }
@@ -190,7 +197,7 @@ public final class NoSpreadMechanic implements Mechanic {
             // Check if this type is a projectile before adding
             ProjectileFilter probe = new ProjectileFilter(whitelist, EnumSet.of(type));
             if (probe.containsNonProjectile(type)) {
-                plugin.getLogger().warning("'" + name + "' is not a projectile entity type "
+                logger.warning("'" + name + "' is not a projectile entity type "
                         + "and will never match. Skipping.");
                 continue;
             }

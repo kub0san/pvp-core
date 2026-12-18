@@ -40,6 +40,8 @@ public final class PvpcorePermissions {
         SUBCOMMAND_PERMISSIONS.put("perplayerkit", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("kitroom", "pvpcore.kits.admin");
         SUBCOMMAND_PERMISSIONS.put("aboutperplayerkit", "pvpcore.kits.staff");
+        SUBCOMMAND_PERMISSIONS.put("heal", "pvpcore.kits.heal");
+        SUBCOMMAND_PERMISSIONS.put("repair", "pvpcore.kits.repair");
         // Teleportation: tphere/setspawn are op-gated; the rest are player-default (public).
         SUBCOMMAND_PERMISSIONS.put("profile", "pvpcore.toggle");
         SUBCOMMAND_PERMISSIONS.put("features", "pvpcore.use");
@@ -77,6 +79,8 @@ public final class PvpcorePermissions {
             case "staff" -> "perplayerkit.staff";
             case "editkitroom" -> "perplayerkit.editkitroom";
             case "notify" -> "perplayerkit.kitnotify";
+            case "heal" -> "perplayerkit.heal";
+            case "repair" -> "perplayerkit.repair";
             default -> null;
         };
     }
