@@ -1,7 +1,9 @@
 import xyz.jpenilla.runpaper.task.RunServer
 import org.gradle.api.attributes.java.TargetJvmVersion
 import java.io.File
+import java.net.URI
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 plugins {
     id("java-library")
@@ -107,6 +109,29 @@ tasks.shadowJar {
 
 tasks.named("build") { dependsOn("shadowJar") }
 
+// PacketEvents is only needed by the runServer dev tasks. run-paper's url() download cannot
+// verify a checksum, so fetch it here and reject a moved release tag or tampered asset before
+// the server loads it.
+val packetEventsJar = layout.buildDirectory.file("packetevents/packetevents-spigot-2.15.0.jar")
+val downloadPacketEvents = tasks.register("downloadPacketEvents") {
+    val url = "https://github.com/retrooper/packetevents/releases/download/v2.15.0/packetevents-spigot-2.15.0.jar"
+    val sha256 = "dbb8c7220f8ba5ef693e1d3c2296d42845d6a6d707a39ad5ab8599cceee92295"
+    val jar = packetEventsJar.get().asFile
+    outputs.file(jar)
+    doLast {
+        if (!jar.exists()) {
+            jar.parentFile.mkdirs()
+            URI(url).toURL().openStream().use { input -> jar.outputStream().use { input.copyTo(it) } }
+        }
+        val actual = MessageDigest.getInstance("SHA-256").digest(jar.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        if (actual != sha256) {
+            jar.delete()
+            throw GradleException("PacketEvents checksum mismatch: expected $sha256, got $actual")
+        }
+    }
+}
+
 fun RunServer.configurePvpCore(minecraftVersion: String, runDir: String = "run") {
     this.minecraftVersion(minecraftVersion)
     args("--nogui")
@@ -119,10 +144,9 @@ fun RunServer.configurePvpCore(minecraftVersion: String, runDir: String = "run")
     // add their plugin jars manually, otherwise the server boots without pvp-core at all.
     pluginJars(tasks.shadowJar)
     // Optional dependency for Faster Crystals and Shield Fixes. The same PacketEvents build
-    // supports all target server versions.
-    downloadPlugins {
-        url("https://github.com/retrooper/packetevents/releases/download/v2.15.0/packetevents-spigot-2.15.0.jar")
-    }
+    // supports all target server versions; downloadPacketEvents verifies its checksum.
+    pluginJars(packetEventsJar)
+    dependsOn(downloadPacketEvents)
 }
 
 tasks {
