@@ -4,8 +4,11 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.pvpcore.PvPCorePlugin;
 import org.pvpcore.features.kits.KitsContext;
+import org.pvpcore.features.kits.KitContents;
+import org.pvpcore.features.kits.data.KitRoomDataManager;
 import org.pvpcore.storage.kits.StorageManager;
 import org.pvpcore.storage.kits.sql.SQLite;
+import org.pvpcore.util.kits.IDUtil;
 import org.pvpcore.util.kits.Serializer;
 
 import java.io.File;
@@ -69,11 +72,21 @@ public class LegacyDatabaseImporter {
                         continue;
                     }
 
-                    // Ensure the data can actually be deserialized before saving it to the new DB
+                    // Only known id namespaces may be imported: a garbage id would overwrite
+                    // a good public/kitroom/player row.
+                    int expectedSize = expectedSize(id);
+                    if (expectedSize < 0) {
+                        kits.plugin().getLogger().warning("Skipping legacy kit with unknown id: " + id);
+                        continue;
+                    }
+                    // Strict structure check with the record's real dimension: the lenient
+                    // decoder accepts garbage and returns a partial array, so it cannot gate
+                    // an import that overwrites existing data.
                     try {
-                        Serializer.itemStackArrayFromBase64(data);
+                        Serializer.validateItemArrayStructure(data, expectedSize);
                     } catch (Exception e) {
-                        kits.plugin().getLogger().warning("Skipping unreadable legacy kit: " + id);
+                        kits.plugin().getLogger().warning(
+                                "Skipping unreadable legacy kit " + id + ": " + e.getMessage());
                         continue;
                     }
 
@@ -112,6 +125,36 @@ public class LegacyDatabaseImporter {
             kits.plugin().getLogger().severe("Failed to import legacy database: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Inventory dimension of a known kits id, or -1 when the id is not one this importer may
+     * write. Unknown ids are skipped so a garbage row cannot overwrite a good record.
+     */
+    static int expectedSize(String id) {
+        if (id == null) {
+            return -1;
+        }
+        if (IDUtil.isEnderchestId(id)) {
+            return KitContents.ENDERCHEST_SIZE;
+        }
+        if (IDUtil.isPlayerDataId(id)) {
+            return KitContents.INVENTORY_SIZE;
+        }
+        if (id.startsWith("public") && id.length() > "public".length()) {
+            return KitContents.INVENTORY_SIZE;
+        }
+        if (id.startsWith("kitroom")) {
+            try {
+                int page = Integer.parseInt(id.substring("kitroom".length()));
+                if (page >= 0 && page < KitRoomDataManager.MAX_PAGE_COUNT) {
+                    return KitContents.ROOM_SIZE;
+                }
+            } catch (NumberFormatException notANumber) {
+                return -1;
+            }
+        }
+        return -1;
     }
 
     private String findTableName(Connection conn) {
