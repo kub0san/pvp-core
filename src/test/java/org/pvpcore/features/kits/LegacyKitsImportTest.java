@@ -30,6 +30,7 @@ class LegacyKitsImportTest {
             deleteRecursively(dataFolder.resolve("backups"));
             deleteRecursively(dataFolder.getParent().resolve("PerPlayerKit"));
             Files.deleteIfExists(dataFolder.resolve("database.db"));
+            Files.deleteIfExists(dataFolder.resolve("please-use-a-real-database.yml"));
             for (Path staging : stagingDirs(dataFolder)) {
                 deleteRecursively(staging);
             }
@@ -74,6 +75,27 @@ class LegacyKitsImportTest {
         assertFalse(Files.exists(dataFolder.resolve("database.db")));
         assertTrue(Files.exists(dataFolder.resolve("kits/defaults")));
         assertEquals(0, stagingDirs(dataFolder).size());
+    }
+
+    /** #131: YAML-backed data cannot be converted to SQLite, so it must not be silently dropped. */
+    @Test
+    void yamlStorageKeepsItsFileAndIsNeverMarkedComplete() throws Exception {
+        PluginMock plugin = mockPluginWithLegacyInstall();
+        Path dataFolder = plugin.getDataFolder().toPath();
+        Path legacy = dataFolder.getParent().resolve("PerPlayerKit");
+        Files.writeString(legacy.resolve("config.yml"), "storage.type: yml\n", StandardCharsets.UTF_8);
+        Files.writeString(legacy.resolve("please-use-a-real-database.yml"),
+                "kit-id: c29tZS1ibG9i\n", StandardCharsets.UTF_8);
+
+        assertTrue(LegacyKitsImport.importIfNeeded(plugin));
+
+        assertEquals("kit-id: c29tZS1ibG9i\n", Files.readString(
+                dataFolder.resolve("please-use-a-real-database.yml"), StandardCharsets.UTF_8),
+                "the legacy YAML data must be preserved for manual migration");
+        assertFalse(Files.exists(dataFolder.resolve("kits/.import-complete")),
+                "an unconverted YAML install must not be marked complete");
+        assertTrue(Files.exists(dataFolder.resolve("kits/.import-in-progress")),
+                "the in-progress marker keeps warning on every start");
     }
 
     @Test
