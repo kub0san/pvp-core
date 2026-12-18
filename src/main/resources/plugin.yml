@@ -15,7 +15,7 @@ authors: [hizeric]
 commands:
   pvp-core:
     description: Manage PvPCore mechanics
-    usage: /pvp-core <list|toggle|enable|disable|reload>
+    usage: /pvp-core <help|list|toggle|enable|disable|reload>
     aliases: [pvpcore, pc]
   tpa:
     description: Request to teleport to another player

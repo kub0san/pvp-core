@@ -365,9 +365,6 @@ public class GUI implements GuiSession {
 
     // ------------------------------------------------------------------ editors
 
-    @Deprecated public void OpenKitMenu(Player p, int slot) { openKitEditor(p, slot); }
-    @Deprecated public void OpenECKitKenu(Player p, int slot) { openEnderchestEditor(p, slot); }
-
     public void openKitEditor(Player p, int slot) {
         if (!(ActionGuards.allowed(p, "perplayerkit.kit") && ActionGuards.dataReady(p))) return;
         if (!kits.itemFilter().isReady()) { kits.lang().send(p, "error.kitroom-not-ready"); return; }
