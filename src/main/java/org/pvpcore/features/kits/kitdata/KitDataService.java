@@ -218,15 +218,24 @@ public class KitDataService {
     /** Writes every item data blob in the snapshot to storage, verbatim. */
     public void applyToStorage(KitDataSnapshot snapshot) {
         runOrdered(() -> {
+            List<String> written = new ArrayList<>();
+            snapshot.getKitRoomPages().keySet().forEach(page -> written.add(IDUtil.getKitRoomId(page)));
+            snapshot.getPublicKits().values().stream()
+                    .filter(kit -> kit.data() != null)
+                    .forEach(kit -> written.add(IDUtil.getPublicKitId(kit.id())));
+            snapshot.getPlayerKits().keySet().forEach(written::add);
             // Queued in the same FIFO task as the writes: a read submitted before this task is
             // stale and discarded; a read submitted after it runs after the writes and sees them.
-            snapshot.getKitRoomPages().keySet().forEach(page -> invalidator.accept(IDUtil.getKitRoomId(page)));
-            snapshot.getPublicKits().values().forEach(kit -> invalidator.accept(IDUtil.getPublicKitId(kit.id())));
-            snapshot.getPlayerKits().keySet().forEach(invalidator);
+            written.forEach(invalidator);
             if (storage instanceof SQLite s) {
                 s.runInTransaction(() -> writeAll(snapshot));
             } else {
                 writeAll(snapshot);
+            }
+            // The direct writes supersede any failed write recorded for the same ids; otherwise
+            // the 30s retry would replay the pre-import blob over this confirmed import.
+            if (kitManager != null) {
+                kitManager.forgetFailedWrites(written);
             }
             return null;
         });

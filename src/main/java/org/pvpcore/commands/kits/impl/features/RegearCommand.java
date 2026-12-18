@@ -24,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -208,6 +209,27 @@ public class RegearCommand implements CommandExecutor, Listener {
         player.updateInventory();
 
         announceRegearSuccess(player);
+    }
+
+    /**
+     * Items a player moved into the regear shulker GUI are theirs: closing it without
+     * clicking the shell must give them back (overflow dropped) instead of destroying them.
+     */
+    @EventHandler
+    public void onRegearInventoryClose(InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder() instanceof RegearInventoryHolder holder)) {
+            return;
+        }
+        Player player = holder.player();
+        for (ItemStack item : event.getInventory().getContents()) {
+            if (item == null || item.equals(regearShellItem)) {
+                continue;
+            }
+            for (ItemStack leftover : player.getInventory().addItem(item).values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+            }
+        }
+        event.getInventory().clear();
     }
 
     @EventHandler

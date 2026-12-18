@@ -76,10 +76,11 @@ public final class RegearEngine {
                 changed = true;
             }
         }
-        if (changed) {
-            player.getInventory().setContents(next);
-            player.updateInventory();
+        if (!changed) {
+            return Result.skippedResult(); // nothing restocked: no success message, no cooldown
         }
+        player.getInventory().setContents(next);
+        player.updateInventory();
         return Result.appliedResult(0);
     }
 

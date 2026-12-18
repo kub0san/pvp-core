@@ -174,11 +174,23 @@ public class KitManager {
 
     public StorageWorkQueue storageWork() { return store.storageWork(); }
 
+    /** Combat + cooldown gate for loud kit deliveries (loads, share copies). Package-private. */
+    boolean loudLoadBlocked(Player player) { return loader.loudLoadBlocked(player); }
+
+    /** Starts the loud-load cooldown after a share-code delivery. Package-private. */
+    void markLoudLoad(Player player) { loader.markLoudLoad(player); }
+
     /** In-memory writes that have not reached storage yet; the export overlays them. */
     public Map<String, String> pendingWritesSnapshot() { return store.pendingWritesSnapshot(); }
 
     /** Marks any in-flight read snapshot for {@code id} stale after a direct storage write. */
     public void invalidate(String id) { store.invalidate(id); }
+
+    /**
+     * Forgets failed writes superseded by a direct storage write. Call it on the storage
+     * worker in the same task that committed the write.
+     */
+    public void forgetFailedWrites(Iterable<String> ids) { store.forgetFailedWrites(ids); }
 
     /** Reserves a token for an external read-modify-write (purge); later writes supersede it. */
     public long beginExternalMutation(String id) {

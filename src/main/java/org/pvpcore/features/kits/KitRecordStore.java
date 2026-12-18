@@ -84,6 +84,10 @@ final class KitRecordStore {
         if (kit.length == 0) {
             return null;
         }
+        // The lenient decoder salvages whatever it could read from a truncated blob; such a
+        // partial array must never be cached as a complete kit, because autosave or purge
+        // would then write the salvaged nulls back and delete the undecodable tail for good.
+        Serializer.validateItemArrayStructure(data, size);
         if (!KitContents.hasSize(kit, size)) throw new IOException("Expected " + size + " inventory slots");
         return kit;
     }
@@ -150,6 +154,18 @@ final class KitRecordStore {
 
     Map<String, String> pendingWritesSnapshot() {
         return Map.copyOf(failedWrites);
+    }
+
+    /**
+     * Drops failed-write records for ids whose stored data was just rewritten directly.
+     * Must run on the storage worker inside the same task as the direct write, so a
+     * concurrent failure recorded later is never forgotten.
+     */
+    void forgetFailedWrites(Iterable<String> ids) {
+        for (String id : ids) {
+            failedWrites.remove(id);
+            invalidateRecoveryEntry(id);
+        }
     }
 
     CompletableFuture<Void> retryFailedWrites() {
