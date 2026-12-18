@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -295,7 +296,7 @@ public final class KitsConfigCodec implements ConfigCodec<KitsSettings> {
             refresh(plugin, candidate);
             return true;
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().severe("kits: could not save kits/config.yml: " + e.getMessage());
+            plugin.getLogger().log(Level.SEVERE, "kits: could not save kits/config.yml: " + e.getMessage(), e);
             return false;
         }
     }
