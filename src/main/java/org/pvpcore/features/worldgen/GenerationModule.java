@@ -20,7 +20,7 @@ import java.lang.reflect.Method;
  * yet.</p>
  *
  * <p>The generator is always offered. It only affects a world when that world is created with
- * {@code -g PvPCore:<BIOME_ID>}; other worlds are untouched.</p>
+ * {@code -g pvp-core:<BIOME_ID>}; other worlds are untouched.</p>
  */
 public final class GenerationModule implements PvPCoreModule {
 
@@ -124,12 +124,13 @@ public final class GenerationModule implements PvPCoreModule {
      * {@code null} for an unknown id (including {@code null} and the empty string).
      *
      * <p>Returning {@code null} for an unknown id is deliberate: a typo such as
-     * {@code PvPCore:DESRT} fails loudly at world creation instead of silently producing
+     * {@code pvp-core:DESRT} fails loudly at world creation instead of silently producing
      * vanilla terrain. Known ids are matched case-insensitively.</p>
      *
      * <p>Bukkit re-asks {@code getDefaultWorldGenerator} on every world load with the id the
      * world was created with. Because the id is always a valid {@link ArenaBiome} name, a
-     * world created with {@code PvPCore:DESERT} keeps working across reloads.</p>
+     * world created with {@code pvp-core:DESERT} keeps working across reloads. The legacy
+     * {@code PvPCore:} prefix is still accepted by {@link ArenaBiome#byId(String)}.</p>
      */
     public org.bukkit.generator.ChunkGenerator createGenerator(String worldName, String id) {
         ArenaBiome biome = ArenaBiome.byId(id);
