@@ -58,8 +58,11 @@ public final class RtpIconPickerPage extends GuiScreen {
                     RtpSupport.prettyMaterial(material),
                     selected ? GuiTheme.status(GuiTheme.ACCENT, true, "Current") : GuiTheme.hint("Click", "use"));
             content.addItem(wrap(selected ? GuiTheme.glow(item) : item, (p, e) -> {
-                appearance.setIcon(regionId, material);
-                SoundManager.playSuccess(p);
+                if (appearance.setIcon(regionId, material)) {
+                    SoundManager.playSuccess(p);
+                } else {
+                    p.sendMessage(rtp.teleport().messages().get("rtp-save-failed"));
+                }
                 nav.openRegionSettings(p, regionId);
             }, player), i % GuiLayouts.COLUMNS, GuiLayouts.contentRow(i / GuiLayouts.COLUMNS));
         }

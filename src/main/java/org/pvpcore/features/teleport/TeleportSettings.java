@@ -9,4 +9,7 @@ public record TeleportSettings(
         boolean cancelWarmupOnMove,
         int cooldownSeconds,
         boolean respectBedAndAnchor) {
+
+    /** Upper bound for warmup/cooldown style delays so a typo cannot lock a player out for years. */
+    public static final int MAX_DELAY_SECONDS = 86_400;
 }

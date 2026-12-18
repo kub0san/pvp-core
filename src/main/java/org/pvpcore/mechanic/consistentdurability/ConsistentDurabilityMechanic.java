@@ -160,8 +160,11 @@ public final class ConsistentDurabilityMechanic implements Mechanic, Listener {
         // n = 1 hits are already deterministic given the event, so this is exact
         // expectation-preserving smoothing for the rare multi-point hits.
         boolean armorLike = !isElytra && !isShield;
-        double damage = DamageCalc.conditionalAverage(
-                originalDamage, DamageCalc.damageChance(level, armorLike));
+        // Scale by the final/original ratio: MONITOR runs last, so a later plugin that lowered
+        // or raised the damage without cancelling keeps its adjustment proportionally.
+        double damage = DamageCalc.preservingEventDamage(
+                DamageCalc.conditionalAverage(originalDamage, DamageCalc.damageChance(level, armorLike)),
+                originalDamage, event.getDamage());
 
         double currentDurability = DamageCalc.getCurrentDurability(item, maxDurability);
         // The PDC only tracks a fraction below the real durability, so a gap of more

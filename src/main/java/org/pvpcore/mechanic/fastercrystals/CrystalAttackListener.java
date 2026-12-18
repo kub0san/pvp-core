@@ -112,7 +112,8 @@ final class CrystalAttackListener extends SimplePacketListenerAbstract {
     }
 
     private void handleSwingUnsafe(Player player, PlayerPacketState.Swing swing) {
-        if (!mechanic.isActive() || !player.isOnline()) {
+        // Re-checked inside the deferred task: the player may have died since the packet.
+        if (!mechanic.isActive() || !player.isOnline() || player.isDead()) {
             return;
         }
         if (tracker.size() == 0) {

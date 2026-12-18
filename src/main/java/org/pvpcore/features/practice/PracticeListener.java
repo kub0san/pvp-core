@@ -28,7 +28,10 @@ import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
@@ -53,6 +56,9 @@ public final class PracticeListener implements Listener {
     private final PracticeManager manager;
     private final PracticeConfig config;
     private final PocketDimensionManager dimension;
+    /** Crystal entity id to the player who placed it; TNT is attributed from its primed source. */
+    private final java.util.Map<java.util.UUID, java.util.UUID> explosiveOwners =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private boolean hurtFlashFailureLogged;
 
     public PracticeListener(PracticeManager manager, PracticeConfig config,
@@ -65,11 +71,13 @@ public final class PracticeListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         manager.endSession(event.getPlayer().getUniqueId(), EndReason.QUIT);
+        manager.clearPendingReturn(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         Player joiner = event.getPlayer();
+        recoverSessionlessJoin(joiner);
         if (manager.bridge() != null) {
             for (org.pvpcore.features.practice.bot.PracticeBot bot : manager.bots()) {
                 PracticeSession owner = manager.sessionOfBot(bot.uuid());
@@ -79,6 +87,42 @@ public final class PracticeListener implements Listener {
                     manager.bridge().hideBotFrom(bot, joiner);
                 }
             }
+        }
+    }
+
+    /**
+     * A player who quit or restarted inside the practice world has no session on
+     * rejoin; without this they would land in the ephemeral void and fall.
+     */
+    private void recoverSessionlessJoin(Player joiner) {
+        if (dimension == null || manager.session(joiner.getUniqueId()) != null) {
+            return;
+        }
+        World practice = dimension.world();
+        if (practice == null || joiner.getWorld() != practice) {
+            return;
+        }
+        Location target = manager.takePendingReturn(joiner.getUniqueId());
+        if (target == null || target.getWorld() == null) {
+            target = Bukkit.getWorlds().isEmpty()
+                    ? practice.getSpawnLocation()
+                    : Bukkit.getWorlds().get(0).getSpawnLocation();
+        }
+        joiner.teleportAsync(target);
+    }
+
+    /** Applies a death return target at respawn, where the location is actually honoured. */
+    @EventHandler
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Location target = manager.takePendingReturn(event.getPlayer().getUniqueId());
+        if (target == null) {
+            return;
+        }
+        if (target.getWorld() == null) {
+            target = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0).getSpawnLocation();
+        }
+        if (target != null) {
+            event.setRespawnLocation(target);
         }
     }
 
@@ -222,13 +266,15 @@ public final class PracticeListener implements Listener {
                 && projectile.getShooter() instanceof Player shooter) {
             attributedPlayerId = shooter.getUniqueId();
         }
-        boolean explosiveInBounds = (damager instanceof EnderCrystal || damager instanceof TNTPrimed)
+        java.util.UUID explosiveOwnerId = damager instanceof EnderCrystal || damager instanceof TNTPrimed
+                ? explosiveOwner(damager) : null;
+        boolean explosiveInBounds = explosiveOwnerId != null
                 && inBounds(session, damager.getLocation(), victim.getLocation());
         Location blockExplosionLocation = damageLocation != null ? damageLocation : victim.getLocation();
         boolean blockExplosionInBounds = cause == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
                 && inBounds(session, blockExplosionLocation, victim.getLocation());
         if (!PracticeDamageAuth.isDamageAllowed(session.ownerId(), attributedPlayerId,
-                explosiveInBounds, blockExplosionInBounds)) {
+                explosiveOwnerId, explosiveInBounds, blockExplosionInBounds)) {
             return false;
         }
         bot.onDamaged();
@@ -268,7 +314,7 @@ public final class PracticeListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         PracticeSession session = manager.session(event.getPlayer().getUniqueId());
         if (session == null) {
@@ -309,20 +355,107 @@ public final class PracticeListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlaceGuard(BlockPlaceEvent event) {
-        if (!config.allowBlockChanges() && isArenaBlock(event.getBlock())) {
-            event.setCancelled(true);
-        }
+        guardChange(event.getBlock(), event.getPlayer(), () -> event.setCancelled(true));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreakGuard(BlockBreakEvent event) {
-        if (!config.allowBlockChanges() && isArenaBlock(event.getBlock())) {
-            event.setCancelled(true);
+        guardChange(event.getBlock(), event.getPlayer(), () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketEmptyGuard(PlayerBucketEmptyEvent event) {
+        guardChange(event.getBlock(), event.getPlayer(), () -> event.setCancelled(true));
+        if (event.getBlockFace() != null) {
+            guardChange(event.getBlock().getRelative(event.getBlockFace()), event.getPlayer(),
+                    () -> event.setCancelled(true));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketFillGuard(PlayerBucketFillEvent event) {
+        guardChange(event.getBlock(), event.getPlayer(), () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onIgniteGuard(BlockIgniteEvent event) {
+        guardChange(event.getBlock(), event.getPlayer(), () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBurnGuard(BlockBurnEvent event) {
+        guardChange(event.getBlock(), null, () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpreadGuard(BlockSpreadEvent event) {
+        guardChange(event.getBlock(), null, () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFromToGuard(BlockFromToEvent event) {
+        guardChange(event.getToBlock(), null, () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFormGuard(BlockFormEvent event) {
+        guardChange(event.getBlock(), null, () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChangeBlockGuard(EntityChangeBlockEvent event) {
+        guardChange(event.getBlock(), null, () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonExtendGuard(BlockPistonExtendEvent event) {
+        guardPiston(event.getBlock(), event.getDirection(), event.getBlocks(),
+                () -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonRetractGuard(BlockPistonRetractEvent event) {
+        guardPiston(event.getBlock(), event.getDirection(), event.getBlocks(),
+                () -> event.setCancelled(true));
+    }
+
+    private void guardPiston(Block piston, org.bukkit.block.BlockFace direction,
+                             java.util.List<Block> moved, Runnable cancel) {
+        guardChange(piston, null, cancel);
+        guardChange(piston.getRelative(direction), null, cancel);
+        for (Block block : moved) {
+            guardChange(block, null, cancel);
+            guardChange(block.getRelative(direction), null, cancel);
+        }
+    }
+
+    /** Blocks the change when changes are disabled or the journal cannot restore it any more. */
+    private void guardChange(Block block, Player actor, Runnable cancel) {
+        PracticeSession session = sessionFor(block == null ? null : block.getLocation(), actor);
+        if (session == null) {
+            return;
+        }
+        if (!config.allowBlockChanges()) {
+            cancel.run();
+            return;
+        }
+        if (!session.hasJournalCapacity(block)) {
+            // Never accept a change that reset could not restore.
+            cancel.run();
+            journalFull(session);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
+        if (event instanceof org.bukkit.event.block.BlockMultiPlaceEvent multi) {
+            // A multi-place (bed, door, ...) changes several blocks; each secondary
+            // block's pre-state is in getReplacedBlockStates().
+            for (BlockState replaced : multi.getReplacedBlockStates()) {
+                recordReplaced(replaced.getBlock(), replaced);
+            }
+            return;
+        }
         recordReplaced(event.getBlock(), event.getBlockReplacedState());
     }
 
@@ -391,17 +524,22 @@ public final class PracticeListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        for (Block block : event.getBlocks()) {
-            record(block);
-            record(block.getRelative(event.getDirection()));
-        }
+        recordPiston(event.getBlock(), event.getDirection(), event.getBlocks());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
-        for (Block block : event.getBlocks()) {
+        recordPiston(event.getBlock(), event.getDirection(), event.getBlocks());
+    }
+
+    /** Journals the piston body, its head/arm position and every moved block's source and target. */
+    private void recordPiston(Block piston, org.bukkit.block.BlockFace direction,
+                              java.util.List<Block> moved) {
+        record(piston);
+        record(piston.getRelative(direction));
+        for (Block block : moved) {
             record(block);
-            record(block.getRelative(event.getDirection()));
+            record(block.getRelative(direction));
         }
     }
 
@@ -417,6 +555,12 @@ public final class PracticeListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityExplodeGuard(EntityExplodeEvent event) {
+        if (!config.allowBlockChanges() && anyInSession(event.blockList())) {
+            // Cancelling the whole explosion also prevents explosion fire, which
+            // would otherwise be an unjournaled block change.
+            event.setCancelled(true);
+            return;
+        }
         if (!config.localAllowExplosions() && nearLocalBot(event.getLocation())) {
             event.blockList().clear();
         }
@@ -424,9 +568,101 @@ public final class PracticeListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplodeGuard(BlockExplodeEvent event) {
+        if (!config.allowBlockChanges() && anyInSession(event.blockList())) {
+            event.setCancelled(true);
+            return;
+        }
         if (!config.localAllowExplosions() && nearLocalBot(event.getBlock().getLocation())) {
             event.blockList().clear();
         }
+    }
+
+    private boolean anyInSession(java.util.List<Block> blocks) {
+        for (Block block : blocks) {
+            if (sessionFor(block.getLocation(), null) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Remembers who placed a crystal, so only that player's explosives count inside their session. */
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityPlace(EntityPlaceEvent event) {
+        if (event.getEntity() instanceof EnderCrystal && event.getPlayer() != null) {
+            explosiveOwners.put(event.getEntity().getUniqueId(), event.getPlayer().getUniqueId());
+        }
+    }
+
+    @EventHandler
+    public void onEntityRemove(EntityRemoveEvent event) {
+        explosiveOwners.remove(event.getEntity().getUniqueId());
+    }
+
+    /**
+     * Containment when LOCAL explosions are disabled: a session player's explosive may still
+     * affect that player and their own bot, but never bystanders or another player's bot.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExplosionDamage(EntityDamageEvent event) {
+        if (config.localAllowExplosions()) {
+            return;
+        }
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                && event.getCause() != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) {
+            return;
+        }
+        Location center = explosionCenter(event);
+        if (center == null || !nearLocalBot(center)) {
+            return;
+        }
+        java.util.UUID explosiveOwnerId = explosionOwner(event);
+        PracticeSession ownerSession = explosiveOwnerId != null ? manager.session(explosiveOwnerId) : null;
+        if (ownerSession != null) {
+            if (!isParticipant(event.getEntity(), ownerSession)) {
+                event.setCancelled(true);
+            }
+            return;
+        }
+        // An unattributed explosive near a session must not hurt a session participant.
+        java.util.UUID victimId = event.getEntity().getUniqueId();
+        if (manager.session(victimId) != null || manager.botByEntityUuid(victimId) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static boolean isParticipant(org.bukkit.entity.Entity victim, PracticeSession session) {
+        if (victim.getUniqueId().equals(session.ownerId())) {
+            return true;
+        }
+        PracticeBot bot = session.bot();
+        return bot != null && victim.getUniqueId().equals(bot.uuid());
+    }
+
+    private java.util.UUID explosionOwner(EntityDamageEvent event) {
+        if (event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent byEntity
+                && byEntity.getDamager() != null) {
+            return explosiveOwner(byEntity.getDamager());
+        }
+        return null;
+    }
+
+    private static Location explosionCenter(EntityDamageEvent event) {
+        Location location = event.getDamageSource() != null
+                ? event.getDamageSource().getDamageLocation() : null;
+        if (location == null && event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent byEntity
+                && byEntity.getDamager() != null) {
+            location = byEntity.getDamager().getLocation();
+        }
+        return location != null ? location : event.getEntity().getLocation();
+    }
+
+    /** Player credited with an explosive: TNT keeps its primed source; crystals are tracked on placement. */
+    private java.util.UUID explosiveOwner(org.bukkit.entity.Entity explosive) {
+        if (explosive instanceof TNTPrimed tnt && tnt.getSource() instanceof Player source) {
+            return source.getUniqueId();
+        }
+        return explosiveOwners.get(explosive.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -450,7 +686,9 @@ public final class PracticeListener implements Listener {
                 continue;
             }
             Location bot = session.bot().entity().getLocation();
-            if (bot.getWorld() == center.getWorld() && bot.distanceSquared(center) <= 64) {
+            double maxDistance = config.localMaxDistance();
+            if (bot.getWorld() == center.getWorld()
+                    && bot.distanceSquared(center) <= maxDistance * maxDistance) {
                 return true;
             }
         }
@@ -464,9 +702,15 @@ public final class PracticeListener implements Listener {
             return;
         }
         PracticeSession session = sessionAt(block.getLocation());
-        if (session != null) {
-            record(session, block, block.getState(true));
+        if (session == null) {
+            return;
         }
+        // Capacity first: getState(true) is a full NBT snapshot, wasted at the cap.
+        if (!session.hasJournalCapacity(block)) {
+            journalFull(session);
+            return;
+        }
+        record(session, block, block.getState(true));
     }
 
     /** Place events already carry the replaced state; no extra snapshot needed. */
@@ -475,24 +719,86 @@ public final class PracticeListener implements Listener {
             return;
         }
         PracticeSession session = sessionAt(block.getLocation());
-        if (session != null) {
-            record(session, block, replaced);
+        if (session == null) {
+            return;
         }
+        if (!session.hasJournalCapacity(block)) {
+            journalFull(session);
+            return;
+        }
+        record(session, block, replaced);
     }
 
     private void record(PracticeSession session, Block block, BlockState previous) {
-        if (!session.recordOriginalBlock(block, previous) && !session.journalFullWarned()) {
-            session.setJournalFullWarned(true);
-            manager.plugin().getLogger().warning("practice: block journal cap reached for session of "
-                    + session.ownerId() + "; further block changes will not be restored");
+        if (!session.recordOriginalBlock(block, previous)) {
+            journalFull(session);
         }
     }
 
-    private boolean isArenaBlock(Block block) {
-        return sessionAt(block.getLocation()) != null;
+    /** Marks the session unrestorable, warns once and tells the owner. */
+    private void journalFull(PracticeSession session) {
+        session.setJournalOverflowed(true);
+        if (session.journalFullWarned()) {
+            return;
+        }
+        session.setJournalFullWarned(true);
+        if (manager.plugin() != null) {
+            manager.plugin().getLogger().warning("practice: block journal cap reached for session of "
+                    + session.ownerId() + "; further block changes will not be restored");
+        }
+        manager.messageOwner(session, "journal-full");
     }
 
     private PracticeSession sessionAt(Location location) {
         return manager.sessionAt(location);
+    }
+
+    /**
+     * Session owning a block change: the arena at that position for VOID, or the
+     * actor's/nearby LOCAL session. LOCAL sessions have no arena center, so the
+     * old arena-only lookup left them completely unguarded.
+     */
+    private PracticeSession sessionFor(Location location, Player actor) {
+        if (location == null) {
+            return null;
+        }
+        if (dimension != null) {
+            PracticeSession direct = manager.sessionAt(location);
+            if (direct != null) {
+                return direct;
+            }
+        }
+        if (actor != null) {
+            PracticeSession actorSession = manager.session(actor.getUniqueId());
+            if (actorSession != null && withinSession(actorSession, location)) {
+                return actorSession;
+            }
+        }
+        for (PracticeSession candidate : manager.sessions()) {
+            if (candidate.gridSlot() < 0 && withinSession(candidate, location)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private boolean withinSession(PracticeSession session, Location location) {
+        if (session.gridSlot() >= 0) {
+            return dimension != null && dimension.isWithinArenaBounds(session, location);
+        }
+        Location anchor = null;
+        if (session.bot() != null && session.bot().entity() != null) {
+            anchor = session.bot().entity().getLocation();
+        } else {
+            Player owner = Bukkit.getPlayer(session.ownerId());
+            if (owner != null) {
+                anchor = owner.getLocation();
+            }
+        }
+        if (anchor == null || anchor.getWorld() != location.getWorld()) {
+            return false;
+        }
+        double max = config.localMaxDistance();
+        return anchor.distanceSquared(location) <= max * max;
     }
 }

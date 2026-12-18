@@ -76,6 +76,7 @@ public final class LegacyKitsImport {
 
         Path staging = null;
         boolean markerWritten = false;
+        boolean yamlStorage = false;
         try {
             // Nothing reaches its final path until every file has been staged successfully.
             staging = Files.createTempDirectory(dataFolder, ".kits-import-");
@@ -94,7 +95,7 @@ public final class LegacyKitsImport {
 
             copyMessages(legacyFolder, dataFolder, staging, transfers);
             copyDefaults(legacyFolder, dataFolder, staging, transfers);
-            copyStorageFiles(legacyFolder, dataFolder, config, staging, transfers);
+            yamlStorage = copyStorageFiles(legacyFolder, dataFolder, config, staging, transfers);
 
             // From here on a crash must be recoverable: the marker survives it, the
             // rollback below removes it after an ordinary IOException.
@@ -104,6 +105,17 @@ public final class LegacyKitsImport {
             markerWritten = true;
 
             commit(transfers);
+
+            if (yamlStorage) {
+                // The legacy YAML backend is gone; its id->blob entries cannot be converted here.
+                // Keep the file (copied above), refuse to mark the import complete and leave the
+                // in-progress marker so every start repeats the warning until an admin migrates.
+                plugin.getLogger().severe("The legacy PerPlayerKit install used the YAML storage "
+                        + "backend. Its kit data was copied to " + dataFolder.resolve(YAML_FILE)
+                        + " but cannot be imported into the SQLite database automatically. "
+                        + "Convert it manually before removing " + inProgressMarker + ".");
+                return true;
+            }
 
             Files.writeString(completeMarker, Long.toString(System.currentTimeMillis()),
                     StandardCharsets.UTF_8);
@@ -122,7 +134,7 @@ public final class LegacyKitsImport {
             }
             // Only a handled failure removes the marker. A process kill leaves it behind so
             // the next startup resumes instead of seeing a half-migrated install.
-            if (markerWritten && !Files.exists(kitsFolder.resolve(COMPLETE_MARKER))) {
+            if (markerWritten && !yamlStorage && !Files.exists(kitsFolder.resolve(COMPLETE_MARKER))) {
                 try {
                     Files.deleteIfExists(inProgressMarker);
                 } catch (IOException ignored) {
@@ -166,18 +178,23 @@ public final class LegacyKitsImport {
         }
     }
 
-    private static void copyStorageFiles(Path legacyFolder, Path dataFolder, YamlConfiguration config,
+    /** Returns true when the legacy install used the YAML backend, whose data cannot be imported. */
+    private static boolean copyStorageFiles(Path legacyFolder, Path dataFolder, YamlConfiguration config,
             Path staging, List<Transfer> transfers) throws IOException {
         String storageType = config.getString("storage.type", "sqlite");
         if (storageType == null) {
             storageType = "sqlite";
         }
 
+        boolean yamlStorage = false;
         switch (storageType.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "sqlite" -> copyIfMissing(legacyFolder.resolve(SQLITE_FILE),
                     dataFolder.resolve(SQLITE_FILE), staging, dataFolder, transfers);
-            case "yml", "yaml" -> copyIfMissing(legacyFolder.resolve(YAML_FILE),
-                    dataFolder.resolve(YAML_FILE), staging, dataFolder, transfers);
+            case "yml", "yaml" -> {
+                copyIfMissing(legacyFolder.resolve(YAML_FILE),
+                        dataFolder.resolve(YAML_FILE), staging, dataFolder, transfers);
+                yamlStorage = true;
+            }
             default -> {
                 // Remote databases keep their data on the database server, so there is nothing to copy.
             }
@@ -188,6 +205,7 @@ public final class LegacyKitsImport {
             copyDirectoryIfMissing(legacyBackups, dataFolder.resolve("backups"), staging,
                     dataFolder, transfers);
         }
+        return yamlStorage;
     }
 
     private static void copyIfMissing(Path source, Path target, Path staging, Path dataFolder,

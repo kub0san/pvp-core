@@ -54,10 +54,14 @@ public final class RequestManager {
         return request;
     }
 
-    /** Returns the sender's pending request if it is still live. */
+    /** Returns the sender's pending request if it is still live, dropping it once expired. */
     public Optional<Request> pendingFrom(UUID sender, long now) {
         Request request = bySender.get(sender);
-        if (request == null || request.isExpired(now)) {
+        if (request == null) {
+            return Optional.empty();
+        }
+        if (request.isExpired(now)) {
+            bySender.remove(sender);
             return Optional.empty();
         }
         return Optional.of(request);
@@ -68,6 +72,13 @@ public final class RequestManager {
      * /tpaccept and /tpdeny. Returns empty when nothing is pending or everything has expired.
      */
     public Optional<Request> takeFor(UUID target, long now) {
+        Optional<Request> newest = peekFor(target, now);
+        newest.ifPresent(request -> bySender.remove(request.sender()));
+        return newest;
+    }
+
+    /** The newest live request aimed at {@code target}, without removing it. Used to pre-check gates. */
+    public Optional<Request> peekFor(UUID target, long now) {
         pruneExpired(now);
         Request newest = null;
         for (Request request : bySender.values()) {
@@ -75,9 +86,6 @@ public final class RequestManager {
                     && (newest == null || request.createdAt() > newest.createdAt())) {
                 newest = request;
             }
-        }
-        if (newest != null) {
-            bySender.remove(newest.sender());
         }
         return Optional.ofNullable(newest);
     }

@@ -91,12 +91,8 @@ final class RtpLocator {
         lastStats.put(regionId, copy);
     }
 
-    /** Runs {@code task} on the main thread, now if already there. */
-    private void runMain(Runnable task) {
-        if (Bukkit.isPrimaryThread()) {
-            task.run();
-            return;
-        }
+    /** Runs {@code task} on the next main-thread tick, breaking synchronous search chains. */
+    private void runNextTick(Runnable task) {
         try {
             Bukkit.getScheduler().runTask(plugin, task);
         } catch (IllegalPluginAccessException ignored) {
@@ -232,15 +228,18 @@ final class RtpLocator {
             CompletableFuture<Chunk> future;
             try {
                 future = world.getChunkAtAsync(chunkX, chunkZ, true);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError e) {
                 plugin.getLogger().log(Level.WARNING, "rtp: could not request chunk " + chunkX + "," + chunkZ, e);
                 stats.countChunkLoadError();
                 stats.countReject(RtpSearchStats.Reject.NO_SURFACE);
                 rememberBadChunk(region.id(), key, System.currentTimeMillis());
-                next();
+                runNextTick(this::next);
                 return;
             }
-            future.whenComplete((chunk, error) -> runMain(() -> onLoaded(chunk, error, column, key)));
+            // Hop to the next tick even when the chunk is already loaded: the future is then
+            // complete and this callback would recurse next() -> load() -> onLoaded() on the
+            // main thread for every attempt, spiking the tick and starving the timeout.
+            future.whenComplete((chunk, error) -> runNextTick(() -> onLoaded(chunk, error, column, key)));
         }
 
         private void onLoaded(Chunk chunk, Throwable error, int[] column, long key) {
@@ -273,7 +272,7 @@ final class RtpLocator {
                     result.complete(new RtpSpot(world.getUID(), x, feet, z, System.currentTimeMillis()));
                     return;
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError e) {
                 plugin.getLogger().log(Level.WARNING, "rtp: error while checking chunk for region '" + region.id() + "'", e);
             }
             rememberBadChunk(region.id(), key, System.currentTimeMillis());

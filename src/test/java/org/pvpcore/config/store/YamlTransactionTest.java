@@ -58,6 +58,24 @@ class YamlTransactionTest {
         assertFalse(Files.exists(a));
     }
 
+    /** #85: a malformed module config must abort the transaction, never be rewritten near-empty. */
+    @Test
+    void malformedYamlIsRefusedAndNoFileChanges() throws Exception {
+        Path good = dir.resolve("good.yml");
+        Path broken = dir.resolve("broken.yml");
+        Files.writeString(good, "x: 1\n");
+        String brokenText = "y: [unclosed\n";
+        Files.writeString(broken, brokenText);
+
+        YamlTransaction tx = new YamlTransaction()
+                .edit(good, y -> y.set("x", 99))
+                .edit(broken, y -> y.set("y", 2));
+
+        assertThrows(IOException.class, tx::commit);
+        assertEquals("x: 1\n", Files.readString(good), "the valid file must not be half-applied");
+        assertEquals(brokenText, Files.readString(broken), "the malformed file must survive untouched");
+    }
+
     @Test
     void duplicateEditOfTheSameFileIsRejected(@TempDir Path dir) {
         Path a = dir.resolve("a.yml");
