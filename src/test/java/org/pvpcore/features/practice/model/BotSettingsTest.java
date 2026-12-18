@@ -64,4 +64,24 @@ class BotSettingsTest {
         assertTrue(copy.isDoubleTotem());
         assertEquals(BotHand.AUTO, copy.getTotemHand());
     }
+
+    @Test
+    void gravityAndInvulnerableDefaultFromConfigAndCopy() {
+        BotSettings settings = new BotSettings(PracticeConfig.from(new YamlConfiguration()));
+        assertTrue(settings.isGravityEnabled());
+        assertFalse(settings.isInvulnerable());
+
+        var yaml = new YamlConfiguration();
+        yaml.set("bot-defaults.gravity", false);
+        yaml.set("bot-defaults.invulnerable", true);
+        BotSettings configured = new BotSettings(PracticeConfig.from(yaml));
+        assertFalse(configured.isGravityEnabled());
+        assertTrue(configured.isInvulnerable());
+
+        settings.setGravityEnabled(false);
+        settings.setInvulnerable(true);
+        BotSettings copy = settings.copy();
+        assertFalse(copy.isGravityEnabled());
+        assertTrue(copy.isInvulnerable());
+    }
 }

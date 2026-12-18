@@ -22,6 +22,8 @@ public final class BotSettings {
     private double regearHealthThreshold;
     private boolean knockbackEnabled;
     private boolean naturalRegen;
+    private boolean gravity;
+    private boolean invulnerable;
     private ItemStack[] kitContents = new ItemStack[KIT_SLOTS];
     private String activeKitLabel = "";
 
@@ -37,6 +39,8 @@ public final class BotSettings {
         this.regearHealthThreshold = defaults.defaultRegearHealthThreshold();
         this.knockbackEnabled = defaults.defaultKnockback();
         this.naturalRegen = defaults.defaultNaturalRegen();
+        this.gravity = defaults.defaultGravity();
+        this.invulnerable = defaults.defaultInvulnerable();
     }
 
     private BotSettings(BotSettings other) {
@@ -51,6 +55,8 @@ public final class BotSettings {
         this.regearHealthThreshold = other.regearHealthThreshold;
         this.knockbackEnabled = other.knockbackEnabled;
         this.naturalRegen = other.naturalRegen;
+        this.gravity = other.gravity;
+        this.invulnerable = other.invulnerable;
         this.kitContents = copyContents(other.kitContents);
         this.activeKitLabel = other.activeKitLabel;
     }
@@ -109,6 +115,12 @@ public final class BotSettings {
 
     public boolean isNaturalRegen() { return naturalRegen; }
     public void setNaturalRegen(boolean naturalRegen) { this.naturalRegen = naturalRegen; }
+
+    public boolean isGravityEnabled() { return gravity; }
+    public void setGravityEnabled(boolean gravity) { this.gravity = gravity; }
+
+    public boolean isInvulnerable() { return invulnerable; }
+    public void setInvulnerable(boolean invulnerable) { this.invulnerable = invulnerable; }
 
     /** Defensive copy of the kit template. */
     public ItemStack[] kitContents() {

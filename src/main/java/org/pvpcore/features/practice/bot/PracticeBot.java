@@ -213,6 +213,7 @@ public final class PracticeBot {
             lowerShield();
         }
         if (settings != null) {
+            applyBodyProperties();
             applyRegen();
             applyKnockback();
             maybeRegear();
@@ -243,6 +244,20 @@ public final class PracticeBot {
         if (threat != null && body != null) {
             body.lookAt(threat);
         }
+    }
+
+    /**
+     * Pushes the gravity/invulnerable toggles to the body entity every tick, so a
+     * GUI change takes effect without respawning. Invulnerable blocks ordinary
+     * damage (and with it stun/totem/death); /kill bypasses it and still respawns.
+     */
+    private void applyBodyProperties() {
+        LivingEntity entity = body.entity();
+        if (entity == null) {
+            return;
+        }
+        entity.setGravity(settings.isGravityEnabled());
+        entity.setInvulnerable(settings.isInvulnerable());
     }
 
     private void applyRegen() {

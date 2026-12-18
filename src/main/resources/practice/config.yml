@@ -54,6 +54,11 @@ bot-defaults:
   regear-health-threshold: 6.0
   # Sets KNOCKBACK_RESISTANCE when false; the bot body itself always stays movable.
   knockback: true
+  # Gravity applied to the bot body; false lets it hover in place.
+  gravity: true
+  # When true the bot takes no ordinary damage (no stun, totem pop or death);
+  # /kill still bypasses it and the bot respawns as usual.
+  invulnerable: false
   # Plugin regen (1 HP per 80 ticks) when true. ServerPlayer food is always
   # pinned (food 17, saturation 0) so vanilla natural regen never competes.
   natural-regen: true
