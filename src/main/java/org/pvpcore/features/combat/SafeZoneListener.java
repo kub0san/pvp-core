@@ -64,7 +64,12 @@ final class SafeZoneListener implements Listener {
         // Short-circuit order: `from` first, so a player already inside a safe zone pays for
         // only one RegionQuery per move, not two (the query cache makes the common wilderness
         // path cheap as well).
-        if (!isSafeZone(event.getFrom(), player) && isSafeZone(event.getTo(), player)) {
+        SafeZoneAccess.Zone from = zoneAt(event.getFrom(), player);
+        if (from == SafeZoneAccess.Zone.SAFE) {
+            return;
+        }
+        SafeZoneAccess.Zone to = zoneAt(event.getTo(), player);
+        if (SafeZoneAccess.blocksEntry(from, to)) {
             event.setCancelled(true);
             deny(player);
         }
@@ -80,7 +85,11 @@ final class SafeZoneListener implements Listener {
         if (!combatManager.isInCombat(player.getUniqueId())) {
             return;
         }
-        if (!isSafeZone(event.getFrom(), player) && isSafeZone(event.getTo(), player)) {
+        SafeZoneAccess.Zone from = zoneAt(event.getFrom(), player);
+        if (from == SafeZoneAccess.Zone.SAFE) {
+            return;
+        }
+        if (SafeZoneAccess.blocksEntry(from, zoneAt(event.getTo(), player))) {
             event.setCancelled(true);
             deny(player);
         }
@@ -92,28 +101,30 @@ final class SafeZoneListener implements Listener {
         removePlayer(event.getPlayer().getUniqueId());
     }
 
-    private boolean isSafeZone(Location location, Player player) {
+    private SafeZoneAccess.Zone zoneAt(Location location, Player player) {
         if (location == null) {
-            return false;
+            return SafeZoneAccess.Zone.UNSAFE;
         }
         if (!combatManager.config().safeZoneMoveBlocking()) {
-            return false;
+            return SafeZoneAccess.Zone.UNSAFE;
         }
         try {
             RegionQuery query = WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery();
             var localPlayer = WorldGuardPlugin.inst().wrapPlayer(player);
             // pvp flag deny => safe zone.
-            return !query.testState(BukkitAdapter.adapt(location), localPlayer, Flags.PVP);
+            return query.testState(BukkitAdapter.adapt(location), localPlayer, Flags.PVP)
+                    ? SafeZoneAccess.Zone.UNSAFE
+                    : SafeZoneAccess.Zone.SAFE;
         } catch (Exception | LinkageError error) {
-            // WorldGuard vanished mid-session (or its registry is not ready): stop
-            // enforcing rather than leak errors on every move, but leave a rate-limited trace.
+            // WorldGuard vanished mid-session (or its registry is not ready): the region state
+            // is unknown, so tagged players are blocked from entering rather than let through.
             long now = System.currentTimeMillis();
             long last = lastSafeZoneLogAt.get();
             if (now - last >= SAFE_ZONE_LOG_INTERVAL_MS && lastSafeZoneLogAt.compareAndSet(last, now)) {
                 LOGGER.log(java.util.logging.Level.WARNING,
-                        "Safe-zone WorldGuard check failed; failing open (not enforcing) until it recovers.", error);
+                        "Safe-zone WorldGuard check failed; blocking entry for tagged players until it recovers.", error);
             }
-            return false;
+            return SafeZoneAccess.Zone.UNKNOWN;
         }
     }
 

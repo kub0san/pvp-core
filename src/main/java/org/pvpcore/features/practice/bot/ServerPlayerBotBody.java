@@ -1,5 +1,6 @@
 package org.pvpcore.features.practice.bot;
 
+import io.papermc.paper.entity.LookAnchor;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
@@ -143,13 +144,9 @@ public final class ServerPlayerBotBody implements PracticeBotBody {
         if (live == null || target == null) {
             return;
         }
-        Location from = live.getLocation();
-        double dx = target.getX() - from.getX();
-        double dy = target.getY() - from.getY();
-        double dz = target.getZ() - from.getZ();
-        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-        live.setRotation(yaw, pitch);
+        // lookAt updates body yaw, pitch and head yaw together; setRotation leaves
+        // yHeadRot stale, which the vanilla shield angle reads.
+        live.lookAt(target.getX(), target.getY(), target.getZ(), LookAnchor.EYES);
     }
 
     @Override

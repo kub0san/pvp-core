@@ -99,8 +99,13 @@ public final class BotKitSelectorGui extends GuiScreen {
             ItemStack icon = GuiTheme.named(publicMode ? Material.ENDER_EYE : Material.CHEST,
                     GuiTheme.AQUA + "<bold>" + entry.label() + "</bold>",
                     GuiTheme.value("Id", entry.id()),
-                    GuiTheme.hint("Click", "apply"));
+                    entry.available()
+                            ? GuiTheme.hint("Click", "apply")
+                            : GuiTheme.value("Unavailable", entry.state().name()));
             content.addItem(GuiScreen.wrap(session.plugin(), icon, (p, e) -> {
+                if (!entry.available()) {
+                    return; // unloaded/loading/missing/failed: never clear the bot kit
+                }
                 SoundManager.playClick(p);
                 apply(entry);
                 PracticeMainGui.open(module, p);
@@ -110,8 +115,8 @@ public final class BotKitSelectorGui extends GuiScreen {
 
     private void apply(PracticeKitSource.KitEntry entry) {
         PracticeSession session = module.manager().session(player.getUniqueId());
-        if (session == null) {
-            return;
+        if (session == null || entry == null || !entry.available()) {
+            return; // keep the previous kit when the selected one has no contents
         }
         session.settings().setKitContents(entry.contents(), entry.label());
         if (session.bot() != null && session.bot().entity() != null) {

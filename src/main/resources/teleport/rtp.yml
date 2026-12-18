@@ -71,7 +71,8 @@ safety:
   # "minecraft:" prefix is optional.
   blocked-biomes: []
   # Skip any spot inside a WorldGuard region (arenas, spawn, claims). Ignored when
-  # WorldGuard is not installed.
+  # WorldGuard is not installed. If WorldGuard is installed but its API cannot be
+  # linked, every spot is refused until the API works again (fails closed).
   avoid-worldguard-regions: true
 
 # One entry per destination. The key is what players type: /rtp <key>.

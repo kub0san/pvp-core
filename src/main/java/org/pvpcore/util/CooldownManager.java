@@ -35,8 +35,11 @@ public class CooldownManager {
 
     //check cooldown
     public boolean isOnCooldown(String key) {
-        if (!cooldownMap.containsKey(key)) return false;
-        return System.currentTimeMillis() - cooldownMap.get(key) < cooldownInSeconds * 1000;
+        Long start = cooldownMap.get(key);
+        if (start == null) return false;
+        if (System.currentTimeMillis() - start < cooldownInSeconds * 1000) return true;
+        cooldownMap.remove(key); // expired: evict so the map cannot grow per unique player
+        return false;
     }
 
     public boolean isOnCooldown(UUID uuid) {
@@ -63,7 +66,14 @@ public class CooldownManager {
 
     //get time left in seconds
     public int getTimeLeft(String key) {
-        return (int) (cooldownInSeconds - (System.currentTimeMillis() - cooldownMap.get(key)) / 1000);
+        Long start = cooldownMap.get(key);
+        if (start == null) return 0; // no cooldown recorded: never NPE for a caller that skipped the check
+        long remainingMs = cooldownInSeconds * 1000 - (System.currentTimeMillis() - start);
+        if (remainingMs <= 0) {
+            cooldownMap.remove(key);
+            return 0;
+        }
+        return (int) (remainingMs / 1000);
     }
 
     public int getTimeLeft(UUID uuid) {
