@@ -49,7 +49,9 @@ public final class CoreConfigLoader {
             unreadable = true;
         }
 
-        boolean changed = !existed && !unreadable;
+        // A fresh install already wrote the bundled file (with its comments); only a real
+        // merge below justifies rewriting it through the comment-stripping serializer.
+        boolean changed = false;
 
         for (String key : removedKeys) {
             if (config.contains(key)) {
