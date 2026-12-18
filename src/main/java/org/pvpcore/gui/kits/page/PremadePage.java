@@ -65,6 +65,11 @@ public final class PremadePage extends GuiScreen {
         LAST.remove(player);
     }
 
+    /** Drops every remembered category; called when the kits module shuts down. */
+    public static void forgetAll() {
+        LAST.clear();
+    }
+
     private List<PublicKit> kitsIn(String categoryId) {
         List<PublicKit> out = new ArrayList<>();
         for (PublicKit kit : PremadeStore.kits(kits())) {
