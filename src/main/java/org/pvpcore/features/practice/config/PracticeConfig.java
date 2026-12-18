@@ -51,6 +51,8 @@ public final class PracticeConfig {
     private final double defaultRegearHealthThreshold;
     private final boolean defaultKnockback;
     private final boolean defaultNaturalRegen;
+    private final boolean defaultGravity;
+    private final boolean defaultInvulnerable;
     private final BotBackend defaultBotBackend;
     private final int maxBotsPerPlayer;
     private final int maxArenas;
@@ -105,6 +107,8 @@ public final class PracticeConfig {
                 yaml.getDouble("bot-defaults.regear-health-threshold", 6.0));
         this.defaultKnockback = yaml.getBoolean("bot-defaults.knockback", true);
         this.defaultNaturalRegen = yaml.getBoolean("bot-defaults.natural-regen", true);
+        this.defaultGravity = yaml.getBoolean("bot-defaults.gravity", true);
+        this.defaultInvulnerable = yaml.getBoolean("bot-defaults.invulnerable", false);
         String rawBotBackend = yaml.getString("bot-defaults.bot-backend");
         if (rawBotBackend != null && rawBotBackend.trim().equalsIgnoreCase("citizens")) {
             warn("practice: bot-backend 'citizens' is deprecated, use 'serverplayer'");
@@ -239,6 +243,8 @@ public final class PracticeConfig {
     public double defaultRegearHealthThreshold() { return defaultRegearHealthThreshold; }
     public boolean defaultKnockback() { return defaultKnockback; }
     public boolean defaultNaturalRegen() { return defaultNaturalRegen; }
+    public boolean defaultGravity() { return defaultGravity; }
+    public boolean defaultInvulnerable() { return defaultInvulnerable; }
     public BotBackend defaultBotBackend() { return defaultBotBackend; }
     public int maxBotsPerPlayer() { return maxBotsPerPlayer; }
     public int maxArenas() { return maxArenas; }

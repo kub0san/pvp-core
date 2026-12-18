@@ -4,6 +4,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
@@ -148,8 +151,56 @@ class TotemDamageListenerTest {
         assertEquals(1, player.damageCalls, "deferred hit must be replayed once");
     }
 
+    @Test
+    void uncancelledHitIsNotReplayed() {
+        // A later listener overrides the grace cancel. The original event then applies,
+        // so replaying the held copy would deal the same hit twice (#52).
+        Bukkit.getPluginManager().registerEvents(new Listener() {
+            @EventHandler(priority = EventPriority.HIGHEST)
+            public void onDamage(EntityDamageEvent event) {
+                event.setCancelled(false);
+            }
+        }, plugin);
+
+        tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
+        DamageSource source = DamageSource.builder(DamageType.GENERIC).build();
+        EntityDamageEvent event = new EntityDamageEvent(player,
+                EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+        Bukkit.getPluginManager().callEvent(event);
+
+        assertFalse(event.isCancelled(), "the later listener un-cancelled the hit");
+        server.getScheduler().performTicks(8);
+        assertEquals(0, player.damageCalls,
+                "an un-cancelled hit already applies, so the grace replay must be dropped");
+    }
+
+    @Test
+    void laterMitigationIsAppliedOnceBecauseReplayKeepsTheRawAmount() {
+        // The replay re-enters this listener chain. Replaying the already-mitigated
+        // MONITOR damage would halve it a second time, so the raw amount is kept.
+        Bukkit.getPluginManager().registerEvents(new Listener() {
+            @EventHandler(priority = EventPriority.NORMAL)
+            public void onDamage(EntityDamageEvent event) {
+                event.setDamage(event.getDamage() * 0.5);
+            }
+        }, plugin);
+
+        tracker.packetReceived(player.getUniqueId(), TotemSwapTracker.Action.HOTBAR_CHANGE);
+        DamageSource source = DamageSource.builder(DamageType.GENERIC).build();
+        EntityDamageEvent event = new EntityDamageEvent(player,
+                EntityDamageEvent.DamageCause.CUSTOM, source, 100.0);
+        Bukkit.getPluginManager().callEvent(event);
+
+        assertEquals(50.0, event.getDamage(), "the later listener mitigated the original event");
+        assertTrue(event.isCancelled(), "the hit is still deferred");
+        server.getScheduler().performTicks(8);
+        assertEquals(List.of(100.0), player.damageAmounts,
+                "the replay must start from the raw amount so the listener mitigates it exactly once");
+    }
+
     /** MockBukkit's damage() is unimplemented, so the third call stands in for a mid-replay failure. */
     private static final class FlakyPlayer extends PlayerMock {
+        private final List<Double> damageAmounts = new ArrayList<>();
         private int damageCalls;
         private boolean alwaysFail;
 
@@ -164,6 +215,7 @@ class TotemDamageListenerTest {
         @Override
         public void damage(double amount, DamageSource source) {
             damageCalls++;
+            damageAmounts.add(amount);
             if (alwaysFail || damageCalls == 3) {
                 throw new IllegalStateException("replay unavailable");
             }
