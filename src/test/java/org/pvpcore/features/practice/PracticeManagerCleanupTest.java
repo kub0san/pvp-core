@@ -102,6 +102,48 @@ class PracticeManagerCleanupTest {
         }
     }
 
+    @Test void endSessionStillCleansUpWhenTheHookThrows() {
+        Player player = server.addPlayer();
+        giveUse(player);
+        Location target = player.getLocation().clone().add(5, 0, 5);
+        player.teleport(target);
+        assertTrue(manager.start(player, PracticeMode.LOCAL));
+        PracticeSession session = manager.session(player.getUniqueId());
+        PracticeBot bot = new PracticeBot(UUID.randomUUID(), new RecordingBody(player), null);
+        session.setBot(bot);
+        manager.registerBot(bot);
+        manager.setSessionEndHook(id -> {
+            throw new IllegalStateException("boom");
+        });
+        try {
+            manager.endSession(player.getUniqueId(), EndReason.LEAVE);
+        } catch (UnimplementedOperationException ignored) {
+            // teleportAsync unavailable in MockBukkit
+        }
+        server.getScheduler().performTicks(1);
+        assertNull(manager.session(player.getUniqueId()));
+        assertNull(session.bot());
+        assertFalse(manager.isBot(bot.uuid()));
+        assertTrue(target.equals(player.getLocation()) || manager.isReturning(player.getUniqueId()),
+                "the owner return must still be attempted after a hook failure");
+    }
+
+    @Test void destroyArenaReleasesTheSlotEvenWithoutAWorld() {
+        org.pvpcore.features.practice.world.PocketDimensionManager dimension =
+                new org.pvpcore.features.practice.world.PocketDimensionManager(
+                        plugin, PracticeConfig.from(new YamlConfiguration()));
+        int slot = dimension.slots().allocate();
+        PracticeSession session = new PracticeSession(UUID.randomUUID(),
+                new org.pvpcore.features.practice.model.BotSettings(
+                        PracticeConfig.from(new YamlConfiguration())), null);
+        session.setGridSlot(slot);
+        session.setArenaCenter(server.addSimpleWorld("arena-slot-world").getSpawnLocation());
+        dimension.destroyArena(session);
+        assertEquals(-1, session.gridSlot());
+        assertNull(session.arenaCenter());
+        assertEquals(1, dimension.slots().freeCount(), "a failing reset must not leak the slot");
+    }
+
     @Test void deathHandsTheReturnTargetToRespawnInsteadOfTeleportingInDeath() {
         Player player = server.addPlayer();
         giveUse(player);

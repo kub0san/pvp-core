@@ -205,17 +205,27 @@ public final class PracticeManager {
             return;
         }
         try {
-            sessionEndHook.accept(ownerId);
+            try {
+                sessionEndHook.accept(ownerId);
+            } catch (RuntimeException failure) {
+                warn("session-end hook failed for owner " + ownerId + ": " + failure.getMessage());
+            }
             removeSessionBot(session);
         } finally {
             try {
-                if (session.gridSlot() >= 0) {
+                if (session.gridSlot() >= 0 && dimension != null) {
                     bySlot.remove(session.gridSlot(), session);
                     dimension.destroyArena(session);
                 }
             } finally {
                 returnOwner(session, reason);
             }
+        }
+    }
+
+    private void warn(String message) {
+        if (plugin != null) {
+            plugin.getLogger().warning("practice: " + message);
         }
     }
 

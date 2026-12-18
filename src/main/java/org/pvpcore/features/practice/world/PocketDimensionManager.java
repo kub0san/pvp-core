@@ -300,18 +300,25 @@ public final class PocketDimensionManager {
         }
     }
 
-    /** Resets, removes the platform and returns the slot to the pool. */
+    /** Resets, removes the platform and returns the slot to the pool; the slot is released even on failure. */
     public void destroyArena(PracticeSession session) {
         if (session == null) {
             return;
         }
-        resetArena(session);
-        if (session.gridSlot() >= 0) {
-            removePlatform(session.gridSlot());
-            slots.release(session.gridSlot());
-            session.setGridSlot(-1);
+        try {
+            resetArena(session);
+        } finally {
+            int slot = session.gridSlot();
+            if (slot >= 0) {
+                try {
+                    removePlatform(slot);
+                } finally {
+                    slots.release(slot);
+                    session.setGridSlot(-1);
+                }
+            }
+            session.setArenaCenter(null);
         }
-        session.setArenaCenter(null);
     }
 
     public boolean isWithinArenaBounds(PracticeSession session, Location location) {
@@ -330,7 +337,10 @@ public final class PocketDimensionManager {
     public void shutdown() {
         if (world != null) {
             if (!Bukkit.unloadWorld(world, false)) {
-                plugin.getLogger().warning("practice: could not unload world " + config.worldName());
+                // Not silent: a failed unload means the next enable adopts this world again.
+                plugin.getLogger().severe("practice: could not unload world " + config.worldName()
+                        + " (players or chunks still in use); it will be adopted again on next enable"
+                        + " instead of being recreated");
             }
             world = null;
         }
