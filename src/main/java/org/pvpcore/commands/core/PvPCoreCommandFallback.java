@@ -1,7 +1,5 @@
 package org.pvpcore.commands.core;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -261,7 +259,8 @@ public final class PvPCoreCommandFallback {
     private boolean handleRegear(CommandSender sender, String[] tail) {
         RegearCommand regear = kits != null ? kits.regearCommand() : null;
         if (regear == null) {
-            sender.sendMessage(plugin.messages().get("prefix").append(Component.text("Kits is disabled; /pvp-core regear is unavailable.", NamedTextColor.RED)));
+            if (kits != null && kits.lang() != null) kits.lang().sendNoPrefix(sender, "error.module-disabled");
+            else sender.sendMessage(plugin.messages().get("pvpcore.error.module-disabled"));
             return true;
         }
         return regear.onCommand(sender, pvpcoreCommand(), "regear", tail);
@@ -270,7 +269,7 @@ public final class PvPCoreCommandFallback {
     private boolean kitsDisabled(CommandSender sender) {
         if (kits != null && kits.isEnabled()) return false;
         if (kits != null && kits.lang() != null) kits.lang().sendNoPrefix(sender, "error.module-disabled");
-        else sender.sendMessage("Kits are currently disabled.");
+        else sender.sendMessage(plugin.messages().get("pvpcore.error.module-disabled"));
         return true;
     }
 
@@ -280,12 +279,12 @@ public final class PvPCoreCommandFallback {
 
     private boolean handleTeleport(CommandSender sender, String sub, String[] tail) {
         if (plugin.teleportation() == null || plugin.teleportation().commands() == null) {
-            sender.sendMessage(plugin.messages().get("prefix").append(Component.text("Teleportation is not available.", NamedTextColor.RED)));
+            sender.sendMessage(plugin.messages().get("teleportation.teleport-disabled"));
             return true;
         }
         Command target = plugin.getCommand(sub);
         if (target == null) {
-            sender.sendMessage(plugin.messages().get("prefix").append(Component.text("Teleportation is not available.", NamedTextColor.RED)));
+            sender.sendMessage(plugin.messages().get("teleportation.teleport-disabled"));
             return true;
         }
         return plugin.teleportation().commands().onCommand(sender, target, sub, tail);
@@ -305,7 +304,7 @@ public final class PvPCoreCommandFallback {
     private @Nullable Player requirePlayer(CommandSender sender) {
         if (sender instanceof Player player) return player;
         if (kits != null && kits.lang() != null) kits.lang().sendNoPrefix(sender, "error.players-only");
-        else sender.sendMessage("Only players can use this command.");
+        else sender.sendMessage(plugin.messages().get("pvpcore.error.players-only"));
         return null;
     }
 
