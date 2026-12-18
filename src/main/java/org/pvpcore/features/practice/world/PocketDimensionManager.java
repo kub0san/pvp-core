@@ -7,8 +7,11 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.pvpcore.features.practice.config.PracticeConfig;
 import org.pvpcore.features.practice.model.PracticeSession;
@@ -16,8 +19,10 @@ import org.pvpcore.features.practice.model.PracticeSession;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -46,6 +51,29 @@ public final class PocketDimensionManager {
         return slots;
     }
 
+    /** What may be done with the configured world folder/ world. */
+    enum Ownership {
+        /** Nothing exists yet: create it and mark it as ours. */
+        CREATE,
+        /** Ours (marker present) and loaded: adopt it. */
+        ADOPT,
+        /** Ours (marker present) but not loaded: delete the ephemeral folder and recreate it. */
+        RECREATE,
+        /** Exists but is not marked as ours: never touch it. */
+        REFUSE
+    }
+
+    /**
+     * Ownership is decided by the marker file only. A real world that happens to
+     * match {@code world-name} must never be adopted, mutated or unloaded.
+     */
+    static Ownership ownership(boolean loaded, boolean folderExists, boolean marked) {
+        if (marked) {
+            return loaded ? Ownership.ADOPT : Ownership.RECREATE;
+        }
+        return loaded || folderExists ? Ownership.REFUSE : Ownership.CREATE;
+    }
+
     /** Creates or adopts the practice world. Returns false (fail closed) on failure. */
     public boolean initializeWorld() {
         try {
@@ -53,26 +81,24 @@ public final class PocketDimensionManager {
             boolean loaded = Bukkit.getWorld(config.worldName()) != null;
             boolean folderExists = Files.exists(folder);
             boolean marked = Files.exists(folder.resolve(MARKER));
-            if (loaded) {
-                // Adopt: a world we did not create is never marked, so it is never deletion-eligible.
-                world = Bukkit.getWorld(config.worldName());
-                if (!marked) {
-                    plugin.getLogger().warning("practice: adopting already-loaded world "
-                            + config.worldName() + " without marker (legacy world)");
+            switch (ownership(loaded, folderExists, marked)) {
+                case REFUSE -> {
+                    plugin.getLogger().severe("practice: refusing to manage world '"
+                            + config.worldName() + "': it exists but is not marked as a practice world"
+                            + " (missing " + MARKER + "). Point void-world.world-name at a dedicated"
+                            + " world, or move/rename that world.");
+                    world = null;
+                    return false;
                 }
-            } else if (folderExists && marked) {
-                // Ephemeral path: only a marked (plugin-owned) folder is ever deleted.
-                deleteWorldFolder();
-                world = createWorld();
-                writeMarker(folder); // recreated by us, so keep it ephemeral next startup too
-            } else {
-                if (folderExists) {
-                    // Adopt pre-existing unmarked folder: warn, and do NOT mark it (never delete it).
-                    plugin.getLogger().warning("practice: adopting unmarked world folder "
-                            + config.worldName() + " without deleting it");
+                case ADOPT -> world = Bukkit.getWorld(config.worldName());
+                case RECREATE -> {
+                    // Ephemeral path: only a marked (plugin-owned) folder is ever deleted.
+                    deleteWorldFolder();
+                    world = createWorld();
+                    writeMarker(folder); // recreated by us, so keep it ephemeral next startup too
                 }
-                world = createWorld();
-                if (!folderExists) {
+                case CREATE -> {
+                    world = createWorld();
                     writeMarker(folder); // created by us: mark it as plugin-owned
                 }
             }
@@ -212,7 +238,19 @@ public final class PocketDimensionManager {
         if (world == null || session == null) {
             return;
         }
+        // Contents of containers built in the arena are not part of the block journal:
+        // take them out before the block is restored, or they are destroyed with it.
+        List<ItemStack> salvaged = new ArrayList<>();
         for (Map.Entry<Long, BlockState> entry : session.originalBlocks().entrySet()) {
+            Block block = entry.getValue().getLocation().getBlock();
+            if (block.getState() instanceof Container container) {
+                for (ItemStack item : container.getInventory().getContents()) {
+                    if (item != null) {
+                        salvaged.add(item.clone());
+                    }
+                }
+                container.getInventory().clear();
+            }
             if (!entry.getValue().update(true, false)) {
                 plugin.getLogger().warning("practice: could not restore journaled block at "
                         + entry.getValue().getLocation());
@@ -226,6 +264,10 @@ public final class PocketDimensionManager {
             for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
                 if (!(entity instanceof Player)
                         && (botEntityUuid == null || !botEntityUuid.equals(entity.getUniqueId()))) {
+                    // Item drops (from broken containers etc.) are contents too: keep them.
+                    if (entity instanceof Item item) {
+                        salvaged.add(item.getItemStack().clone());
+                    }
                     entity.remove();
                 }
             }
@@ -233,20 +275,50 @@ public final class PocketDimensionManager {
         if (session.gridSlot() >= 0) {
             buildPlatform(session.gridSlot());
         }
+        deliverSalvaged(session, salvaged);
     }
 
-    /** Resets, removes the platform and returns the slot to the pool. */
+    /** Returns salvaged items to the owner, or drops them outside the arena when offline. */
+    private void deliverSalvaged(PracticeSession session, List<ItemStack> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        Player owner = Bukkit.getPlayer(session.ownerId());
+        if (owner != null && owner.isOnline()) {
+            for (ItemStack leftover : owner.getInventory().addItem(
+                    items.toArray(new ItemStack[0])).values()) {
+                owner.getWorld().dropItemNaturally(owner.getLocation(), leftover);
+            }
+            return;
+        }
+        Location target = session.returnLocation();
+        World dropWorld = target != null && target.getWorld() != null ? target.getWorld() : world;
+        Location dropAt = target != null && target.getWorld() != null
+                ? target : dropWorld.getSpawnLocation();
+        for (ItemStack item : items) {
+            dropWorld.dropItemNaturally(dropAt, item);
+        }
+    }
+
+    /** Resets, removes the platform and returns the slot to the pool; the slot is released even on failure. */
     public void destroyArena(PracticeSession session) {
         if (session == null) {
             return;
         }
-        resetArena(session);
-        if (session.gridSlot() >= 0) {
-            removePlatform(session.gridSlot());
-            slots.release(session.gridSlot());
-            session.setGridSlot(-1);
+        try {
+            resetArena(session);
+        } finally {
+            int slot = session.gridSlot();
+            if (slot >= 0) {
+                try {
+                    removePlatform(slot);
+                } finally {
+                    slots.release(slot);
+                    session.setGridSlot(-1);
+                }
+            }
+            session.setArenaCenter(null);
         }
-        session.setArenaCenter(null);
     }
 
     public boolean isWithinArenaBounds(PracticeSession session, Location location) {
@@ -265,7 +337,10 @@ public final class PocketDimensionManager {
     public void shutdown() {
         if (world != null) {
             if (!Bukkit.unloadWorld(world, false)) {
-                plugin.getLogger().warning("practice: could not unload world " + config.worldName());
+                // Not silent: a failed unload means the next enable adopts this world again.
+                plugin.getLogger().severe("practice: could not unload world " + config.worldName()
+                        + " (players or chunks still in use); it will be adopted again on next enable"
+                        + " instead of being recreated");
             }
             world = null;
         }
