@@ -133,11 +133,15 @@ public final class PracticeManager {
         if (mode == PracticeMode.VOID && !ensureWorld(owner)) {
             return false;
         }
+        int slot = mode == PracticeMode.VOID ? dimension.slots().allocate() : -1;
+        if (mode == PracticeMode.VOID && slot < 0) {
+            messages(owner, "unavailable", "reason", "no free arena slots (limits.max-arenas)");
+            return false;
+        }
         PracticeSession session = new PracticeSession(owner.getUniqueId(),
                 new BotSettings(config), returnLocation, config.maxJournaledBlocks());
         sessions.put(owner.getUniqueId(), session);
         if (mode == PracticeMode.VOID) {
-            int slot = dimension.slots().allocate();
             session.setGridSlot(slot);
             bySlot.put(slot, session);
             Location center = dimension.platformCenter(slot);

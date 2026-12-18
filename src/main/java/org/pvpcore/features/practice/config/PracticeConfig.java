@@ -17,6 +17,9 @@ public final class PracticeConfig {
     public static final String FOLDER = "practice";
     public static final String FILE = "config.yml";
 
+    /** Lowest useful fall threshold: the practice world is created with the default -64 min height. */
+    private static final int MIN_VOID_FALL_Y = -63;
+
     private final boolean enabled;
     private final boolean voidDefaultEnabled;
     private final String worldName;
@@ -27,6 +30,7 @@ public final class PracticeConfig {
     private final Material platformMaterial;
     private final int arenaBuildRadius;
     private final boolean allowBlockChanges;
+    private final boolean clearEntities;
     private final int voidFallY;
     private final boolean localSpawnEnabled;
     private final boolean blockWhenCombatTagged;
@@ -46,6 +50,7 @@ public final class PracticeConfig {
     private final boolean defaultNaturalRegen;
     private final BotBackend defaultBotBackend;
     private final int maxBotsPerPlayer;
+    private final int maxArenas;
 
     private PracticeConfig(FileConfiguration yaml) {
         this.enabled = yaml.getBoolean("enabled", true);
@@ -54,15 +59,25 @@ public final class PracticeConfig {
         this.maxJournaledBlocks = Math.max(1, yaml.getInt("void-world.max-journaled-blocks", 65536));
         this.gridSpacing = Math.max(512, yaml.getInt("void-world.grid-spacing", 2048));
         this.platformY = clamp(yaml.getInt("void-world.platform-y", 100), 1, 300);
-        this.platformRadius = Math.max(1, yaml.getInt("void-world.platform-radius", 7));
+        this.platformRadius = clamped(yaml.getInt("void-world.platform-radius", 7), 1, 64,
+                "void-world.platform-radius");
         this.platformMaterial = material(yaml.getString("void-world.platform-material", "STONE"));
-        this.arenaBuildRadius = Math.max(platformRadius,
-                yaml.getInt("void-world.arena-build-radius", 24));
+        // Arenas are one grid cell apart: a build radius at or past half the spacing overlaps a neighbour.
+        this.arenaBuildRadius = clamped(yaml.getInt("void-world.arena-build-radius", 24),
+                platformRadius, Math.max(platformRadius, gridSpacing / 2 - 1),
+                "void-world.arena-build-radius");
         this.allowBlockChanges = yaml.getBoolean("void-world.allow-block-changes", true);
-        this.voidFallY = Math.min(yaml.getInt("void-world.void-fall-y", 60), this.platformY - 1);
+        this.clearEntities = yaml.getBoolean("void-world.clear-entities", true);
+        this.voidFallY = clamped(yaml.getInt("void-world.void-fall-y", 60),
+                MIN_VOID_FALL_Y, this.platformY - 1, "void-world.void-fall-y");
         this.localSpawnEnabled = yaml.getBoolean("local-spawn.enabled", true);
         this.blockWhenCombatTagged = yaml.getBoolean("block-when-combat-tagged", true);
-        this.localMaxDistance = Math.max(1.0, yaml.getDouble("local-spawn.max-distance", 32.0));
+        double maxDistance = yaml.getDouble("local-spawn.max-distance", 32.0);
+        if (!Double.isFinite(maxDistance)) {
+            warn("practice: local-spawn.max-distance is not a finite number, using 32.0");
+            maxDistance = 32.0;
+        }
+        this.localMaxDistance = Math.max(1.0, maxDistance);
         this.localAllowExplosions = yaml.getBoolean("local-spawn.allow-explosions", false);
         this.botName = yaml.getString("bot-defaults.name", "PracticeBot");
         this.defaultPingMs = clamp(yaml.getInt("bot-defaults.ping-ms", 0), 0, 500);
@@ -86,6 +101,7 @@ public final class PracticeConfig {
         this.defaultBotBackend = BotBackend.parse(rawBotBackend, BotBackend.AUTO);
         // shortcut: one bot per player, raise when multi-bot sessions are implemented
         this.maxBotsPerPlayer = 1;
+        this.maxArenas = Math.max(1, yaml.getInt("limits.max-arenas", 64));
     }
 
     public static PracticeConfig load(JavaPlugin plugin) {
@@ -103,6 +119,16 @@ public final class PracticeConfig {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /** Clamps and warns when the configured value was out of range, so it is never silently accepted. */
+    private static int clamped(int value, int min, int max, String key) {
+        int result = clamp(value, min, max);
+        if (result != value) {
+            warn("practice: " + key + "=" + value + " is out of range, using " + result
+                    + " (allowed " + min + ".." + max + ")");
+        }
+        return result;
     }
 
     private static void warn(String message) {
@@ -134,7 +160,12 @@ public final class PracticeConfig {
 
     private static Material material(String name) {
         Material material = Material.matchMaterial(name == null ? "STONE" : name);
-        return material == null || !material.isBlock() ? Material.STONE : material;
+        if (material == null || !material.isBlock() || !material.isSolid() || material.isAir()) {
+            warn("practice: void-world.platform-material '" + name
+                    + "' is not a solid block, using STONE");
+            return Material.STONE;
+        }
+        return material;
     }
 
     public boolean enabled() { return enabled; }
@@ -147,6 +178,7 @@ public final class PracticeConfig {
     public Material platformMaterial() { return platformMaterial; }
     public int arenaBuildRadius() { return arenaBuildRadius; }
     public boolean allowBlockChanges() { return allowBlockChanges; }
+    public boolean clearEntities() { return clearEntities; }
     public int voidFallY() { return voidFallY; }
     public boolean localSpawnEnabled() { return localSpawnEnabled; }
     public boolean blockWhenCombatTagged() { return blockWhenCombatTagged; }
@@ -166,4 +198,5 @@ public final class PracticeConfig {
     public boolean defaultNaturalRegen() { return defaultNaturalRegen; }
     public BotBackend defaultBotBackend() { return defaultBotBackend; }
     public int maxBotsPerPlayer() { return maxBotsPerPlayer; }
+    public int maxArenas() { return maxArenas; }
 }

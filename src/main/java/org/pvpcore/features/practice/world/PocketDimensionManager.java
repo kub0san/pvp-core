@@ -33,13 +33,14 @@ public final class PocketDimensionManager {
     private final PracticeConfig config;
     static final String MARKER = ".pvpcore-practice";
 
-    private final ArenaSlotPool slots = new ArenaSlotPool();
+    private final ArenaSlotPool slots;
     private final Map<Integer, Map<Long, BlockState>> platformOriginals = new ConcurrentHashMap<>();
     private World world;
 
     public PocketDimensionManager(Plugin plugin, PracticeConfig config) {
         this.plugin = plugin;
         this.config = config;
+        this.slots = new ArenaSlotPool(config.maxArenas());
     }
 
     public ArenaSlotPool slots() {
@@ -152,7 +153,8 @@ public final class PocketDimensionManager {
         if (world == null) {
             return null;
         }
-        return new Location(world, ArenaSlotPool.platformX(slot, config.gridSpacing()),
+        // Block-center on both axes: the floor is built around the integer block coordinates.
+        return new Location(world, ArenaSlotPool.platformX(slot, config.gridSpacing()) + 0.5,
                 config.platformY(), 0.5, 0, 0);
     }
 
@@ -220,7 +222,7 @@ public final class PocketDimensionManager {
         }
         session.clearRecordedBlocks();
         Location center = session.arenaCenter();
-        if (center != null) {
+        if (center != null && config.clearEntities()) {
             UUID botEntityUuid = session.bot() == null ? null : session.bot().entityUuid();
             int radius = config.arenaBuildRadius();
             for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {

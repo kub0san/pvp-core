@@ -9,9 +9,13 @@ void-world:
   platform-y: 100
   platform-radius: 7
   platform-material: STONE
+  # Must stay below half of grid-spacing so neighbouring arenas never overlap.
   arena-build-radius: 24
   allow-block-changes: true
+  # Remove non-player entities (drops, decoration, mobs) inside the arena on reset.
+  clear-entities: true
   # Players below this Y in the arena are teleported back to the platform.
+  # Values below the practice world's min height are clamped to -63.
   void-fall-y: 60
   # Cap on journaled block states per session (arena reset restores these).
   max-journaled-blocks: 65536
@@ -57,3 +61,5 @@ bot-defaults:
 limits:
   # This iteration supports exactly one bot per player; higher values are clamped to 1.
   max-bots-per-player: 1
+  # Cap on simultaneously allocated void arenas; new sessions are refused past this.
+  max-arenas: 64
