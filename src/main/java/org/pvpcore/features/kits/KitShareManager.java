@@ -24,6 +24,8 @@ public class KitShareManager {
     private final Plugin plugin;
     private final KitsContext context;
     private final Map<String, ShareRequest> shareRequestsById = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Kind of each active share code, so a 27-slot kit can never be applied as an ender chest. */
+    private final Map<String, KitKind> shareKinds = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final SecureRandom SHARE_CODE_RANDOM = new SecureRandom(); // why: static RNG retained for share-code generation utility behavior.
     private static final char[] SHARE_CODE_ALPHABET =
@@ -126,6 +128,7 @@ public class KitShareManager {
         while (kitShareMap.containsKey(code)) code = newShareCode();
         final String id = code;
         kitShareMap.put(id, contents);
+        shareKinds.put(id, kind);
 
         if (lang() != null) {
             lang().send(p, kit ? "info.share-kit-code" : "info.share-ec-code", "code", id);
@@ -133,12 +136,16 @@ public class KitShareManager {
             lang().send(p, kit ? "info.share-kit-direct-hint" : "info.share-ec-direct-hint");
         }
         SoundManager.playSuccess(p);
-        Bukkit.getScheduler().runTaskLater(plugin, () -> kitShareMap.remove(id), SHARE_CODE_EXPIRY_TICKS);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            kitShareMap.remove(id);
+            shareKinds.remove(id);
+        }, SHARE_CODE_EXPIRY_TICKS);
     }
 
     public void copyKit(Player p, String str) {
         String id = str.toUpperCase(java.util.Locale.ROOT);
-        if (!kitShareMap.containsKey(id)) {
+        ItemStack[] shared = kitShareMap.get(id);
+        if (shared == null) {
             if (lang() != null) lang().send(p, "error.kit-expired");
             SoundManager.playFailure(p);
             return;
@@ -152,15 +159,16 @@ public class KitShareManager {
             if (lang() != null) lang().send(p, "error.kitroom-not-ready");
             return;
         }
-        ItemStack[] data = filter.filterKit(kitShareMap.get(id), p);
+        ItemStack[] data = filter.filterKit(shared, p);
         if (data == null) return;
 
-        if (data.length == 27) {
+        KitKind kind = classifyShareKind(shareKinds.get(id), data.length);
+        if (kind == KitKind.ENDERCHEST) {
             p.getEnderChest().setContents(data);
             if (broadcastManager() != null) broadcastManager().broadcastPlayerCopiedEC(p);
             markLoudLoad(p);
             SoundManager.playSuccess(p);
-        } else if (data.length == 41) {
+        } else if (kind == KitKind.KIT) {
             p.getInventory().setContents(data);
             p.updateInventory();
             if (broadcastManager() != null) broadcastManager().broadcastPlayerCopiedKit(p);
@@ -170,6 +178,18 @@ public class KitShareManager {
             if (lang() != null) lang().send(p, "error.unexpected");
             SoundManager.playFailure(p);
         }
+    }
+
+    /**
+     * Kind of a share code. A recorded kind is authoritative and its array must match that
+     * kind's size; codes created before kinds were recorded fall back to the array length.
+     * Null means the pair is inconsistent and must not be applied anywhere.
+     */
+    static @Nullable KitKind classifyShareKind(@Nullable KitKind recorded, int length) {
+        if (recorded != null) return length == recorded.size() ? recorded : null;
+        if (length == KitContents.ENDERCHEST_SIZE) return KitKind.ENDERCHEST;
+        if (length == KitContents.INVENTORY_SIZE) return KitKind.KIT;
+        return null;
     }
 
     public void sendKitShareRequest(Player sender, int slot, Player target) {
@@ -405,6 +425,9 @@ public class KitShareManager {
                 request.cancelExpiryTask();
             }
             manager.shareRequestsById.clear();
+        }
+        if (manager != null) {
+            manager.shareKinds.clear();
         }
         if (kitShareMap != null) {
             kitShareMap.clear();
