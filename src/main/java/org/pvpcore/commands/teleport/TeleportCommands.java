@@ -77,7 +77,8 @@ public final class TeleportCommands implements CommandExecutor, TabCompleter {
             return;
         }
         Player target = Bukkit.getPlayerExact(args[0]);
-        if (target == null) {
+        // A quitting player can still be returned by the lookup; do not announce a request to them.
+        if (target == null || !target.isOnline()) {
             player.sendMessage(messages.get("player-not-found", "player", args[0]));
             return;
         }
