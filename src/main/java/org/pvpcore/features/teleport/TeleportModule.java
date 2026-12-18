@@ -162,17 +162,9 @@ public final class TeleportModule implements PvPCoreModule {
     }
 
     private File migrateDataFolder() {
-        File current = new File(plugin.getDataFolder(), FOLDER);
-        File legacy = new File(plugin.getDataFolder(), LEGACY_FOLDER);
-        if (!current.exists() && legacy.exists() && !legacy.equals(current)) {
-            if (legacy.renameTo(current)) {
-                plugin.getLogger().info("Migrated data folder: " + LEGACY_FOLDER + " -> " + FOLDER);
-            } else {
-                plugin.getLogger().warning("Found legacy data folder '" + LEGACY_FOLDER
-                        + "' but could not rename it to '" + FOLDER + "'. Using legacy folder for compatibility.");
-                return legacy;
-            }
-        }
-        return current;
+        return org.pvpcore.util.LegacyFolderMigration.migrate(
+                new File(plugin.getDataFolder(), LEGACY_FOLDER),
+                new File(plugin.getDataFolder(), FOLDER),
+                plugin.getLogger());
     }
 }
