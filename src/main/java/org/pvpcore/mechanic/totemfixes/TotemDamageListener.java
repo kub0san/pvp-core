@@ -17,6 +17,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,11 +35,14 @@ import java.util.concurrent.TimeUnit;
  * while a matching inventory packet is still awaiting its Bukkit event.</p>
  *
  * <h3>Interoperability contract (#52)</h3>
- * The replay re-applies the raw damage captured at {@code LOWEST} through the normal damage
- * pipeline. Listeners that run after {@code LOWEST} and modify the original event are not
- * preserved: the replayed hit is recalculated from scratch. Changing this requires deciding
- * which event outcome is authoritative and verifying it against the damage-modifying plugins
- * actually deployed, so it stays a documented limitation rather than a speculative fix.
+ * A held hit's cancellation outcome is re-read at {@code MONITOR}. If a later listener
+ * un-cancels the event, the original hit applies on its own and the held copy is dropped
+ * instead of replayed, which would otherwise deal the damage twice. The replayed amount
+ * stays the raw {@code LOWEST} damage rather than the modified {@code MONITOR} damage: the
+ * replay re-enters the same listener chain, so replaying already-modified damage would apply
+ * those modifiers a second time. Listeners that cancel an event we already cancelled, or
+ * that only act at {@code MONITOR}, cannot be told apart from our own cancel and remain a
+ * documented limitation.
  */
 final class TotemDamageListener implements Listener {
 
@@ -47,7 +51,28 @@ final class TotemDamageListener implements Listener {
     private static final int MAX_QUEUED_HITS = 16;
     private static final int MAX_REPLAY_ATTEMPTS = 3;
 
-    private record DamageSnapshot(double amount, DamageSource source) {
+    /**
+     * One held hit. The amount stays the raw damage seen at {@code LOWEST} so the replay
+     * pipeline applies listener mitigation exactly once; {@code replay} is cleared at
+     * {@code MONITOR} when the event ended uncancelled.
+     */
+    private static final class DamageSnapshot {
+        private final double amount;
+        private final DamageSource source;
+        private boolean replay = true;
+
+        private DamageSnapshot(double amount, DamageSource source) {
+            this.amount = amount;
+            this.source = source;
+        }
+
+        private double amount() {
+            return amount;
+        }
+
+        private DamageSource source() {
+            return source;
+        }
     }
 
     private static final class PendingDamage {
@@ -60,6 +85,8 @@ final class TotemDamageListener implements Listener {
     private final TotemSwapTracker tracker;
     private final Map<UUID, PendingDamage> pending = new HashMap<>();
     private final Set<UUID> replaying = new HashSet<>();
+    /** Held events, keyed by identity, so {@code MONITOR} can read their final outcome. */
+    private final Map<EntityDamageEvent, DamageSnapshot> held = new IdentityHashMap<>();
     private final long overflowWarnIntervalNanos = TimeUnit.SECONDS.toNanos(30L);
     private long lastOverflowWarnNanos = Long.MIN_VALUE;
 
@@ -105,6 +132,7 @@ final class TotemDamageListener implements Listener {
                 return;
             }
             existing.hits.add(snapshot);
+            held.put(event, snapshot);
             return;
         }
 
@@ -126,9 +154,20 @@ final class TotemDamageListener implements Listener {
 
         PendingDamage delayed = new PendingDamage();
         delayed.hits.add(snapshot);
+        held.put(event, snapshot);
         delayed.attempts = 1;
         pending.put(playerId, delayed);
         delayed.task = Bukkit.getScheduler().runTaskLater(plugin, () -> replay(player), GRACE_TICKS);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDamageOutcome(EntityDamageEvent event) {
+        DamageSnapshot snapshot = held.remove(event);
+        if (snapshot != null && !event.isCancelled()) {
+            // A later listener un-cancelled the hit, so the original event applies on its
+            // own. Replaying it as well would deal the damage twice (#52).
+            snapshot.replay = false;
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -148,6 +187,9 @@ final class TotemDamageListener implements Listener {
                 for (DamageSnapshot hit : delayed.hits) {
                     if (player.isDead()) {
                         break;
+                    }
+                    if (!hit.replay) {
+                        continue;
                     }
                     player.damage(hit.amount(), hit.source());
                 }
@@ -174,6 +216,11 @@ final class TotemDamageListener implements Listener {
             for (DamageSnapshot hit : delayed.hits) {
                 if (!player.isOnline() || player.isDead()) {
                     break;
+                }
+                if (!hit.replay) {
+                    // The original event ended uncancelled and already applied.
+                    applied++;
+                    continue;
                 }
                 // Paper's Damageable API keeps the original damage source attribution.
                 // The amount is the raw event damage captured before other event listeners,
@@ -278,6 +325,9 @@ final class TotemDamageListener implements Listener {
                 for (DamageSnapshot hit : delayed.hits) {
                     if (!player.isOnline() || player.isDead()) {
                         break;
+                    }
+                    if (!hit.replay) {
+                        continue;
                     }
                     player.damage(hit.amount(), hit.source());
                 }
