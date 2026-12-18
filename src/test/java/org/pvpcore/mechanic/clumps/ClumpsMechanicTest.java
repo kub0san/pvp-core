@@ -3,6 +3,7 @@ package org.pvpcore.mechanic.clumps;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,20 @@ class ClumpsMechanicTest {
         assertEquals(1, target.getCount());
         assertEquals(32758, incoming.getExperience(), "65525 - 32767 must stay in the new orb");
         assertEquals(1, incoming.getCount());
+    }
+
+    @Test
+    void nearbyPlayerStillInstantlyCollects() throws Exception {
+        setField("enableInstantCollect", true);
+        Player player = server.addPlayer();
+        player.teleport(new Location(world, 0, 64, 0));
+
+        ExperienceOrb orb = spawnOrb(5, 1);
+        EntitySpawnEvent event = new EntitySpawnEvent(orb);
+        mechanic.onOrbSpawn(event);
+
+        assertTrue(event.isCancelled(), "a nearby player must still collect the orb");
+        assertEquals(5, player.getTotalExperience(), "the orb's XP must reach the player");
     }
 
     private ExperienceOrb spawnOrb(int value, int count) {

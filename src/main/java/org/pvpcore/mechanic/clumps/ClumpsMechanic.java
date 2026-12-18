@@ -1,6 +1,7 @@
 package org.pvpcore.mechanic.clumps;
 
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.Player;
@@ -159,14 +160,24 @@ public final class ClumpsMechanic implements Mechanic, Listener {
 
         // 1. Instant collect (Mending-aware)
         if (enableInstantCollect) {
+            Location orbLocation = orb.getLocation();
             double radiusSq = instantCollectRadius * instantCollectRadius;
             Player nearest = null;
             double nearestSq = Double.MAX_VALUE;
-            for (Player player : orb.getWorld().getPlayers()) {
+            // Bounded query instead of scanning every player in the world, and raw
+            // coordinates instead of a fresh Location per player per orb.
+            for (Entity nearby : orb.getNearbyEntities(
+                    instantCollectRadius, instantCollectRadius, instantCollectRadius)) {
+                if (!(nearby instanceof Player player)) {
+                    continue;
+                }
                 if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
                     continue;
                 }
-                double distSq = player.getLocation().distanceSquared(orb.getLocation());
+                double dx = player.getX() - orbLocation.getX();
+                double dy = player.getY() - orbLocation.getY();
+                double dz = player.getZ() - orbLocation.getZ();
+                double distSq = dx * dx + dy * dy + dz * dz;
                 if (distSq <= radiusSq && distSq < nearestSq) {
                     nearest = player;
                     nearestSq = distSq;
