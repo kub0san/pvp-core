@@ -103,11 +103,7 @@ public final class RtpWorldBrowserPage extends GuiScreen {
 
     private boolean registerWorld(World world, Player player) {
         String regionId = RtpSupport.makeRegionId(rtp, world.getName());
-        try {
-            rtp.createRegion(regionId, world.getName());
-        } catch (RuntimeException exception) {
-            JavaPlugin.getProvidingPlugin(RtpWorldBrowserPage.class).getLogger()
-                    .warning("Could not register RTP world '" + world.getName() + "': " + exception);
+        if (!rtp.createRegion(regionId, world.getName())) {
             player.sendMessage(MiniMessage.miniMessage().deserialize(
                     GuiTheme.fail("Could not register this world. Check the console for details.")));
             return false;

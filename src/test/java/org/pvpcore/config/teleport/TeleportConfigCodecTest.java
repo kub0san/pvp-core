@@ -81,8 +81,27 @@ class TeleportConfigCodecTest {
     }
 
     @Test
-    void respectBedWrongTypeFallsBackToFalse() throws IOException {
+    void hugeWarmupClampsToTheMaximumWithWarning() throws IOException {
         ConfigDiagnostics d = new ConfigDiagnostics();
+        TeleportSettings s = CODEC.decode(parse("warmup:\n  seconds: 2000000000\n"), d);
+
+        assertEquals(TeleportSettings.MAX_DELAY_SECONDS, s.warmupSeconds());
+        assertTrue(d.warnings().stream().anyMatch(w -> w.startsWith("warmup.seconds")),
+                d.warnings().toString());
+    }
+
+    @Test
+    void hugeCooldownClampsToTheMaximumWithWarning() throws IOException {
+        ConfigDiagnostics d = new ConfigDiagnostics();
+        TeleportSettings s = CODEC.decode(parse("cooldown:\n  seconds: 2000000000\n"), d);
+
+        assertEquals(TeleportSettings.MAX_DELAY_SECONDS, s.cooldownSeconds());
+        assertTrue(d.warnings().stream().anyMatch(w -> w.startsWith("cooldown.seconds")),
+                d.warnings().toString());
+    }
+
+    @Test
+    void respectBedWrongTypeFallsBackToFalse() throws IOException {        ConfigDiagnostics d = new ConfigDiagnostics();
         TeleportSettings s = CODEC.decode(parse("respawn:\n  respect-bed-and-anchor: maybe\n"), d);
 
         assertFalse(s.respectBedAndAnchor());

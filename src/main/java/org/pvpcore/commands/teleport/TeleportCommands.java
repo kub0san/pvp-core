@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
 
 /** Handles /tpa, /tpahere, /tpaccept, /tpdeny, /tpcancel, /tphere, /back, /spawn, /setspawn, /rtp, /rtpq. */
 public final class TeleportCommands implements CommandExecutor, TabCompleter {
@@ -119,33 +118,50 @@ public final class TeleportCommands implements CommandExecutor, TabCompleter {
 
     private void accept(Player player) {
         Messages messages = module.messages();
-        Optional<RequestManager.Request> taken =
-                module.requests().takeFor(player.getUniqueId(), System.currentTimeMillis());
-        if (taken.isEmpty()) {
+        long now = System.currentTimeMillis();
+        Optional<RequestManager.Request> peeked = module.requests().peekFor(player.getUniqueId(), now);
+        if (peeked.isEmpty()) {
             player.sendMessage(messages.get("request-none"));
             return;
         }
-        RequestManager.Request request = taken.get();
+        RequestManager.Request request = peeked.get();
         Player requester = Bukkit.getPlayer(request.sender());
-        String requesterName = requester != null ? requester.getName() : "Offline player";
 
         // Both request types need a live sender: TARGET_HERE later reads the requester's
-        // location, which is null after they quit, and the service would report failure
-        // after both players had already been told the request was accepted.
+        // location, which is null after they quit.
         if (requester == null) {
             player.sendMessage(messages.get("request-sender-offline"));
             return;
         }
 
-        if (requester != null) {
-            requester.sendMessage(messages.get("request-accepted", "player", player.getName()));
+        // Check the gates for the player who will actually move before the request is
+        // consumed and both sides are told it was accepted.
+        Player mover = request.type() == RequestManager.Type.TO_TARGET ? requester : player;
+        if (service.hasPending(mover)) {
+            player.sendMessage(messages.get("teleport-pending"));
+            return;
         }
-        player.sendMessage(messages.get("request-accepted-self", "player", requesterName));
+        int remaining = service.getRemainingCooldown(mover);
+        if (remaining > 0) {
+            player.sendMessage(messages.get("cooldown-active", "seconds", String.valueOf(remaining)));
+            return;
+        }
 
+        if (module.requests().takeFor(player.getUniqueId(), now).isEmpty()) {
+            player.sendMessage(messages.get("request-none")); // expired between peek and take
+            return;
+        }
+
+        requester.sendMessage(messages.get("request-accepted", "player", player.getName()));
+        player.sendMessage(messages.get("request-accepted-self", "player", requester.getName()));
+
+        // Resolve the destination now so a later move cannot redirect an accepted request.
+        Location destination = request.type() == RequestManager.Type.TO_TARGET
+                ? player.getLocation() : requester.getLocation();
         if (request.type() == RequestManager.Type.TO_TARGET) {
-            service.begin(requester, () -> locationOf(player.getUniqueId()));
+            service.begin(requester, () -> destination);
         } else {
-            service.begin(player, () -> locationOf(request.sender()));
+            service.begin(player, () -> destination);
         }
     }
 
@@ -212,11 +228,6 @@ public final class TeleportCommands implements CommandExecutor, TabCompleter {
     private void setSpawn(Player player) {
         module.storage().setSpawn(player.getLocation());
         player.sendMessage(module.messages().get("spawn-set"));
-    }
-
-    private static Location locationOf(UUID id) {
-        Player player = Bukkit.getPlayer(id);
-        return player == null ? null : player.getLocation();
     }
 
     @Override

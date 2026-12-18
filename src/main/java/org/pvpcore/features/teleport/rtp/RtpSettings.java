@@ -3,6 +3,7 @@ package org.pvpcore.features.teleport.rtp;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.pvpcore.features.teleport.TeleportSettings;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -97,8 +98,8 @@ public record RtpSettings(
         return new RtpSettings(
                 yaml.getBoolean("enabled", false),
                 yaml.getString("default-region", "").trim().toLowerCase(Locale.ROOT),
-                Math.max(-1, yaml.getInt("warmup-seconds", -1)),
-                Math.max(-1, yaml.getInt("cooldown-seconds", -1)),
+                clampSeconds(yaml.getInt("warmup-seconds", -1), "warmup-seconds", log),
+                clampSeconds(yaml.getInt("cooldown-seconds", -1), "cooldown-seconds", log),
                 clamp(yaml.getInt("search.max-attempts", 12), 1, 100),
                 clamp(yaml.getInt("search.columns-per-chunk", 6), 1, 16),
                 clamp(yaml.getInt("search.border-margin", 16), 0, 1000),
@@ -133,5 +134,16 @@ public record RtpSettings(
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    /** -1 keeps the teleport default; anything else is capped so a typo cannot lock players out for years. */
+    private static int clampSeconds(int value, String key, Logger log) {
+        int bounded = Math.max(-1, Math.min(TeleportSettings.MAX_DELAY_SECONDS, value));
+        if (bounded != value) {
+            log.warning("rtp: " + key + " must be between -1 and "
+                    + TeleportSettings.MAX_DELAY_SECONDS
+                    + " seconds, got " + value + "; using " + bounded + ".");
+        }
+        return bounded;
     }
 }

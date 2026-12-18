@@ -33,11 +33,21 @@ public final class TeleportConfigCodec implements ConfigCodec<TeleportSettings> 
         boolean enabled = ConfigValues.bool(root, "enabled", false, d);
         int expiry = ConfigValues.intAtLeast(root, "requests.expiry-seconds", 120, 1, d);
         int requestCooldown = ConfigValues.intAtLeast(root, "requests.cooldown-seconds", 5, 0, d);
-        int warmup = ConfigValues.intAtLeast(root, "warmup.seconds", 3, 0, d);
+        int warmup = cappedSeconds(ConfigValues.intAtLeast(root, "warmup.seconds", 3, 0, d), "warmup.seconds", d);
         boolean cancelOnMove = ConfigValues.bool(root, "warmup.cancel-on-move", true, d);
-        int cooldown = ConfigValues.intAtLeast(root, "cooldown.seconds", 5, 0, d);
+        int cooldown = cappedSeconds(ConfigValues.intAtLeast(root, "cooldown.seconds", 5, 0, d), "cooldown.seconds", d);
         boolean respectBed = ConfigValues.bool(root, "respawn.respect-bed-and-anchor", false, d);
         return new TeleportSettings(enabled, expiry, requestCooldown, warmup,
                 cancelOnMove, cooldown, respectBed);
+    }
+
+    /** A warmup/cooldown longer than a day is a typo, not a policy; cap it so nobody is locked out for years. */
+    private static int cappedSeconds(int value, String path, ConfigDiagnostics d) {
+        if (value > TeleportSettings.MAX_DELAY_SECONDS) {
+            d.warn(path, "must be at most " + TeleportSettings.MAX_DELAY_SECONDS + " seconds, got "
+                    + value + "; using " + TeleportSettings.MAX_DELAY_SECONDS);
+            return TeleportSettings.MAX_DELAY_SECONDS;
+        }
+        return value;
     }
 }
