@@ -12,29 +12,38 @@ class PracticeDamageAuthTest {
     @Test
     void ownerAttributedDamageAllowed() {
         UUID owner = UUID.randomUUID();
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, owner, null, false, false));
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, UUID.randomUUID(), null, false, false));
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, false));
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, owner, null, false, false, false));
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, UUID.randomUUID(), null, false, false, false));
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, false, false));
     }
 
     @Test
     void explosiveAndBlockExplosionNeedBoundsNotJustCause() {
         UUID owner = UUID.randomUUID();
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, owner, true, false)); // own crystal/TNT in bounds
-        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, true));  // anchor BLOCK_EXPLOSION in bounds
-        assertFalse(PracticeDamageAuth.isDamageAllowed(null, null, null, false, false));
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, owner, true, false, false)); // own crystal/TNT in bounds
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, true, false));  // anchor BLOCK_EXPLOSION in bounds
+        assertFalse(PracticeDamageAuth.isDamageAllowed(null, null, null, false, false, false));
     }
 
     @Test
     void explosiveNeedsTheSessionOwnerAndBounds() {
         UUID owner = UUID.randomUUID();
         UUID stranger = UUID.randomUUID();
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, stranger, true, false),
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, stranger, true, false, false),
                 "another player's explosive must not damage session entities");
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, true, false),
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, true, false, false),
                 "an unattributed explosive must not damage session entities");
-        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, owner, false, false),
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, owner, false, false, false),
                 "the owner's explosive outside the bounds is still denied");
+    }
+
+    @Test
+    void tntMinecartEntityExplosionIsAllowedInBoundsOnly() {
+        UUID owner = UUID.randomUUID();
+        // A TNT minecart has no player source; the cause+bounds test is what admits it.
+        assertTrue(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, false, true));
+        assertFalse(PracticeDamageAuth.isDamageAllowed(owner, null, null, false, false, false),
+                "an entity explosion outside the bounds is denied");
     }
 
     @Test

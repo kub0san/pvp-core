@@ -11,6 +11,13 @@ void-world:
   platform-y: 100
   platform-radius: 7
   platform-material: STONE
+  # Layers of platform-material below the top (1 = the old single layer).
+  platform-thickness: 2
+  # Blast-resistant floor below the platform layers. One obsidian layer stops
+  # vanilla explosions, so crystal PvP cannot delete the arena into the void.
+  # Leave empty to disable the shield.
+  platform-shield-material: OBSIDIAN
+  platform-shield-thickness: 1
   # Must stay below half of grid-spacing so neighbouring arenas never overlap.
   arena-build-radius: 24
   allow-block-changes: true
