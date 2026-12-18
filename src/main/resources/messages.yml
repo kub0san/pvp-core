@@ -68,7 +68,6 @@ teleportation:
   teleport-busy: "<prefix> <red>You already have a teleport in progress.</red>"
   rtp-disabled: "<prefix> <red>Random teleport is currently disabled.</red>"
   rtp-unknown-region: "<prefix> <red>Unknown region <white><region></white>. Available: <yellow><regions></yellow></red>"
-  rtp-no-region: "<prefix> <red>No random teleport region is set up for this world. Use /rtp [region].</red>"
   rtp-world-unavailable: "<prefix> <red>The world <white><world></white> is not loaded.</red>"
   rtp-searching: "<prefix> <gray>Searching for a safe location...</gray>"
   rtp-failed: "<prefix> <red>Could not find a safe location. Please try again.</red>"
